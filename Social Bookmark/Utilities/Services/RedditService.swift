@@ -19,7 +19,7 @@ final class RedditService {
                lowercased.contains("reddit.com/u/") ||
                lowercased.contains("redd.it/") ||
                lowercased.contains("reddit.com/s/") ||  // Share URL
-               lowercased.contains("/comments/")
+               (lowercased.contains("reddit.com") && lowercased.contains("/comments/"))
     }
     
     func fetchPost(from urlString: String) async throws -> RedditPost {
@@ -135,7 +135,7 @@ final class RedditService {
             imageURL: imageURL,
             score: score,
             commentCount: numComments,
-            originalURL: URL(string: originalURLString) ?? URL(string: urlString)!
+            originalURL: URL(string: originalURLString) ?? URL(string: urlString) ?? URL(string: "https://www.reddit.com")!
         )
         
         print("✅ Reddit: Post oluşturuldu")
@@ -355,7 +355,7 @@ final class RedditService {
             imageURL: imageURL,
             score: score,
             commentCount: numComments,
-            originalURL: URL(string: "https://reddit.com\(permalink)") ?? URL(string: urlString)!
+            originalURL: URL(string: "https://reddit.com\(permalink)") ?? URL(string: urlString) ?? URL(string: "https://www.reddit.com")!
         )
     }
     

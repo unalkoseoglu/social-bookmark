@@ -178,7 +178,8 @@ final class URLMetadataService {
         } else if imageString.hasPrefix("//") {
             return URL(string: "https:" + imageString)
         } else if imageString.hasPrefix("/") {
-            return URL(string: baseURL.scheme! + "://" + baseURL.host! + imageString)
+            guard let scheme = baseURL.scheme, let host = baseURL.host else { return nil }
+            return URL(string: scheme + "://" + host + imageString)
         }
         
         return nil

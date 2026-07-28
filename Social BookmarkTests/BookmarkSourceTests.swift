@@ -27,6 +27,26 @@ final class BookmarkSourceTests: XCTestCase {
         }
     }
     
+    /// Regresyon: "x.com" substring'i içeren domain'ler (vox.com, xbox.com) Twitter sanılmamalı
+    func testDetectDoesNotMisclassifyXComSubstring() {
+        let nonTwitter = [
+            "https://vox.com/article",
+            "https://www.xbox.com/games",
+            "https://fox.com/news"
+        ]
+        for url in nonTwitter {
+            XCTAssertNotEqual(BookmarkSource.detect(from: url), .twitter, "Yanlış Twitter tespiti: \(url)")
+        }
+    }
+
+    /// Regresyon: reddit olmayan bir sitede "/comments/" yolu Reddit sanılmamalı
+    func testDetectDoesNotMisclassifyCommentsPath() {
+        XCTAssertNotEqual(
+            BookmarkSource.detect(from: "https://news.example.com/2024/post/comments/thread"),
+            .reddit
+        )
+    }
+
     func testDetectRedditURL() {
         // Given
         let redditURLs = [

@@ -51,7 +51,7 @@ struct HomeView: View {
                     .padding(.horizontal, 16)
                 
                 // Pro Limit Uyarısı (Eğer free kullanıcı ve limit dolmak üzereyse)
-                if !subscriptionManager.isPro && viewModel.totalCount >= 40 {
+                if !subscriptionManager.isPro && viewModel.totalCount >= (UsageLimitService.Limits.freeBookmarkLimit - 10) {
                     limitWarningCard
                         .padding(.horizontal, 16)
                 }

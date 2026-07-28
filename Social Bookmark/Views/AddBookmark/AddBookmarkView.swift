@@ -984,7 +984,7 @@ struct AddBookmarkView: View {
         
         ToolbarItem(placement: .confirmationAction) {
             Button(LanguageManager.shared.localized("common.save")) { saveBookmark() }
-                .disabled(!viewModel.isValid)
+                .disabled(!viewModel.isValid || viewModel.isSaving)
                 .fontWeight(.semibold)
         }
     }

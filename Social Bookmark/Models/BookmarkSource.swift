@@ -119,7 +119,7 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
     static func detect(from urlString: String) -> BookmarkSource {
         let lowercased = urlString.lowercased()
         
-        if lowercased.contains("twitter.com") || lowercased.contains("x.com") {
+        if lowercased.contains("twitter.com") || lowercased.range(of: #"(^|//|\.)x\.com(/|$|\?|#)"#, options: .regularExpression) != nil {
             return .twitter
         } else if lowercased.contains("reddit.com") {
             return .reddit
