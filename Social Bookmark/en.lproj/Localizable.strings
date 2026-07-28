@@ -987,3 +987,4 @@
 "ai.error.unavailable" = "AI summary isn't available on this device.";
 "ai.error.too_short" = "Not enough content to summarize.";
 "ai.error.failed" = "Couldn't generate a summary. Please try again.";
+"ai.error.quota" = "You've reached your AI summary limit. Please try again later.";

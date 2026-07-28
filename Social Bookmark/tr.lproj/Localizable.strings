@@ -929,3 +929,4 @@
 "ai.error.unavailable" = "AI özet bu cihazda kullanılamıyor.";
 "ai.error.too_short" = "Özetlemek için yeterli içerik yok.";
 "ai.error.failed" = "Özet oluşturulamadı, lütfen tekrar deneyin.";
+"ai.error.quota" = "AI özet kotanız doldu. Lütfen daha sonra tekrar deneyin.";

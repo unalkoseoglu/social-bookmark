@@ -20,6 +20,9 @@ enum APIConstants {
         static let categoriesUpsert = "/categories/upsert"
         static let upload = "/media/upload"
         static let syncDelta = "/sync/delta"
+        /// AI özet (bulut) — uzun içerik için Claude backend'i.
+        /// Backend sözleşmesi: POST body { text, url?, language? } → { summary, key_points[], tags[] }
+        static let aiSummarize = "/ai/summarize"
     }
     
     enum Keys {

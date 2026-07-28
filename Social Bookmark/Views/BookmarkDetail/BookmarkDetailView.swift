@@ -856,7 +856,7 @@ struct BookmarkDetailView: View {
 
         Task {
             do {
-                let result = try await AISummaryProvider.make().summarize(text: content)
+                let result = try await AISummaryProvider.make().summarize(text: content, url: bookmark.url)
                 await MainActor.run {
                     withAnimation {
                         bookmark.aiSummary = result.summary

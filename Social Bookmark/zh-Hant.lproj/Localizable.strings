@@ -911,3 +911,4 @@
 "ai.error.unavailable" = "此裝置不支援 AI 摘要。";
 "ai.error.too_short" = "內容太少，無法總結。";
 "ai.error.failed" = "無法產生摘要，請重試。";
+"ai.error.quota" = "您已達到 AI 摘要額度上限，請稍後再試。";
