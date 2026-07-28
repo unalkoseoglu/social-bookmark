@@ -900,3 +900,6 @@
 "encryption.sync.reset_button" = "重設同步";
 "encryption.sync.footer" = "清除本地數據並從伺服器獲取所有內容。當出現重複或陳舊數據時使用此功能。";
 "encryption.sync.reset_alert_message" = "同步已重設！請向下拉以重新整理並獲取新數據。";
+
+"home.section.random" = "隨機探索";
+"home.action.shuffle" = "換一批";

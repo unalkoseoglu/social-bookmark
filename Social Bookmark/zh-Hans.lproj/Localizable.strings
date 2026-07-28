@@ -902,3 +902,6 @@
 "encryption.sync.reset_button" = "重置同步";
 "encryption.sync.footer" = "清除本地数据并从服务器重新下载所有内容。如果您看到重复或过时的数据，请使用此功能。";
 "encryption.sync.reset_alert_message" = "同步已重置！请下拉刷新以从服务器获取最新数据。";
+
+"home.section.random" = "随机发现";
+"home.action.shuffle" = "换一批";

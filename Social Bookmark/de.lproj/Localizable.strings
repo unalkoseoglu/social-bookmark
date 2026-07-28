@@ -887,3 +887,6 @@
 "encryption.sync.reset_button" = "Sync zurücksetzen";
 "encryption.sync.footer" = "Löscht lokale Daten und lädt alles neu. Hilfreich bei Dubletten oder alten Daten.";
 "encryption.sync.reset_alert_message" = "Sync zurückgesetzt! Zum Aktualisieren bitte nach unten ziehen.";
+
+"home.section.random" = "Zufällige Auswahl";
+"home.action.shuffle" = "Mischen";

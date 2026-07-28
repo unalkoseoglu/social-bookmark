@@ -976,3 +976,6 @@
 "encryption.sync.reset_button" = "Reset Sync";
 "encryption.sync.footer" = "Clears local data and re-downloads everything from the server. Use this if you see duplicate or outdated data.";
 "encryption.sync.reset_alert_message" = "Sync reset! Pull to refresh to download fresh data from server.";
+
+"home.section.random" = "Random Picks";
+"home.action.shuffle" = "Shuffle";

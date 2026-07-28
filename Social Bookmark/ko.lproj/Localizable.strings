@@ -902,3 +902,6 @@
 "encryption.sync.reset_button" = "동기화 초기화";
 "encryption.sync.footer" = "로컬 데이터를 삭제하고 서버에서 모든 내용을 다시 가져옵니다. 중복되거나 오래된 데이터가 보일 때 사용하세요.";
 "encryption.sync.reset_alert_message" = "동기화가 초기화되었습니다! 서버에서 새로운 데이터를 가져오려면 아래로 당겨서 새로고침하세요.";
+
+"home.section.random" = "무작위 추천";
+"home.action.shuffle" = "셔플";

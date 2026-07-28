@@ -62,7 +62,10 @@ struct HomeView: View {
                 
                 // Son Eklenenler (max 6)
                 recentBookmarksSection
-                
+
+                // Rastgele 3 Kayıt (keşif / arşivi hatırlatma)
+                randomBookmarksSection
+
                 // Widget'lar
                 widgetsSection
                 
@@ -430,6 +433,89 @@ struct HomeView: View {
         }
     }
     
+    private var randomBookmarksSection: some View {
+        Group {
+            if !viewModel.randomDisplayBookmarks.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        HomeSectionHeader(
+                            title: languageManager.localized("home.section.random"),
+                            icon: "shuffle"
+                        )
+
+                        Spacer()
+
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                viewModel.shuffleRandomBookmarks()
+                            }
+                        } label: {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.blue)
+                        }
+                        .accessibilityLabel(languageManager.localized("home.action.shuffle"))
+                    }
+                    .padding(.horizontal, 16)
+
+                    VStack(spacing: 0) {
+                        ForEach(Array(viewModel.randomDisplayBookmarks.enumerated()), id: \.element.id) { index, displayModel in
+                            let realBookmark = viewModel.bookmark(with: displayModel.id)
+
+                            Group {
+                                if let realBookmark = realBookmark {
+                                    NavigationLink {
+                                        BookmarkDetailView(
+                                            bookmark: realBookmark,
+                                            viewModel: viewModel
+                                        )
+                                    } label: {
+                                        EnhancedBookmarkRow(bookmark: displayModel)
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 12)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    EnhancedBookmarkRow(bookmark: displayModel)
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 12)
+                                }
+                            }
+                            .contextMenu {
+                                if let realBookmark = realBookmark {
+                                    Button {
+                                        realBookmark.isFavorite.toggle()
+                                        viewModel.bookmarkRepository.update(realBookmark)
+                                    } label: {
+                                        Label(realBookmark.isFavorite ? LanguageManager.shared.localized("all.action.unfavorite") : LanguageManager.shared.localized("all.action.favorite"),
+                                              systemImage: realBookmark.isFavorite ? "star.slash" : "star.fill")
+                                    }
+
+                                    Divider()
+
+                                    Button(role: .destructive) {
+                                        viewModel.deleteBookmark(realBookmark)
+                                    } label: {
+                                        Label(LanguageManager.shared.localized("common.delete"), systemImage: "trash")
+                                    }
+                                }
+                            }
+
+                            if index < viewModel.randomDisplayBookmarks.count - 1 {
+                                Divider()
+                                    .padding(.leading, 88)
+                            }
+                        }
+                    }
+                    .background(Color(.secondarySystemGroupedBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+
     private var emptyRecentCard: some View {
         VStack(spacing: 16) {
             Image(systemName: "bookmark")

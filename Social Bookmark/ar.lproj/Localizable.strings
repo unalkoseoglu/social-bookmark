@@ -898,3 +898,6 @@
 "encryption.sync.reset_button" = "إعادة تعيين المزامنة";
 "encryption.sync.footer" = "يمسح البيانات المحلية ويقوم بتحميل كل المحتوى من السيرفر. استخدمه عند وجود تكرار أو بيانات قديمة.";
 "encryption.sync.reset_alert_message" = "تمت إعادة تعيين المزامنة! يرجى السحب لأسفل للتحديث.";
+
+"home.section.random" = "اختيارات عشوائية";
+"home.action.shuffle" = "خلط";

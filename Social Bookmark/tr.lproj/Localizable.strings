@@ -918,3 +918,6 @@
 "encryption.sync.reset_button" = "Eşitlemeyi Sıfırla";
 "encryption.sync.footer" = "Yerel verileri temizler ve her şeyi sunucudan yeniden indirir. Yinelenen veya güncel olmayan veriler görüyorsanız bunu kullanın.";
 "encryption.sync.reset_alert_message" = "Eşitleme sıfırlandı! Sunucudan taze verileri indirmek için aşağı kaydırıp yenileyin.";
+
+"home.section.random" = "Rastgele Keşfet";
+"home.action.shuffle" = "Karıştır";

@@ -18,6 +18,8 @@ final class HomeViewModel {
     // MARK: - Properties
     
     private(set) var bookmarks: [Bookmark] = []
+    /// Rastgele keşif için seçili bookmark ID'leri (redraw'da sabit kalır)
+    private(set) var randomBookmarkIDs: [UUID] = []
     private(set) var categories: [Category] = []
     private(set) var isLoading = false
     var errorMessage: String?
@@ -134,6 +136,21 @@ final class HomeViewModel {
             }
     }
     
+    /// Rastgele 3 kayıt (keşif için, Safe for Display)
+    var randomDisplayBookmarks: [BookmarkDisplayModel] {
+        randomBookmarkIDs
+            .compactMap { id in bookmarks.first { $0.id == id } }
+            .filter { $0.modelContext != nil }
+            .map { bookmark in
+                BookmarkDisplayModel(bookmark: bookmark, category: categories.first { cat in cat.id == bookmark.categoryId })
+            }
+    }
+
+    /// Rastgele 3 kaydı yeniden seç
+    func shuffleRandomBookmarks() {
+        randomBookmarkIDs = bookmarks.shuffled().prefix(3).map { $0.id }
+    }
+
     /// Son eklenen bookmarklar
     var recentBookmarks: [Bookmark] {
         bookmarks.sorted { $0.createdAt > $1.createdAt }
@@ -423,6 +440,11 @@ final class HomeViewModel {
             return true
         }
         
+        // Rastgele keşif: ilk yüklemede veya mevcut seçim geçersiz kaldıysa yeniden seç
+        if randomBookmarkIDs.isEmpty || !randomBookmarkIDs.contains(where: { id in bookmarks.contains { $0.id == id } }) {
+            shuffleRandomBookmarks()
+        }
+
         print("📚 [HomeViewModel] Loaded \(bookmarks.count) unique and valid bookmarks")
     }
     
