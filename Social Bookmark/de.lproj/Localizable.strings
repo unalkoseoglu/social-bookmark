@@ -890,3 +890,11 @@
 
 "home.section.random" = "Zufällige Auswahl";
 "home.action.shuffle" = "Mischen";
+
+// AI Özet
+"bookmarkDetail.summarizing" = "Wird zusammengefasst…";
+"bookmarkDetail.summary_tags" = "Vorgeschlagene Tags";
+"bookmarkDetail.summary_unavailable" = "KI-Zusammenfassung auf diesem Gerät nicht verfügbar";
+"ai.error.unavailable" = "KI-Zusammenfassung auf diesem Gerät nicht verfügbar.";
+"ai.error.too_short" = "Nicht genügend Inhalt zum Zusammenfassen.";
+"ai.error.failed" = "Zusammenfassung fehlgeschlagen. Bitte erneut versuchen.";

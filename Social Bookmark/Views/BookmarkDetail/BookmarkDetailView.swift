@@ -47,8 +47,9 @@ struct BookmarkDetailView: View {
     @State private var isFocusMode = false
     @State private var contentHeight: CGFloat = 0
     @State private var viewHeight: CGFloat = 0
-    @State private var aiSummary: String? = nil
     @State private var isSummarizing = false
+    @State private var summaryError: String? = nil
+    @State private var showingPaywall = false
     
     private var readingProgress: Double {
         let diff = contentHeight - viewHeight
@@ -162,7 +163,12 @@ struct BookmarkDetailView: View {
                             if bookmark.hasTags && !isFocusMode {
                                 tagsSection
                             }
-                            
+
+                            // 4. AI Özet
+                            if !isFocusMode {
+                                aiSummarySection
+                            }
+
                             Divider()
                                 .overlay(currentSecondaryTextColor.opacity(0.2))
                             
@@ -436,57 +442,167 @@ struct BookmarkDetailView: View {
     
     private var aiSummarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let summary = aiSummary {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Label(LanguageManager.shared.localized("bookmarkDetail.summary_title"), systemImage: "sparkles")
-                            .font(.subheadline)
-                            .fontWeight(.bold)
-                            .foregroundStyle(.purple)
-                        
-                        Spacer()
-                        
-                        Button {
-                            aiSummary = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(currentSecondaryTextColor.opacity(0.3))
-                        }
-                    }
-                    
-                    Text(summary)
-                        .font(.system(size: 15, weight: .regular, design: .rounded))
-                        .foregroundStyle(currentTextColor)
-                        .lineSpacing(4)
-                }
-                .padding(16)
-                .background(Color.purple.opacity(0.05))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.purple.opacity(0.1), lineWidth: 1)
-                )
+            if bookmark.hasAISummary {
+                aiSummaryResultCard
+            } else if isSummarizing {
+                aiSummaryLoadingCard
             } else {
-                Button(action: generateAISummary) {
-                    HStack {
-                        if isSummarizing {
-                            ProgressView()
-                                .padding(.trailing, 8)
-                            Text(LanguageManager.shared.localized("common.loading"))
-                        } else {
-                            Image(systemName: "sparkles")
-                            Text(LanguageManager.shared.localized("bookmarkDetail.summarize"))
-                        }
-                    }
+                aiSummaryTriggerButton
+            }
+
+            if let err = summaryError, !isSummarizing {
+                Text(err)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .sheet(isPresented: $showingPaywall) {
+            PaywallView()
+        }
+    }
+
+    /// Üretilmiş özet kartı: özet + kilit noktalar + önerilen etiketler.
+    private var aiSummaryResultCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label(LanguageManager.shared.localized("bookmarkDetail.summary_title"), systemImage: "sparkles")
                     .font(.subheadline)
                     .fontWeight(.bold)
                     .foregroundStyle(.purple)
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 20)
-                    .background(Color.purple.opacity(0.1))
-                    .clipShape(Capsule())
+
+                Spacer()
+
+                Button(action: regenerateSummary) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .foregroundStyle(.purple)
                 }
                 .disabled(isSummarizing)
+
+                Button(action: clearSummary) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(currentSecondaryTextColor.opacity(0.3))
+                }
+            }
+
+            if let summary = bookmark.aiSummary {
+                Text(summary)
+                    .font(.system(size: 15, weight: .regular, design: .rounded))
+                    .foregroundStyle(currentTextColor)
+                    .lineSpacing(4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if let points = bookmark.aiKeyPoints, !points.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(points, id: \.self) { point in
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "circle.fill")
+                                .font(.system(size: 5))
+                                .foregroundStyle(.purple.opacity(0.6))
+                                .padding(.top, 6)
+                            Text(point)
+                                .font(.system(size: 14))
+                                .foregroundStyle(currentTextColor.opacity(0.9))
+                        }
+                    }
+                }
+            }
+
+            if let tags = bookmark.aiSuggestedTags, !tags.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(LanguageManager.shared.localized("bookmarkDetail.summary_tags"))
+                        .font(.caption)
+                        .foregroundStyle(currentSecondaryTextColor)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(tags, id: \.self) { tag in
+                                aiTagChip(tag)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.purple.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.purple.opacity(0.1), lineWidth: 1)
+        )
+    }
+
+    /// Önerilen etiket çipi — dokununca bookmark etiketlerine eklenir.
+    private func aiTagChip(_ tag: String) -> some View {
+        let isAdded = bookmark.tags.contains { $0.lowercased() == tag.lowercased() }
+        return Button {
+            addSuggestedTag(tag)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: isAdded ? "checkmark" : "plus")
+                    .font(.system(size: 10, weight: .bold))
+                Text(tag)
+                    .font(.system(size: 13, weight: .medium))
+            }
+            .foregroundStyle(isAdded ? Color.green : Color.purple)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background((isAdded ? Color.green : Color.purple).opacity(0.1))
+            .clipShape(Capsule())
+        }
+        .disabled(isAdded)
+    }
+
+    /// Yükleniyor durumu.
+    private var aiSummaryLoadingCard: some View {
+        HStack {
+            ProgressView()
+                .padding(.trailing, 8)
+            Text(LanguageManager.shared.localized("bookmarkDetail.summarizing"))
+        }
+        .font(.subheadline)
+        .fontWeight(.bold)
+        .foregroundStyle(.purple)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 20)
+        .background(Color.purple.opacity(0.1))
+        .clipShape(Capsule())
+    }
+
+    /// Özet üret butonu (Pro rozeti / erişilemez durumu ile).
+    @ViewBuilder
+    private var aiSummaryTriggerButton: some View {
+        if !AISummaryProvider.isAvailable {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                Text(LanguageManager.shared.localized("bookmarkDetail.summary_unavailable"))
+            }
+            .font(.caption)
+            .foregroundStyle(currentSecondaryTextColor)
+            .padding(.vertical, 8)
+        } else {
+            Button(action: generateAISummary) {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                    Text(LanguageManager.shared.localized("bookmarkDetail.summarize"))
+                    if !SubscriptionManager.shared.isPro {
+                        Text("PRO")
+                            .font(.system(size: 10, weight: .heavy))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.yellow)
+                            .foregroundStyle(.black)
+                            .clipShape(Capsule())
+                    }
+                }
+                .font(.subheadline)
+                .fontWeight(.bold)
+                .foregroundStyle(.purple)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 20)
+                .background(Color.purple.opacity(0.1))
+                .clipShape(Capsule())
             }
         }
     }
@@ -714,21 +830,72 @@ struct BookmarkDetailView: View {
         dismiss()
     }
     
+    /// "Özetle" — Pro değilse paywall açar.
     private func generateAISummary() {
+        guard SubscriptionManager.shared.isPro else {
+            showingPaywall = true
+            return
+        }
+        runSummary()
+    }
+
+    /// Yeniden üret.
+    private func regenerateSummary() {
+        guard SubscriptionManager.shared.isPro else {
+            showingPaywall = true
+            return
+        }
+        runSummary()
+    }
+
+    /// Cihaz-içi AI servisini çağırır ve sonucu bookmark'a kalıcı yazar.
+    private func runSummary() {
+        summaryError = nil
         isSummarizing = true
-        
+        let content = bookmark.contentForSummary
+
         Task {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            
-            await MainActor.run {
-                let summary = LanguageManager.shared.localized("bookmarkDetail.summary_mock %@", bookmark.title)
-                
-                withAnimation {
-                    self.aiSummary = summary
-                    self.isSummarizing = false
+            do {
+                let result = try await AISummaryProvider.make().summarize(text: content)
+                await MainActor.run {
+                    withAnimation {
+                        bookmark.aiSummary = result.summary
+                        bookmark.aiKeyPoints = result.keyPoints
+                        bookmark.aiSuggestedTags = result.suggestedTags
+                        bookmark.aiSummaryGeneratedAt = Date()
+                        isSummarizing = false
+                    }
+                    viewModel.bookmarkRepository.update(bookmark)
+                }
+            } catch {
+                await MainActor.run {
+                    withAnimation {
+                        isSummarizing = false
+                        summaryError = (error as? AISummaryError)?.errorDescription ?? error.localizedDescription
+                    }
                 }
             }
         }
+    }
+
+    /// Özeti temizle (kalıcı olarak sil).
+    private func clearSummary() {
+        withAnimation {
+            bookmark.aiSummary = nil
+            bookmark.aiKeyPoints = nil
+            bookmark.aiSuggestedTags = nil
+            bookmark.aiSummaryGeneratedAt = nil
+        }
+        viewModel.bookmarkRepository.update(bookmark)
+    }
+
+    /// Önerilen etiketi bookmark'a ekle.
+    private func addSuggestedTag(_ tag: String) {
+        guard !bookmark.tags.contains(where: { $0.lowercased() == tag.lowercased() }) else { return }
+        withAnimation {
+            bookmark.tags.append(tag)
+        }
+        viewModel.bookmarkRepository.update(bookmark)
     }
     
     private func loadImagesFromStorage() async {

@@ -901,3 +901,11 @@
 
 "home.section.random" = "اختيارات عشوائية";
 "home.action.shuffle" = "خلط";
+
+// AI Özet
+"bookmarkDetail.summarizing" = "جارٍ التلخيص…";
+"bookmarkDetail.summary_tags" = "وسوم مقترحة";
+"bookmarkDetail.summary_unavailable" = "التلخيص بالذكاء الاصطناعي غير متاح على هذا الجهاز";
+"ai.error.unavailable" = "التلخيص بالذكاء الاصطناعي غير متاح على هذا الجهاز.";
+"ai.error.too_short" = "لا يوجد محتوى كافٍ للتلخيص.";
+"ai.error.failed" = "تعذّر إنشاء الملخص. حاول مرة أخرى.";

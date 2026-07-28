@@ -905,3 +905,11 @@
 
 "home.section.random" = "随机发现";
 "home.action.shuffle" = "换一批";
+
+// AI Özet
+"bookmarkDetail.summarizing" = "正在总结…";
+"bookmarkDetail.summary_tags" = "推荐标签";
+"bookmarkDetail.summary_unavailable" = "此设备不支持 AI 摘要";
+"ai.error.unavailable" = "此设备不支持 AI 摘要。";
+"ai.error.too_short" = "内容太少，无法总结。";
+"ai.error.failed" = "无法生成摘要，请重试。";

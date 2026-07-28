@@ -921,3 +921,11 @@
 
 "home.section.random" = "Rastgele Keşfet";
 "home.action.shuffle" = "Karıştır";
+
+// AI Özet
+"bookmarkDetail.summarizing" = "Özetleniyor…";
+"bookmarkDetail.summary_tags" = "Önerilen etiketler";
+"bookmarkDetail.summary_unavailable" = "AI özet bu cihazda kullanılamıyor";
+"ai.error.unavailable" = "AI özet bu cihazda kullanılamıyor.";
+"ai.error.too_short" = "Özetlemek için yeterli içerik yok.";
+"ai.error.failed" = "Özet oluşturulamadı, lütfen tekrar deneyin.";

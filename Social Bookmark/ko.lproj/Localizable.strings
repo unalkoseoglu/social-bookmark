@@ -905,3 +905,11 @@
 
 "home.section.random" = "무작위 추천";
 "home.action.shuffle" = "셔플";
+
+// AI Özet
+"bookmarkDetail.summarizing" = "요약 중…";
+"bookmarkDetail.summary_tags" = "추천 태그";
+"bookmarkDetail.summary_unavailable" = "이 기기에서는 AI 요약을 사용할 수 없습니다";
+"ai.error.unavailable" = "이 기기에서는 AI 요약을 사용할 수 없습니다.";
+"ai.error.too_short" = "요약할 콘텐츠가 충분하지 않습니다.";
+"ai.error.failed" = "요약을 생성하지 못했습니다. 다시 시도해 주세요.";

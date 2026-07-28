@@ -903,3 +903,11 @@
 
 "home.section.random" = "隨機探索";
 "home.action.shuffle" = "換一批";
+
+// AI Özet
+"bookmarkDetail.summarizing" = "正在總結…";
+"bookmarkDetail.summary_tags" = "建議標籤";
+"bookmarkDetail.summary_unavailable" = "此裝置不支援 AI 摘要";
+"ai.error.unavailable" = "此裝置不支援 AI 摘要。";
+"ai.error.too_short" = "內容太少，無法總結。";
+"ai.error.failed" = "無法產生摘要，請重試。";

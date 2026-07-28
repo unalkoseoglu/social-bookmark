@@ -60,7 +60,18 @@ final class Bookmark {
     
     /// Bağlantılı bookmark ID'leri (YENİ - MVP)
     var linkedBookmarkIds: [UUID]? = []
-    
+
+    // MARK: - AI Özet (cihaz-içi üretilen — hepsi opsiyonel, hafif migration)
+
+    /// AI tarafından üretilen kısa özet
+    var aiSummary: String?
+    /// AI kilit noktaları
+    var aiKeyPoints: [String]?
+    /// AI'ın önerdiği etiketler
+    var aiSuggestedTags: [String]?
+    /// Özetin üretildiği tarih
+    var aiSummaryGeneratedAt: Date?
+
     /// Transient data (sadece sync sırasında kullanılır, veritabanına kaydedilmez)
     @Transient var fileData: Data?
     
@@ -106,6 +117,10 @@ final class Bookmark {
             self.fileExtension = fileExtension
             self.fileSize = fileSize
             self.linkedBookmarkIds = linkedBookmarkIds ?? []
+            self.aiSummary = nil
+            self.aiKeyPoints = nil
+            self.aiSuggestedTags = nil
+            self.aiSummaryGeneratedAt = nil
         }
         
     // MARK: - Helpers
@@ -167,6 +182,24 @@ extension Bookmark {
     /// OCR metni var mı kontrolü
     var hasExtractedText: Bool {
         extractedText != nil && !(extractedText?.isEmpty ?? true)
+    }
+
+    /// AI özeti var mı kontrolü
+    var hasAISummary: Bool {
+        aiSummary != nil && !(aiSummary?.isEmpty ?? true)
+    }
+
+    /// Özetlenecek birleşik içerik (başlık + not + OCR metni)
+    var contentForSummary: String {
+        var parts: [String] = []
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !t.isEmpty { parts.append(t) }
+        let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !n.isEmpty && n != t { parts.append(n) }
+        if let ex = extractedText?.trimmingCharacters(in: .whitespacesAndNewlines), !ex.isEmpty {
+            parts.append(ex)
+        }
+        return parts.joined(separator: "\n\n")
     }
     
     /// Gösterim için formatlı tarih
