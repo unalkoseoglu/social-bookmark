@@ -109,11 +109,6 @@ struct BookmarkListView: View {
                 
                 Divider()
                 
-                // Okunmamış filtresi
-                Toggle(LanguageManager.shared.localized("all.filter.only_unread"), isOn: $listViewModel.showOnlyUnread)
-                
-                Divider()
-                
                 // Filtreleri temizle
                 Button(action: listViewModel.clearFilters) {
                     Label(LanguageManager.shared.localized("all.action.clear_filters"), systemImage: "xmark.circle")

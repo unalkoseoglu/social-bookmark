@@ -84,14 +84,6 @@ struct EnhancedBookmarkRow: View {
             }
             
             Spacer(minLength: 0)
-            
-            // Status indicator
-            if !bookmark.isRead {
-                Circle()
-                    .fill(.orange)
-                    .frame(width: 8, height: 8)
-                    .padding(.top, 2)
-            }
         }
         .padding(.vertical, 8)
     }

@@ -98,11 +98,6 @@ final class HomeViewModel {
         bookmarks
     }
     
-    /// Okunmamış bookmark sayısı
-    var unreadCount: Int {
-        bookmarkRepository.unreadCount
-    }
-    
     /// Bu hafta eklenen bookmark sayısı
     var thisWeekCount: Int {
         let calendar = Calendar.current
@@ -384,13 +379,6 @@ final class HomeViewModel {
         // 3. Yenileme: Gecikmeli çağrıyı kaldırıyoruz çünkü crash'e sebep oluyor.
         // Repository'den tekrar yükleyerek state'i senkron tutuyoruz.
         loadBookmarks()
-    }
-    
-    /// Bookmark okundu/okunmadı toggle
-    /// ✅ DÜZELTME: Manuel sync kaldırıldı
-    func toggleReadStatus(_ bookmark: Bookmark) {
-        bookmark.isRead.toggle()
-        bookmarkRepository.update(bookmark)
     }
     
     /// Bookmark favori toggle

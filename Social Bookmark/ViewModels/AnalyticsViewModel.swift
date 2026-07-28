@@ -178,7 +178,7 @@ final class AnalyticsViewModel: ObservableObject {
         let totalWithUrl = (try? context.fetchCount(urlDescriptor)) ?? 0
         
         let sixMonthsAgo = calendar.date(byAdding: .month, value: -6, to: now) ?? now
-        let staleDescriptor = FetchDescriptor<Bookmark>(predicate: #Predicate<Bookmark> { !$0.isRead && $0.createdAt <= sixMonthsAgo })
+        let staleDescriptor = FetchDescriptor<Bookmark>(predicate: #Predicate<Bookmark> { $0.createdAt <= sixMonthsAgo })
         let staleCount = (try? context.fetchCount(staleDescriptor)) ?? 0
         
         // 2. Fetch all for complex aggregations

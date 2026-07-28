@@ -38,13 +38,6 @@ final class BookmarkListViewModel {
         }
     }
     
-    /// Sadece okunmamışları göster
-    var showOnlyUnread = false {
-        didSet {
-            loadBookmarks()
-        }
-    }
-    
     // MARK: - Dependencies
     
     /// Repository - veri erişim katmanı
@@ -60,11 +53,6 @@ final class BookmarkListViewModel {
     /// Toplam bookmark sayısı
     var totalCount: Int {
         repository.count
-    }
-    
-    /// Okunmamış sayısı
-    var unreadCount: Int {
-        repository.unreadCount
     }
     
     // MARK: - Initialization
@@ -101,11 +89,7 @@ final class BookmarkListViewModel {
         // @MainActor: UI güncellemeleri main thread'de olmalı
         Task { @MainActor in
             do {
-                if showOnlyUnread {
-                    bookmarks = repository.fetchUnread()
-                } else {
-                    bookmarks = repository.fetchAll()
-                }
+                bookmarks = repository.fetchAll()
                 isLoading = false
             } catch {
                 errorMessage = "Yüklenemedi: \(error.localizedDescription)"
@@ -128,27 +112,6 @@ final class BookmarkListViewModel {
         loadBookmarks()
     }
     
-    /// Okundu işaretle / işareti kaldır
-    /// ✅ SyncableRepository sayesinde otomatik sync yapılır
-    func toggleReadStatus(_ bookmark: Bookmark) {
-        bookmark.isRead.toggle()
-        repository.update(bookmark)
-        
-        // Sadece okunmamışları gösteriyorsak, listeyi yenile
-        if showOnlyUnread {
-            loadBookmarks()
-        }
-    }
-    
-    /// Tüm bookmarkları okundu işaretle
-    func markAllAsRead() {
-        for bookmark in bookmarks where !bookmark.isRead {
-            bookmark.isRead = true
-            repository.update(bookmark)
-        }
-        loadBookmarks()
-    }
-    
     /// Favori toggle
     /// ✅ YENİ: Favori toggle metodu eklendi
     func toggleFavorite(_ bookmark: Bookmark) {
@@ -160,7 +123,6 @@ final class BookmarkListViewModel {
     func clearFilters() {
         searchText = ""
         selectedSource = nil
-        showOnlyUnread = false
     }
     
     // MARK: - Private Methods

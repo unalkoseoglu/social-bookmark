@@ -116,22 +116,6 @@ struct UnifiedBookmarkList: View {
                     color: .primary
                 )
                 
-                Divider()
-                
-                statItem(
-                    count: statsList.filter { $0.isRead }.count,
-                    label: LanguageManager.shared.localized("all.stats.read"),
-                    color: .green
-                )
-                
-                Divider()
-                
-                statItem(
-                    count: statsList.filter { !$0.isRead }.count,
-                    label: LanguageManager.shared.localized("all.stats.unread"),
-                    color: .orange
-                )
-                
                 Spacer()
             }
             .padding(.vertical, 4)
@@ -198,21 +182,6 @@ struct UnifiedBookmarkList: View {
                 } label: {
                     Label(LanguageManager.shared.localized("common.delete"), systemImage: "trash")
                 }
-            }
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            if let realBookmark = viewModel.bookmark(with: displayModel.id) {
-                Button {
-                    withAnimation {
-                        viewModel.toggleReadStatus(realBookmark)
-                    }
-                } label: {
-                    Label(
-                        displayModel.isRead ? LanguageManager.shared.localized("bookmarkDetail.markUnread") : LanguageManager.shared.localized("bookmarkDetail.markRead"),
-                        systemImage: displayModel.isRead ? "circle" : "checkmark.circle"
-                    )
-                }
-                .tint(displayModel.isRead ? .orange : .green)
             }
         }
     }

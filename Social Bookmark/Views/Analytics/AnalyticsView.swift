@@ -25,7 +25,6 @@ struct AnalyticsView: View {
     }
     
     enum FilterType: String, Identifiable {
-        case read = "analytics.filters.read"
         case stale = "analytics.filters.stale"
         var id: String { rawValue }
     }
@@ -104,19 +103,14 @@ struct AnalyticsView: View {
             total: viewModel.totalBookmarks,
             thisWeek: viewModel.thisWeekCount,
             favorites: viewModel.favoriteCount,
-            readCount: viewModel.readCount,
             categories: viewModel.categoryCount,
             staleCount: viewModel.staleBookmarksCount,
-            totalReadPercentage: viewModel.totalBookmarks > 0 ? Double(viewModel.readCount) / Double(viewModel.totalBookmarks) : 0,
-            onReadTap: { selectedFilter = .read },
             onStaleTap: { selectedFilter = .stale },
             onCategoriesTap: { selectedTab = .categories }
         )
         
         PlatformBreakdownCard(breakdown: viewModel.platformBreakdown)
-        
-        ReadingHabitsCard(readCount: viewModel.readCount, unreadCount: viewModel.unreadCount)
-        
+
         LinkHealthCard(stats: viewModel.linkHealth, brokenLinks: viewModel.brokenLinks) { snapshot in
             selectedSnapshot = snapshot
         }
@@ -245,16 +239,6 @@ struct AnalyticsView: View {
                 }
             }
             
-            if let oldestTitle = viewModel.oldestUnreadTitle {
-                Button {
-                    let descriptor = FetchDescriptor<Bookmark>(predicate: #Predicate<Bookmark> { $0.title == oldestTitle })
-                    if let bookmark = try? modelContext.fetch(descriptor).first {
-                        selectedSnapshot = BookmarkSnapshot(id: bookmark.id, title: bookmark.title, url: bookmark.url)
-                    }
-                } label: {
-                    HighlightRow(title: LanguageManager.shared.localized("analytics.oldest_unread"), content: oldestTitle, icon: "clock.fill", color: .blue)
-                }
-            }
         }
         .padding()
         .background(Color(uiColor: .secondarySystemGroupedBackground))
@@ -319,16 +303,14 @@ struct AnalyticsFilteredListView: View {
     @EnvironmentObject private var sessionStore: SessionStore
     
     private var title: String {
-        filterType == .read ? LanguageManager.shared.localized("analytics.read_bookmarks") : LanguageManager.shared.localized("analytics.stale_bookmarks")
+        LanguageManager.shared.localized("analytics.stale_bookmarks")
     }
-    
+
     private var filteredBookmarks: [Bookmark] {
         switch filterType {
-        case .read:
-            return homeViewModel.bookmarks.filter { $0.isRead }
         case .stale:
             let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date()) ?? Date()
-            return homeViewModel.bookmarks.filter { !$0.isRead && $0.createdAt < sixMonthsAgo }
+            return homeViewModel.bookmarks.filter { $0.createdAt < sixMonthsAgo }
         }
     }
     

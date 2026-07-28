@@ -630,22 +630,6 @@ struct BookmarkDetailView: View {
                 .overlay(currentSecondaryTextColor.opacity(0.2))
             
             HStack {
-                Button(action: toggleReadStatus) {
-                    HStack(spacing: 8) {
-                        Image(systemName: bookmark.isRead ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                        Text(bookmark.isRead ? LanguageManager.shared.localized("bookmarkDetail.status.read") : LanguageManager.shared.localized("bookmarkDetail.markRead"))
-                            .fontWeight(.medium)
-                    }
-                    .foregroundStyle(bookmark.isRead ? .green : currentTextColor)
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 20)
-                    .background(bookmark.isRead ? Color.green.opacity(0.1) : currentSecondaryTextColor.opacity(0.1))
-                    .clipShape(Capsule())
-                }
-                
-                Spacer()
-                
                 Button(action: toggleFavorite) {
                     Image(systemName: bookmark.isFavorite ? "star.fill" : "star")
                         .font(.title3)
@@ -712,12 +696,6 @@ struct BookmarkDetailView: View {
             withAnimation {
                 isCopied = false
             }
-        }
-    }
-    
-    private func toggleReadStatus() {
-        withAnimation {
-            viewModel.toggleReadStatus(bookmark)
         }
     }
     

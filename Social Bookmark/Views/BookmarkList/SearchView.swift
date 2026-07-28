@@ -468,14 +468,8 @@ struct SearchResultRow: View {
                     .lineLimit(2)
                 
                 Spacer()
-                
-                if !bookmark.isRead {
-                    Circle()
-                        .fill(.orange)
-                        .frame(width: 6, height: 6)
-                }
             }
-            
+
             // Note snippet - only if relevant
             if shouldShowNoteSnippet {
                 noteSnippetView

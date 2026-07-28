@@ -214,17 +214,6 @@ struct AllBookmarksView: View {
                     }
                 }
                 
-                Divider()
-                
-                // Mark all as read
-                Button {
-                    Task {
-                        await  markAllAsRead()
-                    }
-                   
-                } label: {
-                    Label(LanguageManager.shared.localized("all.action.mark_all_read"), systemImage: "checkmark.circle.fill")
-                }
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
@@ -328,22 +317,6 @@ struct AllBookmarksView: View {
         }
     }
     
-    private func toggleRead(_ displayModel: BookmarkDisplayModel) {
-        if let bookmark = viewModel.bookmark(with: displayModel.id) {
-            bookmark.isRead.toggle()
-            viewModel.bookmarkRepository.update(bookmark)
-        }
-    }
-    
-    private func markAllAsRead() async {
-        for displayModel in displayedBookmarks where !displayModel.isRead {
-            if let bookmark = viewModel.bookmark(with: displayModel.id) {
-                bookmark.isRead = true
-                viewModel.bookmarkRepository.update(bookmark)
-            }
-        }
-        await viewModel.refresh()
-    }
 }
 
 // MARK: - Preview

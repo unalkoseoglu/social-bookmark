@@ -405,14 +405,6 @@ struct HomeView: View {
                                               systemImage: realBookmark.isFavorite ? "star.slash" : "star.fill")
                                     }
                                     
-                                    Button {
-                                        realBookmark.isRead.toggle()
-                                        viewModel.bookmarkRepository.update(realBookmark)
-                                    } label: {
-                                        Label(realBookmark.isRead ? LanguageManager.shared.localized("all.action.mark_unread") : LanguageManager.shared.localized("all.action.mark_read"),
-                                              systemImage: realBookmark.isRead ? "circle" : "checkmark.circle.fill")
-                                    }
-                                    
                                     Divider()
                                     
                                     Button(role: .destructive) {
@@ -465,17 +457,6 @@ struct HomeView: View {
     private var widgetsSection: some View {
         VStack(spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                // Reading Progress Widget
-                Button{
-                    showingAnalytics = true
-                } label: {
-                    ReadingProgressWidget(
-                        readCount: viewModel.totalCount - viewModel.unreadCount,
-                        totalCount: viewModel.totalCount
-                    )
-                    .frame(maxWidth: .infinity)
-                }
-                
                 // Quick Stats Widget
                 Button {
                     showingAnalytics = true
@@ -563,69 +544,6 @@ struct CompactCategoryCard: View {
 
 
 // MARK: - Reading Progress Widget
-
-struct ReadingProgressWidget: View {
-    let readCount: Int
-    let totalCount: Int
-    
-    private var progress: Double {
-        guard totalCount > 0 else { return 0 }
-        return Double(readCount) / Double(totalCount)
-    }
-    
-    private var percentage: Int {
-        Int(progress * 100)
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "book.fill")
-                    .foregroundStyle(.blue)
-                Text(LanguageManager.shared.localized("widget.reading_progress"))
-                    .font(.caption)
-                    .fontWeight(.semibold)
-            }
-            
-            Spacer()
-            
-            // Circular Progress
-            ZStack {
-                Circle()
-                    .stroke(Color(.systemGray5), lineWidth: 6)
-                
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(
-                        LinearGradient(
-                            colors: [.blue, .cyan],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        style: StrokeStyle(lineWidth: 6, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                
-                Text("%\(percentage)")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.blue)
-            }
-            .frame(width: 70, height: 70)
-            .frame(maxWidth: .infinity)
-            
-            Spacer()
-            
-            Text(LanguageManager.shared.localized("widget.read_count %lld %lld", Int64(readCount), Int64(totalCount)))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-        }
-        .padding()
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
-}
 
 // MARK: - Quick Stats Widget
 
@@ -783,31 +701,27 @@ struct TaggedBookmarksView: View {
 // MARK: - Quick Filter Enum
 
 enum QuickFilter: String, Identifiable {
-    case unread
     case favorites
     case today
-    
+
     var id: String { rawValue }
-    
+
     var title: String {
         switch self {
-        case .unread: return LanguageManager.shared.localized("home.filter.unread")
         case .favorites: return LanguageManager.shared.localized("home.filter.favorites")
         case .today: return LanguageManager.shared.localized("home.filter.today")
         }
     }
-    
+
     var icon: String {
         switch self {
-        case .unread: return "circle.fill"
         case .favorites: return "star.fill"
         case .today: return "sun.max.fill"
         }
     }
-    
+
     var color: Color {
         switch self {
-        case .unread: return .orange
         case .favorites: return .yellow
         case .today: return .blue
         }

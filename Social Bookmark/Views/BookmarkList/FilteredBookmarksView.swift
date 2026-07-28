@@ -16,8 +16,6 @@ struct FilteredBookmarksView: View {
     
 
         switch filter {
-        case .unread:
-            base = viewModel.allBookmarks.filter { !$0.isRead }
         case .favorites:
             base = viewModel.allBookmarks.filter { $0.isFavorite }
         case .today:
@@ -90,7 +88,6 @@ struct FilteredBookmarksView: View {
 
     private var emptyTitle: String {
         switch filter {
-        case .unread: return "filtered.empty.unread.title"
         case .favorites: return "filtered.empty.favorites.title"
         case .today: return "filtered.empty.today.title"
         }
@@ -98,7 +95,6 @@ struct FilteredBookmarksView: View {
 
     private var emptyDescription: String {
         switch filter {
-        case .unread: return "filtered.empty.unread.desc"
         case .favorites: return "filtered.empty.favorites.desc"
         case .today: return "filtered.empty.today.desc"
         }

@@ -4,11 +4,8 @@ struct OverviewCard: View {
     let total: Int
     let thisWeek: Int
     let favorites: Int
-    let readCount: Int
     let categories: Int
     let staleCount: Int
-    let totalReadPercentage: Double
-    var onReadTap: (() -> Void)? = nil
     var onStaleTap: (() -> Void)? = nil
     var onCategoriesTap: (() -> Void)? = nil
     
@@ -22,9 +19,6 @@ struct OverviewCard: View {
                 StatItem(icon: "bookmark.fill", title: LanguageManager.shared.localized("home.stat.total"), value: "\(total)", color: .blue)
                 StatItem(icon: "plus.circle.fill", title: LanguageManager.shared.localized("home.stat.this_week"), value: "\(thisWeek)", color: .green)
                 StatItem(icon: "star.fill", title: LanguageManager.shared.localized("common.favorites"), value: "\(favorites)", color: .yellow)
-                StatItem(icon: "checkmark.circle.fill", title: LanguageManager.shared.localized("all.stats.read"), value: "\(readCount) (%\(Int(totalReadPercentage * 100)))", color: Color.emerald) {
-                    onReadTap?()
-                }
                 StatItem(icon: "folder.fill", title: LanguageManager.shared.localized("category_picker.title"), value: "\(categories)", color: .purple) {
                     onCategoriesTap?()
                 }
