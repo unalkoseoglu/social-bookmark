@@ -73,6 +73,17 @@ enum AISummaryProvider {
     static var isAvailable: Bool {
         make().isAvailable
     }
+
+    /// Yalnızca cihaz-içi sağlayıcı (otomatik özet için — asla buluta gitmez, sıfır maliyet).
+    static func onDeviceOnly() -> AISummarizer? {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            let summarizer = OnDeviceAISummarizer()
+            return summarizer.isAvailable ? summarizer : nil
+        }
+        #endif
+        return nil
+    }
 }
 
 // MARK: - Yönlendirici (on-device + cloud)

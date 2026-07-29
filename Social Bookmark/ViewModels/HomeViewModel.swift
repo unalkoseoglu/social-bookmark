@@ -20,6 +20,8 @@ final class HomeViewModel {
     private(set) var bookmarks: [Bookmark] = []
     /// Rastgele keşif için seçili bookmark ID'leri (redraw'da sabit kalır)
     private(set) var randomBookmarkIDs: [UUID] = []
+    /// Otomatik tweet özeti pass'i çalışıyor mu (tekrar tetiklenmesini önler)
+    @ObservationIgnored private var isAutoSummarizing = false
     private(set) var categories: [Category] = []
     private(set) var isLoading = false
     var errorMessage: String?
@@ -446,6 +448,57 @@ final class HomeViewModel {
         }
 
         print("📚 [HomeViewModel] Loaded \(bookmarks.count) unique and valid bookmarks")
+
+        // Kaydetmede otomatik tweet özeti (cihaz-içi, Pro, arka plan)
+        runAutoTweetSummaryIfNeeded()
+    }
+
+    // MARK: - Otomatik tweet özeti (cihaz-içi, Pro, arka plan)
+
+    /// Özetsiz son tweet'leri cihaz-içi modelle sessizce özetler (pass başına en fazla 3).
+    /// Yalnızca on-device → sıfır API maliyeti; asla buluta gitmez. Pro'ya özel, en iyi çaba.
+    private func runAutoTweetSummaryIfNeeded() {
+        guard !isAutoSummarizing else { return }
+        guard SubscriptionManager.shared.isPro else { return }
+        guard let summarizer = AISummaryProvider.onDeviceOnly() else { return }
+
+        let candidateIDs = bookmarks
+            .filter { $0.source == .twitter && !$0.hasAISummary && $0.modelContext != nil }
+            .sorted { $0.createdAt > $1.createdAt }
+            .prefix(3)
+            .filter { let c = $0.contentForSummary; return c.count >= 40 && c.count <= 6000 }
+            .map { $0.id }
+
+        guard !candidateIDs.isEmpty else { return }
+        isAutoSummarizing = true
+
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.isAutoSummarizing = false }
+            for id in candidateIDs {
+                // Üretim öncesi tekrar doğrula (silinmiş/özetlenmiş olabilir)
+                guard let bookmark = self.bookmarks.first(where: { $0.id == id }),
+                      bookmark.modelContext != nil,
+                      !bookmark.hasAISummary else { continue }
+                let content = bookmark.contentForSummary
+                let url = bookmark.url
+                do {
+                    let result = try await summarizer.summarize(text: content, url: url)
+                    // Üretim sonrası tekrar doğrula ve kalıcı yaz
+                    guard let target = self.bookmarks.first(where: { $0.id == id }),
+                          target.modelContext != nil,
+                          !target.hasAISummary else { continue }
+                    target.aiSummary = result.summary
+                    target.aiKeyPoints = result.keyPoints
+                    target.aiSuggestedTags = result.suggestedTags
+                    target.aiSummaryGeneratedAt = Date()
+                    self.bookmarkRepository.update(target)
+                } catch {
+                    // En iyi çaba: sessizce geç
+                    continue
+                }
+            }
+        }
     }
     
     private func loadCategories() {
