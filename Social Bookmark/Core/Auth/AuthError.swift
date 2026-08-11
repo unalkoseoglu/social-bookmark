@@ -13,6 +13,7 @@ enum AuthError: LocalizedError, Equatable {
     case notAnonymous
     case signUpFailed
     case appleSignInFailed(String)
+    case nonceGenerationFailed
     case invalidCredentials
     case emailNotConfirmed
     case userAlreadyExists
@@ -35,6 +36,8 @@ enum AuthError: LocalizedError, Equatable {
             return "Kayıt oluşturulamadı"
         case .appleSignInFailed(let reason):
             return "Apple ile giriş başarısız: \(reason)"
+        case .nonceGenerationFailed:
+            return "Apple ile giriş için güvenli doğrulama kodu oluşturulamadı"
         case .invalidCredentials:
             return "Email veya şifre hatalı"
         case .emailNotConfirmed:
@@ -68,6 +71,8 @@ enum AuthError: LocalizedError, Equatable {
             return "auth.error.sign_up_failed"
         case .appleSignInFailed:
             return "auth.error.apple_sign_in_failed"
+        case .nonceGenerationFailed:
+            return "auth.error.nonce_generation"
         case .invalidCredentials:
             return "auth.error.invalid_credentials"
         case .emailNotConfirmed:

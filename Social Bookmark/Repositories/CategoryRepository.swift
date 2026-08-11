@@ -59,7 +59,13 @@ final class CategoryRepository: CategoryRepositoryProtocol {
         category.order = count
         
         modelContext.insert(category)
-        save()
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            Logger.repository.error("Category create error: \(error.localizedDescription)")
+            throw error
+        }
         Logger.repository.info("Created category: \(category.name)")
     }
     
@@ -115,6 +121,7 @@ final class CategoryRepository: CategoryRepositoryProtocol {
         do {
             try modelContext.save()
         } catch {
+            modelContext.rollback()
             Logger.repository.error("Category save error: \(error.localizedDescription)")
         }
     }

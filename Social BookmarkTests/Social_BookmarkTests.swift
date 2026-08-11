@@ -8,6 +8,7 @@
 import XCTest
 @testable import Social_Bookmark
 
+@MainActor
 final class Social_BookmarkTests: XCTestCase {
 
     // MARK: - Properties

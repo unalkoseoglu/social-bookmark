@@ -15,10 +15,6 @@
 	<string>$(ONESIGNAL_APP_ID)</string>
 	<key>REVENUECAT_API_KEY</key>
 	<string>$(REVENUECAT_API_KEY)</string>
-	<key>SUPABASE_ANON_KEY</key>
-	<string>$(SUPABASE_ANON_KEY)</string>
-	<key>SUPABASE_URL</key>
-	<string>$(SUPABASE_URL)</string>
 	<key>OneSignal_app_groups_key</key>
 	<string>group.com.unal.socialbookmark</string>
 	<key>UIBackgroundModes</key>

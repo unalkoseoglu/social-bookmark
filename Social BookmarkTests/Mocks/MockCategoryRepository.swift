@@ -8,12 +8,15 @@
 import Foundation
 @testable import Social_Bookmark
 
+typealias BookmarkCategory = Social_Bookmark.Category
+
 /// Test için mock category repository
+@MainActor
 final class MockCategoryRepository: CategoryRepositoryProtocol {
     
     // MARK: - Properties
     
-    private var categories: [Category] = []
+    private var categories: [BookmarkCategory] = []
     
     /// Test için çağrı takibi
     private(set) var createCallCount = 0
@@ -26,27 +29,27 @@ final class MockCategoryRepository: CategoryRepositoryProtocol {
     
     // MARK: - CategoryRepositoryProtocol
     
-    func fetchAll() -> [Category] {
+    func fetchAll() -> [BookmarkCategory] {
         fetchAllCallCount += 1
         return categories.sorted { $0.order < $1.order }
     }
     
-    func fetch(by id: UUID) -> Category? {
+    func fetch(by id: UUID) -> BookmarkCategory? {
         return categories.first { $0.id == id }
     }
     
-    func create(_ category: Category) {
+    func create(_ category: BookmarkCategory) {
         createCallCount += 1
         category.order = count
         categories.append(category)
     }
     
-    func update(_ category: Category) {
+    func update(_ category: BookmarkCategory) {
         updateCallCount += 1
         // In-memory olduğu için zaten güncel
     }
     
-    func delete(_ category: Category) {
+    func delete(_ category: BookmarkCategory) {
         deleteCallCount += 1
         categories.removeAll { $0.id == category.id }
     }
@@ -62,7 +65,7 @@ final class MockCategoryRepository: CategoryRepositoryProtocol {
     func createDefaultsIfNeeded() {
         guard count == 0 else { return }
         
-        let defaults = Category.createDefaults()
+        let defaults = BookmarkCategory.createDefaults()
         for category in defaults {
             categories.append(category)
         }
@@ -81,9 +84,9 @@ final class MockCategoryRepository: CategoryRepositoryProtocol {
     
     func addSampleData() {
         let samples = [
-            Category(name: "Work", icon: "briefcase.fill", colorHex: "#007AFF", order: 0),
-            Category(name: "Personal", icon: "person.fill", colorHex: "#34C759", order: 1),
-            Category(name: "Learning", icon: "book.fill", colorHex: "#FF9500", order: 2)
+            BookmarkCategory(name: "Work", icon: "briefcase.fill", colorHex: "#007AFF", order: 0),
+            BookmarkCategory(name: "Personal", icon: "person.fill", colorHex: "#34C759", order: 1),
+            BookmarkCategory(name: "Learning", icon: "book.fill", colorHex: "#FF9500", order: 2)
         ]
         categories.append(contentsOf: samples)
     }

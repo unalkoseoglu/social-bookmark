@@ -56,7 +56,7 @@ final class OCRService {
             
             // İlk anlamlı satırı döndür
             if let firstMeaningful = meaningfulLines.first {
-                return truncateTitle(firstMeaningful)
+                return truncateTitle(firstSentence(in: firstMeaningful))
             }
             
             // 3. Fallback: İlk satır
@@ -101,6 +101,13 @@ final class OCRService {
         }
         
         /// Başlığı kısalt - maksimum 80 karakter
+        private func firstSentence(in text: String) -> String {
+            guard let boundary = text.range(of: #"[.!?](?:\s|$)"#, options: .regularExpression) else {
+                return text
+            }
+            return String(text[..<boundary.lowerBound]) + String(text[boundary.lowerBound])
+        }
+
         private func truncateTitle(_ text: String) -> String {
             let trimmed = text.trimmingCharacters(in: .whitespaces)
             
@@ -194,20 +201,17 @@ final class OCRService {
                     continue
                 }
                 
-                // Paragraf bitiş işaretleri
-                let sentenceEnders: Set<Character> = [".", "!", "?", ":"]
-                let lastChar = currentParagraph.last ?? " "
-                
                 // Yeni paragraf belirtileri:
-                // 1. Önceki satır . ! ? : ile biterse
+                // 1. Önceki kısa satır bir kişi adıysa
                 // 2. Bu satır liste başıysa (1. - • *)
-                // 3. Bu satır büyük harfle başlıyorsa VE önceki satır yeterince uzunsa
+                // 3. Bu satır büyük harfle başlıyorsa VE mevcut paragraf yeterince uzunsa
                 
                 let isNewList = trimmed.range(of: "^(\\d+[\\.)\\-]|[-•\\*])", options: .regularExpression) != nil
                 let startsWithUpper = trimmed.first?.isUppercase ?? false
                 let prevIsLong = currentParagraph.count > 50
+                let previousIsPersonName = detectPersonName(in: [currentParagraph]) != nil
                 
-                if sentenceEnders.contains(lastChar) || isNewList || (startsWithUpper && prevIsLong) {
+                if previousIsPersonName || isNewList || (startsWithUpper && prevIsLong) {
                     merged.append(currentParagraph)
                     currentParagraph = trimmed
                 } else {

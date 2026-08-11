@@ -553,8 +553,9 @@ struct EditBookmarkView: View {
     /// ✅ GÜVENLİ: Cloud'daki resimleri local'e çek
     private func loadExistingImagesFromCloud() async {
         // İhtiyaç duyulan kayıtların listesini al
-        let pendingTasks = imageRecords.compactMap { record in
-            record.data == nil && record.cloudUrl != nil ? (record.id, record.cloudUrl!) : nil
+        let pendingTasks: [(id: UUID, path: String)] = imageRecords.compactMap { record -> (id: UUID, path: String)? in
+            guard record.data == nil, let cloudURL = record.cloudUrl else { return nil }
+            return (id: record.id, path: cloudURL)
         }
         
         guard !pendingTasks.isEmpty else { return }
@@ -614,10 +615,11 @@ struct EditBookmarkView: View {
         // ✅ URL Extraction: Eğer URL boşsa ama title veya note içinde varsa onu al
         if sanitizedURL == nil {
             if let extractedURL = URLValidator.findFirstURL(in: title) ?? URLValidator.findFirstURL(in: note) {
-                sanitizedURL = URLValidator.sanitize(extractedURL)
+                let extractedSanitizedURL = URLValidator.sanitize(extractedURL)
+                sanitizedURL = extractedSanitizedURL
                 // Kaynağı otomatik tespit et
-                finalSource = BookmarkSource.detect(from: sanitizedURL!)
-                print("🔗 [EditBookmark] Extracted URL: \(sanitizedURL!) from content")
+                finalSource = BookmarkSource.detect(from: extractedSanitizedURL)
+                print("🔗 [EditBookmark] Extracted URL: \(extractedSanitizedURL) from content")
             }
         }
         

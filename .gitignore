@@ -2,4 +2,21 @@ Config/LinkedInSecrets.xcconfig
 .DS_Store
 Config/
 Pods/
-Podfile.lock
+
+# Xcode build products and local state
+build/
+DerivedData/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.dSYM/
+*.ipa
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Swift Package Manager local caches
+.build/
+.swiftpm/
+SourcePackages/
+Package.resolved.local

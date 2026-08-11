@@ -1,5 +1,145 @@
 import Foundation
 
+// MARK: - Durable deletion outbox
+
+struct PendingDeletion: Codable, Equatable, Identifiable {
+    enum EntityKind: String, Codable {
+        case bookmark
+        case category
+    }
+
+    let resourceID: UUID
+    let entityKind: EntityKind
+    let ownerID: UUID?
+    let enqueuedAt: Date
+    var attemptCount: Int
+    var lastAttemptAt: Date?
+
+    var id: String {
+        "\(ownerID?.uuidString ?? "unowned"):\(entityKind.rawValue):\(resourceID.uuidString)"
+    }
+}
+
+/// A small, synchronous and process-safe-enough outbox for deletion tombstones.
+/// Payloads are tiny UUID records, so App Group UserDefaults is preferable to a
+/// SwiftData schema change and is available to both the app and extensions.
+final class PendingDeletionStore: @unchecked Sendable {
+    static let shared = PendingDeletionStore()
+
+    private let defaults: UserDefaults
+    private let storageKey: String
+    private let lock = NSLock()
+    private let encoder = JSONEncoder()
+    private let decoder = JSONDecoder()
+
+    init(
+        defaults: UserDefaults = UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard,
+        storageKey: String = "api_pending_deletions_v1"
+    ) {
+        self.defaults = defaults
+        self.storageKey = storageKey
+    }
+
+    @discardableResult
+    func enqueue(
+        _ entityKind: PendingDeletion.EntityKind,
+        resourceID: UUID,
+        ownerID: UUID? = nil,
+        at date: Date = Date()
+    ) -> PendingDeletion {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let resolvedOwnerID = ownerID ?? cachedOwnerID
+        var operations = readUnlocked()
+
+        if let index = operations.firstIndex(where: {
+            $0.entityKind == entityKind &&
+            $0.resourceID == resourceID &&
+            ($0.ownerID == resolvedOwnerID || $0.ownerID == nil)
+        }) {
+            if operations[index].ownerID == nil, resolvedOwnerID != nil {
+                let existing = operations[index]
+                operations[index] = PendingDeletion(
+                    resourceID: existing.resourceID,
+                    entityKind: existing.entityKind,
+                    ownerID: resolvedOwnerID,
+                    enqueuedAt: existing.enqueuedAt,
+                    attemptCount: existing.attemptCount,
+                    lastAttemptAt: existing.lastAttemptAt
+                )
+                writeUnlocked(operations)
+            }
+            return operations[index]
+        }
+
+        let operation = PendingDeletion(
+            resourceID: resourceID,
+            entityKind: entityKind,
+            ownerID: resolvedOwnerID,
+            enqueuedAt: date,
+            attemptCount: 0,
+            lastAttemptAt: nil
+        )
+        operations.append(operation)
+        writeUnlocked(operations)
+        return operation
+    }
+
+    func operations(ownerID: UUID) -> [PendingDeletion] {
+        lock.lock()
+        defer { lock.unlock() }
+        return readUnlocked()
+            .filter { $0.ownerID == ownerID || $0.ownerID == nil }
+            .sorted { $0.enqueuedAt < $1.enqueuedAt }
+    }
+
+    func markAttempt(_ operation: PendingDeletion, at date: Date = Date()) {
+        lock.lock()
+        defer { lock.unlock() }
+        var operations = readUnlocked()
+        guard let index = operations.firstIndex(where: { $0.id == operation.id }) else { return }
+        operations[index].attemptCount += 1
+        operations[index].lastAttemptAt = date
+        writeUnlocked(operations)
+    }
+
+    func remove(_ operation: PendingDeletion) {
+        lock.lock()
+        defer { lock.unlock() }
+        var operations = readUnlocked()
+        operations.removeAll { $0.id == operation.id }
+        writeUnlocked(operations)
+    }
+
+    var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return readUnlocked().count
+    }
+
+    private var cachedOwnerID: UUID? {
+        defaults.string(forKey: "session_last_user_id").flatMap(UUID.init(uuidString:))
+    }
+
+    private func readUnlocked() -> [PendingDeletion] {
+        guard let data = defaults.data(forKey: storageKey),
+              let operations = try? decoder.decode([PendingDeletion].self, from: data) else {
+            return []
+        }
+        return operations
+    }
+
+    private func writeUnlocked(_ operations: [PendingDeletion]) {
+        guard !operations.isEmpty else {
+            defaults.removeObject(forKey: storageKey)
+            return
+        }
+        guard let data = try? encoder.encode(operations) else { return }
+        defaults.set(data, forKey: storageKey)
+    }
+}
+
 /// Common response for list endpoints
 struct CloudListResponse<T: Codable>: Codable {
     let data: [T]

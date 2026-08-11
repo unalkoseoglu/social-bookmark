@@ -6,16 +6,26 @@
 //
 
 import Foundation
+import SwiftData
 @testable import Social_Bookmark
 
 /// Test için mock repository
 /// Gerçek veritabanı yerine in-memory storage kullanır
+@MainActor
 final class MockBookmarkRepository: BookmarkRepositoryProtocol {
     
     // MARK: - Properties
     
     /// In-memory storage
     private var bookmarks: [Bookmark] = []
+    private let modelContainer: ModelContainer
+    private let modelContext: ModelContext
+
+    init() {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        modelContainer = try! ModelContainer(for: Bookmark.self, configurations: configuration)
+        modelContext = modelContainer.mainContext
+    }
     
     /// Test için çağrı takibi
     private(set) var createCallCount = 0
@@ -36,6 +46,9 @@ final class MockBookmarkRepository: BookmarkRepositoryProtocol {
     
     func create(_ bookmark: Bookmark) {
         createCallCount += 1
+        if bookmark.modelContext == nil {
+            modelContext.insert(bookmark)
+        }
         bookmarks.append(bookmark)
     }
     
@@ -47,6 +60,9 @@ final class MockBookmarkRepository: BookmarkRepositoryProtocol {
     func delete(_ bookmark: Bookmark) {
         deleteCallCount += 1
         bookmarks.removeAll { $0.id == bookmark.id }
+        if bookmark.modelContext != nil {
+            modelContext.delete(bookmark)
+        }
     }
     
     func deleteMultiple(_ bookmarks: [Bookmark]) {
@@ -94,6 +110,9 @@ final class MockBookmarkRepository: BookmarkRepositoryProtocol {
     
     /// Test verilerini temizle
     func reset() {
+        for bookmark in bookmarks where bookmark.modelContext != nil {
+            modelContext.delete(bookmark)
+        }
         bookmarks.removeAll()
         createCallCount = 0
         updateCallCount = 0
@@ -110,6 +129,9 @@ final class MockBookmarkRepository: BookmarkRepositoryProtocol {
             createBookmark(title: "LinkedIn Article", source: .linkedin),
             createBookmark(title: "Medium Blog", source: .medium, isFavorite: true)
         ]
+        for bookmark in samples {
+            modelContext.insert(bookmark)
+        }
         bookmarks.append(contentsOf: samples)
     }
     

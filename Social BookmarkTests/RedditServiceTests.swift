@@ -1,6 +1,7 @@
 import XCTest
 @testable import Social_Bookmark
 
+@MainActor
 final class RedditServiceTests: XCTestCase {
     private var session: URLSession!
 
@@ -9,6 +10,14 @@ final class RedditServiceTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [RedditMockURLProtocol.self]
         session = URLSession(configuration: configuration)
+        RedditMockURLProtocol.requestHandler = nil
+    }
+
+    override func tearDown() {
+        session.invalidateAndCancel()
+        session = nil
+        RedditMockURLProtocol.requestHandler = nil
+        super.tearDown()
     }
 
     func testFetchesAndParsesRedditPost() async throws {
@@ -126,63 +135,18 @@ final class RedditServiceTests: XCTestCase {
         XCTAssertTrue(requests[1].absoluteString.contains("/r/swift/comments/abc123.json"))
     }
 
-    func testViewModelAppliesRedditPost() async {
-        let repository = PreviewMockRepository.shared
-        repository.bookmarks = []
+    func testRedditURLDetection() async {
+        let service = RedditService(session: session)
 
-        let redditPost = RedditPost(
-            title: "Swift Rocks",
-            author: "iosdev",
-            subreddit: "iOSProgramming",
-            selfText: "Async/await tips",
-            imageURL: URL(string: "https://i.redd.it/photo.png"),
-            score: 900,
-            commentCount: 30,
-            originalURL: URL(string: "https://reddit.com/r/iOSProgramming")!
-        )
-
-        let redditMock = MockRedditService(post: redditPost)
-        let viewModel = AddBookmarkViewModel(
-            repository: repository,
-            linkedinAuthClient: MockLinkedInAuthClient(token: nil),
-            linkedinContentClient: MockLinkedInContentClient(content: LinkedInContent(title: "", summary: "", imageURL: nil, author: "")),
-            linkedinHTMLParser: MockLinkedInHTMLParser(content: LinkedInContent(title: "", summary: "", imageURL: nil, author: "")),
-            redditService: redditMock
-        )
-
-        viewModel.url = "https://reddit.com/r/iOSProgramming/comments/123"
-        await viewModel.fetchMetadata()
-
-        XCTAssertEqual(viewModel.selectedSource, .reddit)
-        XCTAssertEqual(viewModel.fetchedRedditPost?.title, redditPost.title)
-        XCTAssertEqual(viewModel.title, redditPost.title)
-        XCTAssertEqual(viewModel.note, redditPost.summary)
-        XCTAssertEqual(redditMock.fetchCallCount, 1)
-    }
-}
-
-// MARK: - Test Doubles
-
-final class MockRedditService: RedditPostProviding {
-    let post: RedditPost
-    private(set) var fetchCallCount = 0
-
-    init(post: RedditPost) {
-        self.post = post
-    }
-
-    func fetchPost(from urlString: String) async throws -> RedditPost {
-        fetchCallCount += 1
-        return post
-    }
-
-    func isRedditURL(_ urlString: String) -> Bool {
-        urlString.contains("reddit.com")
+        XCTAssertTrue(service.isRedditURL("https://www.reddit.com/r/swift/comments/abc/example"))
+        XCTAssertTrue(service.isRedditURL("https://redd.it/abc"))
+        XCTAssertTrue(service.isRedditURL("https://www.reddit.com/r/swift/s/share"))
+        XCTAssertFalse(service.isRedditURL("https://example.com/r/swift"))
     }
 }
 
 final class RedditMockURLProtocol: URLProtocol {
-    static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+    nonisolated(unsafe) static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
 

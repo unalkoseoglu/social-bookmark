@@ -50,7 +50,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         )
         
         
-        saveToken(response.accessToken)
+        try saveToken(response.accessToken)
         clearUserCache() // Clear cache for fresh user data
         authSubject.send(.signedIn)
         return response.user
@@ -71,10 +71,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
             ])
         )
         
-        saveToken(response.accessToken)
-        
-        // Small delay to ensure UserDefaults has persisted the token
-        try await Task.sleep(nanoseconds: 100_000_000) // 100ms
+        try saveToken(response.accessToken)
         
         clearUserCache() // Clear cache for fresh user data
         authSubject.send(.signedIn)
@@ -94,7 +91,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
             ])
         )
         
-        saveToken(response.accessToken)
+        try saveToken(response.accessToken)
         authSubject.send(.signedIn)
         return response.user
     }
@@ -109,7 +106,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
             ])
         )
         
-        saveToken(response.accessToken)
+        try saveToken(response.accessToken)
         clearUserCache() // Clear cache for fresh user data
         authSubject.send(.signedIn)
         return response.user
@@ -118,8 +115,8 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     // MARK: - Sign Out
     
     func signOut() async throws {
-        _ = try? await network.request(endpoint: APIConstants.Endpoints.logout, method: "POST") as EmptyResponse?
-        defaults.removeObject(forKey: APIConstants.Keys.token)
+        _ = try? await network.request(endpoint: APIConstants.Endpoints.logout, method: "POST") as EmptyResponse
+        try AuthTokenStore.delete()
         clearUserCache() // Clear cached user on sign out
         authSubject.send(.signedOut)
     }
@@ -133,7 +130,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     
     func getCurrentUser() async -> AuthUser? {
         // Check if we have a valid token first
-        guard defaults.string(forKey: APIConstants.Keys.token) != nil else {
+        guard AuthTokenStore.hasToken else {
             Logger.auth.debug("🔒 No token found, user not authenticated")
             cachedUser = nil
             cachedProfile = nil
@@ -150,7 +147,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         
         // Fetch fresh user data (Skip in extension to speed up startup)
         let isExtension = Bundle.main.bundlePath.hasSuffix(".appex")
-        let token = defaults.string(forKey: APIConstants.Keys.token)
+        let token = AuthTokenStore.token
         
         if isExtension {
              Logger.auth.info("🚀 [AuthRepo] Extension mode: Attempting shallow session restoration")
@@ -185,7 +182,7 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     
     func getCurrentUserProfile() async -> UserProfile? {
         // Check if we have a valid token first
-        guard defaults.string(forKey: APIConstants.Keys.token) != nil else {
+        guard AuthTokenStore.hasToken else {
             Logger.auth.debug("🔒 No token found, clearing profile cache")
             clearUserCache()
             return nil
@@ -240,9 +237,8 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     
     // MARK: - Helpers
     
-    private func saveToken(_ token: String) {
-        Logger.auth.info("Saving auth token to UserDefaults, token: \(token)")
-        defaults.set(token, forKey: APIConstants.Keys.token)
+    private func saveToken(_ token: String) throws {
+        try AuthTokenStore.save(token)
+        Logger.auth.info("Authentication token saved securely")
     }
 }
-

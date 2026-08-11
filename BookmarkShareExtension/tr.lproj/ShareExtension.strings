@@ -44,6 +44,7 @@
 /* Category Section */
 "extension.category" = "Kategori";
 "extension.category.none" = "Kategorisiz";
+"extension.category.inbox" = "Gelen Kutusu";
 "extension.category.empty" = "Kategori yok";
 "extension.category.emptyHint" = "Ana uygulamadan kategori oluşturabilirsiniz";
 
@@ -73,3 +74,6 @@
 
 // First Launch Banner
 "extension.firstLaunch.message" = "İlk yükleme biraz uzun sürebilir, lütfen bekleyin...";
+
+"extension.error.save_title" = "Kaydetme Başarısız";
+"extension.error.save_failed" = "Yer imi kaydedilemedi. Mevcut verileriniz değiştirilmedi. Lütfen tekrar deneyin.";

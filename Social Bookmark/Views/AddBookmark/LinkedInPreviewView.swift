@@ -140,7 +140,8 @@ struct LinkedInPreviewView: View {
             authorName: "John Developer",
             authorTitle: "Senior iOS Engineer at Tech Corp",
             imageURL: nil,
-            originalURL: URL(string: "https://linkedin.com/posts/johndoe_ios-swiftui-development")!
+            originalURL: URL(string: "https://linkedin.com/posts/johndoe_ios-swiftui-development")
+                ?? URL(fileURLWithPath: "/linkedin-preview")
         ),
         imageData: nil
     )
@@ -155,7 +156,8 @@ struct LinkedInPreviewView: View {
             authorName: "Ahmet Kahrimanoglu",
             authorTitle: "",
             imageURL: nil,
-            originalURL: URL(string: "https://linkedin.com/posts/ahmet-kahrimanoglu_flutter")!,
+            originalURL: URL(string: "https://linkedin.com/posts/ahmet-kahrimanoglu_flutter")
+                ?? URL(fileURLWithPath: "/linkedin-preview"),
             isPartial: true,
             errorType: .authRequired
         ),
@@ -175,7 +177,8 @@ struct LinkedInPreviewView: View {
             authorName: "LinkedIn User",
             authorTitle: "",
             imageURL: nil,
-            originalURL: URL(string: "https://linkedin.com/feed/update/urn:li:activity:123")!,
+            originalURL: URL(string: "https://linkedin.com/feed/update/urn:li:activity:123")
+                ?? URL(fileURLWithPath: "/linkedin-preview"),
             isPartial: true,
             errorType: .botDetected
         ),

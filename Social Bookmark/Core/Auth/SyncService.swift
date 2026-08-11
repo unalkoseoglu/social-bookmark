@@ -27,6 +27,7 @@ final class SyncService: ObservableObject {
     
     private var modelContext: ModelContext?
     private let network = NetworkManager.shared
+    private let pendingDeletionStore = PendingDeletionStore.shared
     private var cancellables = Set<AnyCancellable>()
     
     private var defaults: UserDefaults {
@@ -40,6 +41,7 @@ final class SyncService: ObservableObject {
     }()
     
     private init() {
+        pendingChangesCount = pendingDeletionStore.count
         Logger.sync.info("SyncService initialized")
         setupReachability()
     }
@@ -80,38 +82,49 @@ final class SyncService: ObservableObject {
     
     func configure(modelContext: ModelContext) {
         self.modelContext = modelContext
+        refreshPendingChangesCount()
         Logger.sync.info("ModelContext configured")
     }
     
     // MARK: - Public Sync Methods
     
     func performFullSync() async {
-        await performFullSyncWithRetry(retryCount: 0)
-    }
-
-    private func performFullSyncWithRetry(retryCount: Int) async {
         guard await canSync() else {
             Logger.sync.info("⚠️ [SYNC] Sync already in progress or cannot sync, skipping")
             return
         }
-        
+
         syncState = .syncing
         syncError = nil
-        
+        await performFullSyncWithRetry(retryCount: 0)
+    }
+
+    private func performFullSyncWithRetry(retryCount: Int) async {
         do {
             Logger.sync.info("🔄 [SYNC] Starting full sync (Attempt \(retryCount + 1))...")
+            syncState = .uploading
+            try await flushPendingDeletions()
+
             syncState = .downloading
             try await downloadFromCloud()
             
             // Data consistency: fix orphaned bookmarks after download
-            try? await repairOrphanedBookmarks()
+            do {
+                try await repairOrphanedBookmarks()
+            } catch {
+                Logger.sync.warning("⚠️ [SYNC] Orphan repair skipped: \(error.localizedDescription)")
+            }
             
             syncState = .uploading
             try await uploadToCloud()
             
             // Temporary: Repair any local records that might be stuck as ciphertext
             Logger.sync.info("🛠️ [SYNC] Running local encryption repair...")
-            try? await repairLocalEncryption()
+            do {
+                try await repairLocalEncryption()
+            } catch {
+                Logger.sync.warning("⚠️ [SYNC] Local encryption repair skipped: \(error.localizedDescription)")
+            }
             
             syncState = .idle
             lastSyncDate = Date()
@@ -131,7 +144,13 @@ final class SyncService: ObservableObject {
                 Logger.sync.info("🔄 [SYNC] Retrying in \(delay) seconds...")
                 syncState = .syncing // Keep it in syncing state
                 
-                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                do {
+                    try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                } catch {
+                    Logger.sync.info("⚠️ [SYNC] Retry wait was cancelled")
+                    syncState = .idle
+                    return
+                }
                 await performFullSyncWithRetry(retryCount: retryCount + 1)
             } else {
                 syncError = error.localizedDescription
@@ -147,20 +166,29 @@ final class SyncService: ObservableObject {
         guard let context = modelContext else { return }
         
         syncState = .syncing
-        
-        // 1. Clear last sync timestamp
-        defaults.removeObject(forKey: APIConstants.Keys.lastSync)
-        
-        // 2. Clear local data
-        try await clearLocalData(context: context)
-        
-        // 3. Perform fresh sync
-        try await downloadFromCloud()
-        
-        syncState = .idle
-        lastSyncDate = Date()
-        Logger.sync.info("✅ [SYNC] Reset sync complete.")
-        NotificationCenter.default.post(name: .syncDidComplete, object: nil)
+
+        do {
+            // Prevent a previously deleted cloud record from being downloaded again.
+            try await flushPendingDeletions()
+
+            // 1. Clear last sync timestamp
+            defaults.removeObject(forKey: APIConstants.Keys.lastSync)
+
+            // 2. Clear local data
+            try await clearLocalData(context: context)
+
+            // 3. Perform fresh sync
+            try await downloadFromCloud()
+
+            syncState = .idle
+            lastSyncDate = Date()
+            Logger.sync.info("✅ [SYNC] Reset sync complete.")
+            NotificationCenter.default.post(name: .syncDidComplete, object: nil)
+        } catch {
+            syncError = error.localizedDescription
+            syncState = .error
+            throw error
+        }
     }
     
     func syncChanges() async {
@@ -214,8 +242,12 @@ final class SyncService: ObservableObject {
         try context.save()
         
         // Final count verification
-        let finalCount = (try? context.fetchCount(FetchDescriptor<Bookmark>())) ?? 0
-        Logger.sync.info("📊 [SYNC] Local bookmark count after sync: \(finalCount)")
+        do {
+            let finalCount = try context.fetchCount(FetchDescriptor<Bookmark>())
+            Logger.sync.info("📊 [SYNC] Local bookmark count after sync: \(finalCount)")
+        } catch {
+            Logger.sync.warning("⚠️ [SYNC] Final bookmark count could not be read: \(error.localizedDescription)")
+        }
         
         // Update sync timestamp
         defaults.set(delta.currentServerTime, forKey: APIConstants.Keys.lastSync)
@@ -283,7 +315,7 @@ final class SyncService: ObservableObject {
         guard let context = modelContext else { return }
         
         // Ensure key is loaded
-        _ = try? EncryptionService.shared.getOrCreateKey()
+        _ = try EncryptionService.shared.getOrCreateKey()
         guard EncryptionService.shared.isKeyAvailable else {
             Logger.sync.error("❌ Cannot repair encryption: Key still not available")
             return
@@ -378,7 +410,7 @@ final class SyncService: ObservableObject {
             
             // Fix backend by uploading the repaired data
             Logger.sync.info("📤 [SYNC] Repair complete, syncing fixed data back to cloud...")
-            try? await uploadToCloud()
+            try await uploadToCloud()
             
             // Refresh UI
             await MainActor.run {
@@ -436,7 +468,7 @@ final class SyncService: ObservableObject {
             throw SyncError.notAuthenticated
         }
 
-        let payload = createBookmarkPayload(bookmark)
+        let payload = try createBookmarkPayload(bookmark)
         let jsonPayload = try encoder.encode(["bookmarks": [payload]])
         let jsonString = String(data: jsonPayload, encoding: .utf8) ?? ""
 
@@ -506,7 +538,7 @@ final class SyncService: ObservableObject {
             throw SyncError.notAuthenticated
         }
 
-        let payload = createCategoryPayload(category)
+        let payload = try createCategoryPayload(category)
         let jsonContent = try encoder.encode(["categories": [payload]])
         
         do {
@@ -528,61 +560,141 @@ final class SyncService: ObservableObject {
     
     func deleteBookmark(id: UUID) async throws {
         Logger.sync.info("🗑️ [SYNC] Attempting to delete bookmark: \(id.uuidString)")
-        
-        // Fast auth check
-        guard defaults.string(forKey: APIConstants.Keys.token) != nil else {
+
+        let user = await AuthService.shared.getCurrentUser()
+        let operation = pendingDeletionStore.enqueue(
+            .bookmark,
+            resourceID: id,
+            ownerID: user?.id
+        )
+        refreshPendingChangesCount()
+
+        guard AuthTokenStore.hasToken else {
             Logger.sync.warning("⚠️ [SYNC] Cannot delete bookmark: Not authenticated")
-            return
+            throw SyncError.notAuthenticated
         }
-        
-        let endpoint = "\(APIConstants.Endpoints.bookmarks)/\(id.uuidString.lowercased())"
-        Logger.sync.debug("🌐 [SYNC] DELETE \(endpoint)")
-        
+
+        pendingDeletionStore.markAttempt(operation)
         do {
-            let _: EmptyResponse = try await network.request(
-                endpoint: endpoint,
-                method: "DELETE"
-            )
+            try await performDeletionRequest(operation)
+            pendingDeletionStore.remove(operation)
+            refreshPendingChangesCount()
             Logger.sync.info("✅ [SYNC] Successfully deleted bookmark from cloud: \(id.uuidString)")
         } catch {
-            let errorMsg = error.localizedDescription.lowercased()
-            Logger.sync.error("❌ [SYNC] Cloud delete failed for bookmark \(id.uuidString): \(error.localizedDescription)")
-            
-            if errorMsg.contains("404") || errorMsg.contains("no query results") || errorMsg.contains("not found") {
-                Logger.sync.warning("⚠️ [SYNC] SERVER ERROR: Model not found. The server might be expecting an integer ID or looking in the wrong column despite the API docs.")
+            if isAlreadyDeleted(error) {
+                pendingDeletionStore.remove(operation)
+                refreshPendingChangesCount()
+                Logger.sync.info("✅ [SYNC] Bookmark was already absent from cloud: \(id.uuidString)")
+                return
             }
-            
+            Logger.sync.error("❌ [SYNC] Cloud delete failed for bookmark \(id.uuidString): \(error.localizedDescription)")
             throw error
         }
     }
     
     func deleteCategory(id: UUID) async throws {
         Logger.sync.info("🗑️ [SYNC] Attempting to delete category: \(id.uuidString)")
-        
-        guard defaults.string(forKey: APIConstants.Keys.token) != nil else {
+
+        let user = await AuthService.shared.getCurrentUser()
+        let operation = pendingDeletionStore.enqueue(
+            .category,
+            resourceID: id,
+            ownerID: user?.id
+        )
+        refreshPendingChangesCount()
+
+        guard AuthTokenStore.hasToken else {
             Logger.sync.warning("⚠️ [SYNC] Cannot delete category: Not authenticated")
-            return
+            throw SyncError.notAuthenticated
         }
-        
-        let endpoint = "\(APIConstants.Endpoints.categories)/\(id.uuidString.lowercased())"
-        Logger.sync.debug("🌐 [SYNC] DELETE \(endpoint)")
-        
+
+        pendingDeletionStore.markAttempt(operation)
         do {
-            let _: EmptyResponse = try await network.request(
-                endpoint: endpoint,
-                method: "DELETE"
-            )
+            try await performDeletionRequest(operation)
+            pendingDeletionStore.remove(operation)
+            refreshPendingChangesCount()
             Logger.sync.info("✅ [SYNC] Successfully deleted category from cloud: \(id.uuidString)")
         } catch {
-            let errorMsg = error.localizedDescription.lowercased()
-            Logger.sync.error("❌ [SYNC] Cloud delete failed for category \(id.uuidString): \(error.localizedDescription)")
-            
-            if errorMsg.contains("404") || errorMsg.contains("no query results") || errorMsg.contains("not found") {
-                Logger.sync.warning("⚠️ [SYNC] SERVER ERROR: Model not found for category. Check server route binding.")
+            if isAlreadyDeleted(error) {
+                pendingDeletionStore.remove(operation)
+                refreshPendingChangesCount()
+                Logger.sync.info("✅ [SYNC] Category was already absent from cloud: \(id.uuidString)")
+                return
             }
-            
+            Logger.sync.error("❌ [SYNC] Cloud delete failed for category \(id.uuidString): \(error.localizedDescription)")
             throw error
         }
+    }
+
+    /// Retries durable deletion tombstones before downloading server changes.
+    /// This ordering prevents a failed offline deletion from being resurrected.
+    private func flushPendingDeletions() async throws {
+        guard pendingDeletionStore.count > 0 else {
+            refreshPendingChangesCount()
+            return
+        }
+        guard AuthTokenStore.hasToken,
+              let user = await AuthService.shared.getCurrentUser() else {
+            throw SyncError.notAuthenticated
+        }
+
+        let operations = pendingDeletionStore.operations(ownerID: user.id)
+        guard !operations.isEmpty else {
+            refreshPendingChangesCount()
+            return
+        }
+
+        Logger.sync.info("🗑️ [SYNC] Retrying \(operations.count) pending deletion(s)")
+        var firstError: Error?
+
+        for operation in operations {
+            pendingDeletionStore.markAttempt(operation)
+            do {
+                try await performDeletionRequest(operation)
+                pendingDeletionStore.remove(operation)
+            } catch {
+                if isAlreadyDeleted(error) {
+                    pendingDeletionStore.remove(operation)
+                } else {
+                    firstError = firstError ?? error
+                    Logger.sync.error(
+                        "❌ [SYNC] Pending \(operation.entityKind.rawValue) deletion failed: \(operation.resourceID.uuidString) — \(error.localizedDescription)"
+                    )
+                }
+            }
+        }
+
+        refreshPendingChangesCount()
+        if let firstError { throw firstError }
+    }
+
+    private func performDeletionRequest(_ operation: PendingDeletion) async throws {
+        let baseEndpoint: String
+        switch operation.entityKind {
+        case .bookmark:
+            baseEndpoint = APIConstants.Endpoints.bookmarks
+        case .category:
+            baseEndpoint = APIConstants.Endpoints.categories
+        }
+
+        let endpoint = "\(baseEndpoint)/\(operation.resourceID.uuidString.lowercased())"
+        Logger.sync.debug("🌐 [SYNC] DELETE \(endpoint)")
+        let _: EmptyResponse = try await network.request(endpoint: endpoint, method: "DELETE")
+    }
+
+    private func isAlreadyDeleted(_ error: Error) -> Bool {
+        if let networkError = error as? NetworkError,
+           case .unexpectedStatusCode(404) = networkError {
+            return true
+        }
+        let message = error.localizedDescription.lowercased()
+        return message.contains("404") ||
+               message.contains("no query results") ||
+               message.contains("not found")
+    }
+
+    private func refreshPendingChangesCount() {
+        pendingChangesCount = pendingDeletionStore.count
     }
     
     // MARK: - Delta Processing
@@ -813,7 +925,7 @@ final class SyncService: ObservableObject {
         let localCategories = try context.fetch(FetchDescriptor<Category>())
         guard !localCategories.isEmpty else { return }
 
-        let payloads = localCategories.map { createCategoryPayload($0) }
+        let payloads = try localCategories.map { try createCategoryPayload($0) }
         
         let _: [String: AnyCodable] = try await network.request(
             endpoint: APIConstants.Endpoints.categoriesUpsert,
@@ -829,7 +941,7 @@ final class SyncService: ObservableObject {
         var payloads: [[String: AnyEncodable]] = []
         
         for bookmark in localBookmarks {
-            var payload = createBookmarkPayload(bookmark)
+            var payload = try createBookmarkPayload(bookmark)
             
             // Only try to upload if we have local image data and NO valid cloud URLs
             let hasValidCloudImages = bookmark.imageUrls?.contains { $0.starts(with: "http") } ?? false
@@ -865,7 +977,12 @@ final class SyncService: ObservableObject {
         guard modelContext != nil else { return false }
         guard await AuthService.shared.getCurrentUser() != nil else { return false }
         guard NetworkMonitor.shared.isConnected else { return false }
-        return syncState == .idle
+        switch syncState {
+        case .syncing, .uploading, .downloading:
+            return false
+        case .idle, .error, .offline:
+            return true
+        }
     }
 
     private func isRetryable(_ error: Error) -> Bool {
@@ -923,21 +1040,24 @@ final class SyncService: ObservableObject {
         category.bookmarksCount = cloud.bookmarksCount
     }
     
-    private func encryptIfNeeded(_ value: String) -> String {
+    private func encryptIfNeeded(_ value: String) throws -> String {
         // Only encrypt if encryption key is available
         guard EncryptionService.shared.isKeyAvailable else { return value }
-        // encryptOptional returns the ciphertext string directly
-        return (try? EncryptionService.shared.encryptOptional(value)) ?? value
+        guard !value.isEmpty else { return value }
+        guard let encrypted = try EncryptionService.shared.encryptOptional(value) else {
+            throw EncryptionError.encryptionFailed
+        }
+        return encrypted
     }
 
-    private func createBookmarkPayload(_ bookmark: Bookmark) -> [String: AnyEncodable] {
+    private func createBookmarkPayload(_ bookmark: Bookmark) throws -> [String: AnyEncodable] {
         // Check if encryption is enabled
         let shouldEncrypt = EncryptionService.shared.isKeyAvailable
         
         var payload: [String: AnyEncodable] = [
             "id": AnyEncodable(bookmark.id.uuidString.lowercased()),
             "local_id": AnyEncodable(bookmark.id.uuidString.lowercased()),
-            "title": AnyEncodable(encryptIfNeeded(bookmark.title)),
+            "title": AnyEncodable(try encryptIfNeeded(bookmark.title)),
             "source": AnyEncodable(bookmark.source.rawValue),
             "is_read": AnyEncodable(bookmark.isRead),
             "is_favorite": AnyEncodable(bookmark.isFavorite),
@@ -948,15 +1068,15 @@ final class SyncService: ObservableObject {
         ]
 
         if let url = bookmark.url, !url.isEmpty {
-            payload["url"] = AnyEncodable(encryptIfNeeded(url))
+            payload["url"] = AnyEncodable(try encryptIfNeeded(url))
         }
         
         if !bookmark.note.isEmpty {
-            payload["note"] = AnyEncodable(encryptIfNeeded(bookmark.note))
+            payload["note"] = AnyEncodable(try encryptIfNeeded(bookmark.note))
         }
         
         if !bookmark.tags.isEmpty {
-            let encryptedTags = bookmark.tags.map { encryptIfNeeded($0) }
+            let encryptedTags = try bookmark.tags.map { try encryptIfNeeded($0) }
             payload["tags"] = AnyEncodable(encryptedTags)
         }
         
@@ -979,14 +1099,14 @@ final class SyncService: ObservableObject {
         return payload
     }
 
-    private func createCategoryPayload(_ category: Category) -> [String: AnyEncodable] {
+    private func createCategoryPayload(_ category: Category) throws -> [String: AnyEncodable] {
         // Check if encryption is enabled
         let shouldEncrypt = EncryptionService.shared.isKeyAvailable
         
         let payload: [String: AnyEncodable] = [
             "id": AnyEncodable(category.id.uuidString.lowercased()),
             "local_id": AnyEncodable(category.id.uuidString.lowercased()),
-            "name": AnyEncodable(encryptIfNeeded(category.name)),
+            "name": AnyEncodable(try encryptIfNeeded(category.name)),
             "icon": AnyEncodable(category.icon),
             "color": AnyEncodable(category.colorHex),
             "order": AnyEncodable(category.order),

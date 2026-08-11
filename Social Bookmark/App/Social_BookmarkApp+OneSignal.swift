@@ -34,7 +34,7 @@ extension Social_BookmarkApp {
             
         } catch {
             Self.logger.error("❌ OneSignal initialization failed: \(error.localizedDescription)")
-            // App ID eksikse uygulama çökmesin diye fatalError atmıyoruz (Production'da kritik olabilir ama runtime'da config hatası uyarısı verir)
+            // Eksik App ID, çalışma zamanında kayda alınan bir yapılandırma hatası olarak kalır.
         }
     }
 }

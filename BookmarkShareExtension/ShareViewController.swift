@@ -63,7 +63,11 @@ class ShareViewController: UIViewController {
         
         // 2. Safety timeout - prevent watchdog kills
         let timeoutTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(5.0 * 1_000_000_000))
+            do {
+                try await Task.sleep(nanoseconds: UInt64(5.0 * 1_000_000_000))
+            } catch {
+                return
+            }
             guard let self = self, !self.extensionState.isReady else { return }
             print("⏰ [Share] Timeout reached, showing UI with available data")
         }
@@ -149,7 +153,9 @@ class ShareViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         // İlk açılış mı kontrol et
-        let isFirstLaunch = !UserDefaults(suiteName: appGroupId)!.bool(forKey: "extension_launched_before")
+        let hasLaunchedBefore = UserDefaults(suiteName: appGroupId)?
+            .bool(forKey: "extension_launched_before") ?? false
+        let isFirstLaunch = !hasLaunchedBefore
         
         // İlk açılışta üstte banner göster
         if isFirstLaunch {
@@ -464,7 +470,11 @@ class ShareViewController: UIViewController {
                 var originalExtension = "jpg"
                 
                 if let url = item as? URL {
-                    imageData = try? Data(contentsOf: url)
+                    do {
+                        imageData = try Data(contentsOf: url)
+                    } catch {
+                        print("❌ [Share] Failed to read shared image: \(error.localizedDescription)")
+                    }
                     originalExtension = url.pathExtension
                 } else if let image = item as? UIImage {
                     imageData = image.jpegData(compressionQuality: 0.8)
@@ -488,7 +498,12 @@ class ShareViewController: UIViewController {
         }
         
         let imagesDir = containerURL.appendingPathComponent(imageDirectory)
-        try? FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
+        } catch {
+            print("❌ [Share] Failed to create image directory: \(error.localizedDescription)")
+            return nil
+        }
         
         let ext = originalExtension.isEmpty ? "jpg" : originalExtension.lowercased()
         let fileName = "\(UUID().uuidString).\(ext)"
@@ -505,10 +520,11 @@ class ShareViewController: UIViewController {
     
     // MARK: - Persist to App Group
     
-    private func persistToAppGroup(payload: SharedInboxPayload) {
+    @discardableResult
+    private func persistToAppGroup(payload: SharedInboxPayload) -> Bool {
         guard let defaults = UserDefaults(suiteName: appGroupId) else {
             print("❌ [Share] Failed to access App Group UserDefaults")
-            return
+            return false
         }
         
         let encoder = JSONEncoder()
@@ -519,15 +535,25 @@ class ShareViewController: UIViewController {
         
         var payloads: [SharedInboxPayload] = []
         if let existingData = defaults.data(forKey: inboxKey) {
-            payloads = (try? decoder.decode([SharedInboxPayload].self, from: existingData)) ?? []
+            do {
+                payloads = try decoder.decode([SharedInboxPayload].self, from: existingData)
+            } catch {
+                print("❌ [Share] Existing inbox could not be decoded; preserving it: \(error.localizedDescription)")
+                return false
+            }
         }
         
         payloads.append(payload)
         
-        if let data = try? encoder.encode(payloads) {
+        do {
+            let data = try encoder.encode(payloads)
             defaults.set(data, forKey: inboxKey)
             defaults.synchronize()
             print("✅ [Share] Payload persisted to App Group (\(payloads.count) total)")
+            return true
+        } catch {
+            print("❌ [Share] Payload encoding failed: \(error.localizedDescription)")
+            return false
         }
     }
     
@@ -551,7 +577,10 @@ class ShareViewController: UIViewController {
             extensionState: extensionState,
             onSave: { [weak self] in
                 if self?.extensionState.repository == nil {
-                    self?.persistToAppGroup(payload: payload)
+                    guard self?.persistToAppGroup(payload: payload) == true else {
+                        self?.presentSaveError()
+                        return
+                    }
                 }
                 self?.close()
             },
@@ -579,11 +608,28 @@ class ShareViewController: UIViewController {
         
         hosting.didMove(toParent: self)
     }
+
+    private func presentSaveError() {
+        let alert = UIAlertController(
+            title: NSLocalizedString("extension.error.save_title", tableName: "ShareExtension", comment: ""),
+            message: NSLocalizedString("extension.error.save_failed", tableName: "ShareExtension", comment: ""),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(
+            title: NSLocalizedString("extension.fallback.ok", tableName: "ShareExtension", comment: ""),
+            style: .default
+        ))
+        present(alert, animated: true)
+    }
     
     // MARK: - Helpers
     
     private func parseURL(from text: String) -> URL? {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
+        let detector: NSDataDetector
+        do {
+            detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        } catch {
+            print("❌ [Share] URL detector could not be created: \(error.localizedDescription)")
             return nil
         }
         

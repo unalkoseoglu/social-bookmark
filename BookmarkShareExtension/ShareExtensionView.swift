@@ -727,8 +727,7 @@ struct ShareExtensionView: View {
                 }
             } else {
                 Picker(L("extension.category"), selection: $selectedCategoryId) {
-                    // None option
-                    Label(L("extension.category.none"), systemImage: "tray")
+                    Label(L("extension.category.inbox"), systemImage: "tray.full")
                         .tag(nil as UUID?)
                     
                     Divider()
@@ -994,7 +993,7 @@ extension ShareExtensionView {
             
             // 2. Başta kalan ayraçları ve boşlukları TEMİZLE (Döngü ile ardışık olanları temizle)
             let separators: Set<Character> = [":", "-", "—", "|", "•", "·", ".", " ", "\n", "\r"]
-            while !finalNote.isEmpty && separators.contains(finalNote.first!) {
+            while let firstCharacter = finalNote.first, separators.contains(firstCharacter) {
                 finalNote.removeFirst()
             }
             
@@ -1332,24 +1331,25 @@ extension ShareExtensionView {
             print("📸 [ShareExtension] Saving with multiple images: \(multiple.count) items")
         }
         
-        // ✅ DEFAULT CATEGORY LOGIC
-        var categoryIdToSave = selectedCategoryId
-        if categoryIdToSave == nil {
-            categoryIdToSave = getOrCreateGeneralCategoryId()
-        }
-        
         let newBookmark = Bookmark(
             title: title.trimmingCharacters(in: .whitespaces),
             url: url.absoluteString,
             note: note.trimmingCharacters(in: .whitespaces),
             source: selectedSource,
-            categoryId: categoryIdToSave,
+            categoryId: selectedCategoryId,
             tags: parsedTags,
             imageData: finalImageData,
             imagesData: finalImagesData
         )
         
-        try? repository.create(newBookmark)
+        do {
+            try repository.create(newBookmark)
+        } catch {
+            print("❌ [ShareExtension] Bookmark save failed: \(error.localizedDescription)")
+            serviceError = .network(L("extension.error.save_failed"))
+            isSaving = false
+            return
+        }
         
         print("💾 Bookmark kaydedildi: \(newBookmark.title)")
         
@@ -1358,31 +1358,4 @@ extension ShareExtensionView {
         }
     }
     
-    /// ✅ "General" kategorisini bul veya oluştur
-    private func getOrCreateGeneralCategoryId() -> UUID? {
-        guard let categoryRepository = categoryRepository else { return nil }
-        
-        let allCategories = categoryRepository.fetchAll()
-        
-        // 1. İsim bazlı ara (Yerelleştirilmiş veya sabit)
-        let generalName = L("category.general")
-        if let existing = allCategories.first(where: { 
-            $0.name.lowercased() == generalName.lowercased() || 
-            $0.name.lowercased() == "general" 
-        }) {
-            return existing.id
-        }
-        
-        // 2. Yoksa oluştur
-        print("📁 [ShareExtension] Creating 'General' category...")
-        let newGeneral = Category(
-            name: generalName,
-            icon: "folder.fill",
-            colorHex: "#8E8E93", // Gray
-            order: (allCategories.map { $0.order }.max() ?? 0) + 1
-        )
-        
-        try? categoryRepository.create(newGeneral)
-        return newGeneral.id
-    }
 }

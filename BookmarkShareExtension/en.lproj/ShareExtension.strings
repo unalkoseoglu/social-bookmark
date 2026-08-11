@@ -45,6 +45,7 @@
 /* Category Section */
 "extension.category" = "Category";
 "extension.category.none" = "Uncategorized";
+"extension.category.inbox" = "Inbox";
 "extension.category.empty" = "No categories";
 "extension.category.emptyHint" = "You can create categories from the main app";
 
@@ -76,3 +77,5 @@
 // First Launch Banner
 "extension.firstLaunch.message" = "First launch may take longer, please wait...";
 
+"extension.error.save_title" = "Save Failed";
+"extension.error.save_failed" = "The bookmark could not be saved. Your existing data was not changed. Please try again.";

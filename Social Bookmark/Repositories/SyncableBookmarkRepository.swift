@@ -98,6 +98,9 @@ final class SyncableBookmarkRepository: BookmarkRepositoryProtocol {
             // Bookmark bilgilerini capture et (silmeden önce)
             let bookmarkId = bookmark.id
             let bookmarkTitle = bookmark.title
+
+            // Persist the tombstone before the local record disappears.
+            PendingDeletionStore.shared.enqueue(.bookmark, resourceID: bookmarkId)
             
             Task.detached { @MainActor in
                 do {
@@ -118,6 +121,11 @@ final class SyncableBookmarkRepository: BookmarkRepositoryProtocol {
         if isSyncEnabled {
             // Tüm bookmark'ları capture et
             let bookmarkIdsWithTitles = bookmarks.map { ($0.id, $0.title) }
+
+            // Persist every tombstone before the local batch is deleted.
+            for (id, _) in bookmarkIdsWithTitles {
+                PendingDeletionStore.shared.enqueue(.bookmark, resourceID: id)
+            }
             
             Task.detached { @MainActor in
                 for (id, title) in bookmarkIdsWithTitles {
@@ -270,6 +278,9 @@ final class SyncableCategoryRepository: CategoryRepositoryProtocol {
         if isSyncEnabled {
             let categoryId = category.id
             let categoryName = category.name
+
+            // Persist the tombstone before the local record disappears.
+            PendingDeletionStore.shared.enqueue(.category, resourceID: categoryId)
             
             Task.detached { @MainActor in
                 do {

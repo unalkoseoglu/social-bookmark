@@ -9,6 +9,7 @@ import AuthenticationServices
 import CryptoKit
 import Combine
 import OSLog
+import Security
 
 /// Business logic layer for authentication
 /// Handles Apple Sign In flow and coordinates with AuthRepository
@@ -109,11 +110,17 @@ final class AuthService: ObservableObject {
     // MARK: - Apple Sign-In
 
     func configureAppleRequest(_ request: ASAuthorizationAppleIDRequest) {
-        let nonce = randomNonceString()
-        currentNonce = nonce
-
         request.requestedScopes = [.fullName, .email]
-        request.nonce = sha256(nonce)
+
+        do {
+            let nonce = try randomNonceString()
+            currentNonce = nonce
+            request.nonce = sha256(nonce)
+        } catch {
+            currentNonce = nil
+            errorMessage = "auth.error.nonce_generation"
+            Logger.auth.error("Apple Sign-In nonce generation failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     func signInWithApple(credential: ASAuthorizationAppleIDCredential) async throws -> AuthUser {
@@ -127,7 +134,9 @@ final class AuthService: ObservableObject {
                 throw AuthError.appleSignInFailed("auth.error.apple_token_missing")
             }
 
-            let nonce = currentNonce ?? ""
+            guard let nonce = currentNonce else {
+                throw AuthError.nonceGenerationFailed
+            }
             let user = try await repository.signInWithApple(idToken: tokenString, nonce: nonce)
 
             currentNonce = nil
@@ -177,7 +186,7 @@ final class AuthService: ObservableObject {
         errorMessage = nil
         defer { isLoading = false }
 
-        _ = try await NetworkManager.shared.request(endpoint: APIConstants.Endpoints.profile, method: "DELETE") as EmptyResponse?
+        _ = try await NetworkManager.shared.request(endpoint: APIConstants.Endpoints.profile, method: "DELETE") as EmptyResponse
         try await signOut()
     }
 
@@ -212,8 +221,10 @@ final class AuthService: ObservableObject {
 
     // MARK: - Nonce helpers
 
-    private func randomNonceString(length: Int = 32) -> String {
-        precondition(length > 0)
+    private func randomNonceString(length: Int = 32) throws -> String {
+        guard length > 0 else {
+            throw AuthError.nonceGenerationFailed
+        }
         let charset: [Character] = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
         var result = ""
         var remaining = length
@@ -222,7 +233,7 @@ final class AuthService: ObservableObject {
             var randoms = [UInt8](repeating: 0, count: 16)
             let status = SecRandomCopyBytes(kSecRandomDefault, randoms.count, &randoms)
             if status != errSecSuccess {
-                fatalError("Unable to generate nonce. SecRandomCopyBytes failed with OSStatus \(status)")
+                throw AuthError.nonceGenerationFailed
             }
 
             for r in randoms {

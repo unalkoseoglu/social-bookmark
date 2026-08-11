@@ -11,12 +11,18 @@ import UIKit
 import OneSignalFramework
 import Combine
 
+enum NotificationRoute: Equatable {
+    case bookmark(UUID)
+    case dailyReview
+}
+
 class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     
     static let shared = NotificationManager()
     
     @Published var isAuthorized = false
     @Published var deviceToken: String?
+    @Published private(set) var pendingRoute: NotificationRoute?
     
     private override init() {
         super.init()
@@ -25,22 +31,18 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
     
     /// Bildirim izinlerini kontrol eder
     func checkAuthorizationStatus() {
-        Task {
-            let permission = await OneSignal.Notifications.permission
-            await MainActor.run {
+        let permission = OneSignal.Notifications.permission
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
                 self.isAuthorized = permission
-            }
         }
     }
     
     /// Bildirim izni ister
     func requestAuthorization(completion: ((Bool) -> Void)? = nil) {
-        Task {
-            await OneSignal.Notifications.requestPermission()
-            // Check permission status after request
-            let accepted = await OneSignal.Notifications.permission
-            await MainActor.run {
-                self.isAuthorized = accepted
+        OneSignal.Notifications.requestPermission { [weak self] accepted in
+            DispatchQueue.main.async {
+                self?.isAuthorized = accepted
                 completion?(accepted)
             }
         }
@@ -68,6 +70,10 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
     func handleRegistrationError(_ error: Error) {
         print("❌ Bildirim kaydı başarısız: \(error.localizedDescription)")
     }
+
+    func consumePendingRoute() {
+        pendingRoute = nil
+    }
     
     // MARK: - UNUserNotificationCenterDelegate
     
@@ -79,9 +85,21 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
     
     /// Kullanıcı bildirime tıkladığında çağrılır
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        // Bildirim tıklama işlemlerini burada yönetin
-        print("📱 Bildirime tıklandı: \(response.notification.request.identifier)")
+        let userInfo = response.notification.request.content.userInfo
+        let route: NotificationRoute?
+        if let rawID = userInfo["bookmarkID"] as? String, let id = UUID(uuidString: rawID) {
+            route = .bookmark(id)
+        } else if userInfo["dailyReview"] as? Bool == true {
+            route = .dailyReview
+        } else {
+            route = nil
+        }
+
+        if let route {
+            DispatchQueue.main.async { [weak self] in
+                self?.pendingRoute = route
+            }
+        }
         completionHandler()
     }
 }
-

@@ -10,32 +10,7 @@
 import SwiftUI
 import SwiftData
 import OSLog
-
-// MARK: - App Initialization Extension
-
-extension Social_BookmarkApp {
-    
-    /// Uygulama servislerini başlat
-    func initializeApp() {
-        // 1. SyncService'i configure et
-        SyncService.shared.configure(modelContext: modelContainer.mainContext)
-        
-        // 2. Network değişikliklerini dinle
-        setupNetworkObserver()
-    }
-    
-    /// Network durumu değişikliklerini dinle
-    private func setupNetworkObserver() {
-        // TODO: Re-enable when NetworkMonitor is implemented
-        // NotificationCenter.default.addObserver(
-        //     forName: .networkDidConnect,
-        //     object: nil,
-        //     queue: .main
-        // ) { _ in
-        //     print("📡 [APP] Network connected")
-        // }
-    }
-}
+import Combine
 
 // MARK: - Root View with Supabase
 
@@ -47,6 +22,7 @@ struct RootView: View {
     // @StateObject private var networkMonitor = NetworkMonitor.shared // TODO: Re-enable when NetworkMonitor is implemented
     @StateObject private var syncService = SyncService.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
+    @StateObject private var notificationManager = NotificationManager.shared
     @ObservedObject private var languageManager = LanguageManager.shared
     
     @Environment(\.scenePhase) private var scenePhase
@@ -63,6 +39,8 @@ struct RootView: View {
     @State private var showOnboarding = false
     @State private var showPaywall = false
     @State private var justFinishedOnboarding = false
+    @State private var notificationBookmark: Bookmark?
+    @State private var showingNotificationReview = false
 
     // MARK: - Body
     
@@ -100,6 +78,14 @@ struct RootView: View {
                         PaywallView()
                             .environmentObject(sessionStore)
                     }
+                    .sheet(item: $notificationBookmark) { bookmark in
+                        NavigationStack {
+                            BookmarkDetailView(bookmark: bookmark, viewModel: homeViewModel)
+                        }
+                    }
+                    .sheet(isPresented: $showingNotificationReview) {
+                        DailyReviewView(viewModel: homeViewModel)
+                    }
             }
         }
         .task {
@@ -132,6 +118,16 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .userDidSignOut)) { _ in
             showSplash = true
             hasPerformedInitialSync = false
+        }
+        .onReceive(notificationManager.$pendingRoute.compactMap { $0 }) { route in
+            homeViewModel.loadData()
+            switch route {
+            case .bookmark(let id):
+                notificationBookmark = homeViewModel.bookmark(with: id)
+            case .dailyReview:
+                showingNotificationReview = true
+            }
+            notificationManager.consumePendingRoute()
         }
         .onChange(of: scenePhase) { oldPhase, newPhase in
             handleScenePhaseChange(from: oldPhase, to: newPhase)

@@ -44,6 +44,7 @@
 /* Category Section */
 "extension.category" = "الفئة";
 "extension.category.none" = "غير مصنف";
+"extension.category.inbox" = "صندوق الوارد";
 "extension.category.empty" = "لا توجد فئات";
 "extension.category.emptyHint" = "يمكنك إنشاء فئات من التطبيق الرئيسي";
 
@@ -74,3 +75,6 @@
 
 // First Launch Banner
 "extension.firstLaunch.message" = "قد يستغرق التشغيل الأول وقتًا أطول، يرجى الانتظار...";
+
+"extension.error.save_title" = "فشل الحفظ";
+"extension.error.save_failed" = "تعذر حفظ الإشارة المرجعية. لم يتم تغيير بياناتك الحالية. يرجى المحاولة مرة أخرى.";

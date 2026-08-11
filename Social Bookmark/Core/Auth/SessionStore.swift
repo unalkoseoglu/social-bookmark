@@ -90,7 +90,7 @@ final class SessionStore: ObservableObject {
         Logger.auth.info("🔄 [SessionStore] Starting initialization...")
         
         let lastId = defaults.string(forKey: lastUserIdKey)
-        let hasToken = defaults.string(forKey: APIConstants.Keys.token) != nil
+        let hasToken = AuthTokenStore.hasToken
         let isAnonFromCache = defaults.bool(forKey: isAnonymousKey)
         let cachedName = defaults.string(forKey: displayNameKey)
         
@@ -259,7 +259,7 @@ final class SessionStore: ObservableObject {
             await loadUserProfile()
             Logger.auth.info("Apple sign in successful")
         } catch {
-            self.error = .appleSignInFailed(error.localizedDescription)
+            self.error = (error as? AuthError) ?? .appleSignInFailed(error.localizedDescription)
             Logger.auth.error("Apple sign in failed: \(error.localizedDescription)")
         }
         
@@ -277,7 +277,7 @@ final class SessionStore: ObservableObject {
             await initialize()
             Logger.auth.info("Account linked to Apple successfully")
         } catch {
-            self.error = .unknown(error.localizedDescription)
+            self.error = (error as? AuthError) ?? .unknown(error.localizedDescription)
         }
         
         isLoading = false
@@ -373,7 +373,7 @@ final class SessionStore: ObservableObject {
     
     func loadUserProfile() async {
         // Guard: Don't attempt to load profile if we don't have a token
-        guard defaults.string(forKey: APIConstants.Keys.token) != nil else {
+        guard AuthTokenStore.hasToken else {
             Logger.auth.warning("⚠️ [SessionStore] Skipping profile load - no auth token available")
             return
         }

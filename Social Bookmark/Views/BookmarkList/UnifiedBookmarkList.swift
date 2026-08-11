@@ -14,6 +14,8 @@ struct UnifiedBookmarkList: View {
     var showSorting: Bool = false
     var isGroupedBySource: Bool = false
     var showStats: Bool = false
+    var showsQuickActions: Bool = false
+    var onOrganize: ((Bookmark) -> Void)? = nil
     
     // Pagination (Optional)
     var hasMorePages: Bool = false
@@ -182,6 +184,50 @@ struct UnifiedBookmarkList: View {
                 } label: {
                     Label(LanguageManager.shared.localized("common.delete"), systemImage: "trash")
                 }
+            }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            if showsQuickActions,
+               let realBookmark = viewModel.bookmark(with: displayModel.id) {
+                if let onOrganize {
+                    Button {
+                        onOrganize(realBookmark)
+                    } label: {
+                        Label(
+                            LanguageManager.shared.localized("smart.action.organize"),
+                            systemImage: "folder"
+                        )
+                    }
+                    .tint(.blue)
+                }
+
+                Button {
+                    withAnimation {
+                        viewModel.toggleRead(realBookmark)
+                    }
+                } label: {
+                    Label(
+                        LanguageManager.shared.localized(
+                            realBookmark.isRead ? "smart.action.mark_unread" : "smart.action.mark_read"
+                        ),
+                        systemImage: realBookmark.isRead ? "envelope.badge" : "envelope.open"
+                    )
+                }
+                .tint(.indigo)
+
+                Button {
+                    withAnimation {
+                        viewModel.toggleFavorite(realBookmark)
+                    }
+                } label: {
+                    Label(
+                        LanguageManager.shared.localized(
+                            realBookmark.isFavorite ? "smart.action.remove_favorite" : "smart.action.add_favorite"
+                        ),
+                        systemImage: realBookmark.isFavorite ? "star.slash" : "star"
+                    )
+                }
+                .tint(.orange)
             }
         }
     }

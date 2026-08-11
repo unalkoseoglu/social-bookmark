@@ -139,8 +139,7 @@ struct CloudAISummarizer: AISummarizer {
 
     /// Oturum açık mı? (backend çağrısı için token gerekir)
     var isAvailable: Bool {
-        let defaults = UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
-        return defaults.string(forKey: APIConstants.Keys.token) != nil
+        AuthTokenStore.hasToken
     }
 
     func summarize(text: String, url: String?) async throws -> AISummaryResult {

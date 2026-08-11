@@ -696,5 +696,5 @@ struct ToolButton: View {
 // MARK: - Preview
 
 #Preview {
-    ImageCropView(image: UIImage(systemName: "photo.fill")!) { _ in }
+    ImageCropView(image: UIImage(systemName: "photo.fill") ?? UIImage()) { _ in }
 }

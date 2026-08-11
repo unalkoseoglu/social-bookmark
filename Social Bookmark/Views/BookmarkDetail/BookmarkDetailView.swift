@@ -50,6 +50,8 @@ struct BookmarkDetailView: View {
     @State private var isSummarizing = false
     @State private var summaryError: String? = nil
     @State private var showingPaywall = false
+    @State private var showingReminderSheet = false
+    @StateObject private var reminderService = ReminderService.shared
     
     private var readingProgress: Double {
         let diff = contentHeight - viewHeight
@@ -284,6 +286,19 @@ struct BookmarkDetailView: View {
                     Button(action: { showingShareSheet = true }) {
                         Label(LanguageManager.shared.localized("bookmarkDetail.share"), systemImage: "square.and.arrow.up")
                     }
+
+                    Button(action: { showingReminderSheet = true }) {
+                        Label(
+                            LanguageManager.shared.localized(
+                                reminderService.reminderDate(for: bookmark.id) == nil
+                                    ? "reminders.add"
+                                    : "reminders.edit"
+                            ),
+                            systemImage: reminderService.reminderDate(for: bookmark.id) == nil
+                                ? "bell.badge"
+                                : "bell.fill"
+                        )
+                    }
                     
                     Divider()
                     
@@ -320,6 +335,9 @@ struct BookmarkDetailView: View {
                 bookmark.note,
                 URL(string: bookmark.url ?? "") as Any
             ].compactMap { $0 })
+        }
+        .sheet(isPresented: $showingReminderSheet) {
+            BookmarkReminderSheet(bookmarkID: bookmark.id)
         }
         .fullScreenCover(isPresented: $showingFullScreenImage) {
             FullScreenImageGalleryView(
@@ -1057,5 +1075,4 @@ struct ScrollOffsetPreferenceKey: PreferenceKey {
         value = nextValue()
     }
 }
-
 

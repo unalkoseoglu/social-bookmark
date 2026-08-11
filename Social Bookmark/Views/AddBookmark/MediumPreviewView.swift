@@ -130,7 +130,8 @@ struct MediumPreviewView: View {
             readTime: 12,
             publishedDate: Date().addingTimeInterval(-86400 * 3),
             claps: 2450,
-            originalURL: URL(string: "https://medium.com/@johndoe/building-ios-apps")!
+            originalURL: URL(string: "https://medium.com/@johndoe/building-ios-apps")
+                ?? URL(fileURLWithPath: "/medium-preview")
         ),
         imageData: nil
     )
@@ -148,7 +149,8 @@ struct MediumPreviewView: View {
             readTime: 8,
             publishedDate: Date().addingTimeInterval(-3600 * 5),
             claps: 856,
-            originalURL: URL(string: "https://medium.com/@janeswift/concurrency")!
+            originalURL: URL(string: "https://medium.com/@janeswift/concurrency")
+                ?? URL(fileURLWithPath: "/medium-preview")
         ),
         imageData: nil
     )
@@ -166,7 +168,8 @@ struct MediumPreviewView: View {
             readTime: 0,
             publishedDate: nil,
             claps: 0,
-            originalURL: URL(string: "https://medium.com/@dev/tip")!
+            originalURL: URL(string: "https://medium.com/@dev/tip")
+                ?? URL(fileURLWithPath: "/medium-preview")
         ),
         imageData: nil
     )

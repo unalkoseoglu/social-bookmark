@@ -44,6 +44,7 @@
 /* Category Section */
 "extension.category" = "分类";
 "extension.category.none" = "未分类";
+"extension.category.inbox" = "收件箱";
 "extension.category.empty" = "无分类";
 "extension.category.emptyHint" = "您可以在主应用中创建分类";
 
@@ -74,3 +75,6 @@
 
 // First Launch Banner
 "extension.firstLaunch.message" = "首次启动可能耗时较长，请稍候...";
+
+"extension.error.save_title" = "保存失败";
+"extension.error.save_failed" = "无法保存书签。您现有的数据未被更改，请重试。";

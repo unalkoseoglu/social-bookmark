@@ -70,12 +70,14 @@ struct LibraryView: View {
     
     enum LibrarySegment: String, CaseIterable {
         case all = "all"
+        case smart = "smart"
         case categories = "categories"
         case sources = "sources"
         
         var title: String {
             switch self {
             case .all: return LanguageManager.shared.localized("library.segment.all")
+            case .smart: return LanguageManager.shared.localized("library.segment.smart")
             case .categories: return LanguageManager.shared.localized("library.segment.categories")
             case .sources: return LanguageManager.shared.localized("library.segment.sources")
             }
@@ -517,6 +519,8 @@ extension LibraryView {
         switch viewModel.librarySegment {
         case .all:
             allBookmarksContent
+        case .smart:
+            SmartListsOverview(viewModel: viewModel)
         case .categories:
             categoriesContent
         case .sources:

@@ -299,10 +299,11 @@ final class AddBookmarkViewModel {
         // ✅ URL Extraction: Eğer URL boşsa ama title veya note içinde varsa onu al
         if sanitizedURL == nil {
             if let extractedURL = URLValidator.findFirstURL(in: title) ?? URLValidator.findFirstURL(in: note) {
-                sanitizedURL = URLValidator.sanitize(extractedURL)
+                let extractedSanitizedURL = URLValidator.sanitize(extractedURL)
+                sanitizedURL = extractedSanitizedURL
                 // Kaynağı otomatik tespit et
-                finalSource = BookmarkSource.detect(from: sanitizedURL!)
-                print("🔗 [AddBookmarkViewModel] Extracted URL: \(sanitizedURL!) from content")
+                finalSource = BookmarkSource.detect(from: extractedSanitizedURL)
+                print("🔗 [AddBookmarkViewModel] Extracted URL: \(extractedSanitizedURL) from content")
             }
         }
 
@@ -500,7 +501,7 @@ final class AddBookmarkViewModel {
             
             // 2. Başta kalan ayraçları ve boşlukları TEMİZLE (Döngü ile ardışık olanları temizle)
             let separators: Set<Character> = [":", "-", "—", "|", "•", "·", ".", " ", "\n", "\r"]
-            while !finalNote.isEmpty && separators.contains(finalNote.first!) {
+            while let firstCharacter = finalNote.first, separators.contains(firstCharacter) {
                 finalNote.removeFirst()
             }
             
@@ -633,4 +634,3 @@ final class AddBookmarkViewModel {
         }
     }
 }
-

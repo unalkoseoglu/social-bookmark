@@ -149,15 +149,15 @@ struct ShareAppIcon: View {
                     .fill(isHighlighted ? (colorScheme == .dark ? Color.primary :  Color.white) : Color(UIColor.secondarySystemBackground))
                     .frame(width: 54, height: 54)
                     .shadow(color: Color.primary.opacity(0.1), radius: 2)
-                if (image != nil){
-                    Image(image!)
+                if let image {
+                    Image(image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                         .frame(width: 24)
                         
                 }
-                if (systemImage != nil){
-                    Image(systemName: systemImage!)
+                if let systemImage {
+                    Image(systemName: systemImage)
                         .font(.system(size: 20))
                         
                         .foregroundStyle(isHighlighted ? Color.primary : color)

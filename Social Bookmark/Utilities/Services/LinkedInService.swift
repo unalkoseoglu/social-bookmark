@@ -5,7 +5,11 @@ import Foundation
 /// Güncellenmiş: Authwall durumunda kısmi veri döndürme + gelişmiş içerik çıkarma
 final class LinkedInService {
     static let shared = LinkedInService()
-    private init() {}
+    private let session: URLSession
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
     
     // MARK: - Public Methods
     
@@ -54,7 +58,7 @@ final class LinkedInService {
         
         print("🔵 LinkedIn: HTML çekiliyor...")
         
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         
         guard let httpResponse = response as? HTTPURLResponse else {
             throw LinkedInError.networkError
@@ -468,7 +472,7 @@ final class LinkedInService {
         request.timeoutInterval = 10
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)", forHTTPHeaderField: "User-Agent")
         
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await session.data(for: request)
         
         if let httpResponse = response as? HTTPURLResponse,
            let location = httpResponse.url?.absoluteString,

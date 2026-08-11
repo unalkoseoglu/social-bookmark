@@ -31,10 +31,6 @@ final class NetworkManager {
     private let session: URLSession
     private let decoder: JSONDecoder
     
-    private var defaults: UserDefaults {
-        UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
-    }
-    
     private init() {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 30
@@ -52,7 +48,7 @@ final class NetworkManager {
         body: Data? = nil,
         headers: [String: String] = [:]
     ) async throws -> T {
-        let urlString = APIConstants.baseURL.absoluteString + endpoint
+        let urlString = APIConstants.baseURLString + endpoint
         
         guard var components = URLComponents(string: urlString) else {
             throw NetworkError.invalidURL
@@ -75,7 +71,7 @@ final class NetworkManager {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         
         // Auth token
-        if let token = defaults.string(forKey: APIConstants.Keys.token) {
+        if let token = AuthTokenStore.token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         
@@ -89,6 +85,7 @@ final class NetworkManager {
         do {
             let (data, response) = try await session.data(for: request)
             
+            #if DEBUG
             NetworkLogger.shared.log(
                 url: url.absoluteString,
                 method: method,
@@ -99,6 +96,7 @@ final class NetworkManager {
                 error: nil,
                 duration: Date().timeIntervalSince(startTime)
             )
+            #endif
             
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw NetworkError.serverError("Geçersiz yanıt")
@@ -107,7 +105,10 @@ final class NetworkManager {
             switch httpResponse.statusCode {
             case 200...299:
                 if T.self is EmptyResponse.Type {
-                    return EmptyResponse() as! T
+                    guard let emptyResponse = EmptyResponse() as? T else {
+                        throw NetworkError.decodingError
+                    }
+                    return emptyResponse
                 }
                 do {
                     return try decoder.decode(T.self, from: data)
@@ -126,6 +127,7 @@ final class NetworkManager {
                 throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
             }
         } catch {
+            #if DEBUG
             NetworkLogger.shared.log(
                 url: url.absoluteString,
                 method: method,
@@ -136,6 +138,7 @@ final class NetworkManager {
                 error: error,
                 duration: Date().timeIntervalSince(startTime)
             )
+            #endif
             throw error
         }
     }
@@ -152,7 +155,7 @@ final class NetworkManager {
         files: [FileUpload] = [],
         additionalFields: [String: String] = [:]
     ) async throws -> T {
-        guard let url = URL(string: APIConstants.baseURL.absoluteString + endpoint) else {
+        guard let url = URL(string: APIConstants.baseURLString + endpoint) else {
             throw NetworkError.invalidURL
         }
         
@@ -161,27 +164,27 @@ final class NetworkManager {
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         
-        if let token = defaults.string(forKey: APIConstants.Keys.token) {
+        if let token = AuthTokenStore.token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         
         let body = NSMutableData()
         
         for (key, value) in additionalFields {
-            body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"\(key)\"\r\n\r\n".data(using: .utf8)!)
-            body.append("\(value)\r\n".data(using: .utf8)!)
+            body.append(Data("--\(boundary)\r\n".utf8))
+            body.append(Data("Content-Disposition: form-data; name=\"\(key)\"\r\n\r\n".utf8))
+            body.append(Data("\(value)\r\n".utf8))
         }
         
         for file in files {
-            body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"\(file.fieldName)\"; filename=\"\(file.fileName)\"\r\n".data(using: .utf8)!)
-            body.append("Content-Type: \(file.mimeType)\r\n\r\n".data(using: .utf8)!)
+            body.append(Data("--\(boundary)\r\n".utf8))
+            body.append(Data("Content-Disposition: form-data; name=\"\(file.fieldName)\"; filename=\"\(file.fileName)\"\r\n".utf8))
+            body.append(Data("Content-Type: \(file.mimeType)\r\n\r\n".utf8))
             body.append(file.data)
-            body.append("\r\n".data(using: .utf8)!)
+            body.append(Data("\r\n".utf8))
         }
         
-        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        body.append(Data("--\(boundary)--\r\n".utf8))
         request.httpBody = body as Data
         
         let totalSize = files.reduce(0) { $0 + $1.data.count }
@@ -192,6 +195,7 @@ final class NetworkManager {
         do {
             let (data, response) = try await session.data(for: request)
             
+            #if DEBUG
             NetworkLogger.shared.log(
                 url: url.absoluteString,
                 method: "POST",
@@ -202,6 +206,7 @@ final class NetworkManager {
                 error: nil,
                 duration: Date().timeIntervalSince(startTime)
             )
+            #endif
             
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw NetworkError.serverError("Geçersiz yanıt")
@@ -216,6 +221,7 @@ final class NetworkManager {
                 throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
             }
         } catch {
+            #if DEBUG
             NetworkLogger.shared.log(
                 url: url.absoluteString,
                 method: "POST",
@@ -226,6 +232,7 @@ final class NetworkManager {
                 error: error,
                 duration: Date().timeIntervalSince(startTime)
             )
+            #endif
             throw error
         }
     }
@@ -282,6 +289,7 @@ actor NetworkLogger {
         error: Error?,
         duration: TimeInterval
     ) {
+        #if DEBUG
         Task {
             await addLog(
                 url: url,
@@ -294,8 +302,10 @@ actor NetworkLogger {
                 duration: duration
             )
         }
+        #endif
     }
-    
+
+    #if DEBUG
     private func addLog(
         url: String,
         method: String,
@@ -309,28 +319,15 @@ actor NetworkLogger {
         let statusCode = (response as? HTTPURLResponse)?.statusCode
         let responseHeaders = (response as? HTTPURLResponse)?.allHeaderFields as? [String: String]
         
-        let reqBodyStr = requestBody.flatMap { String(data: $0, encoding: .utf8) } ?? (requestBody != nil ? "\(requestBody!.count) bytes" : nil)
-        
-        // Try pretty print JSON for response
-        var respBodyStr: String?
-        if let data = responseBody {
-            if let json = try? JSONSerialization.jsonObject(with: data),
-               let prettyData = try? JSONSerialization.data(withJSONObject: json, options: .prettyPrinted) {
-                respBodyStr = String(data: prettyData, encoding: .utf8)
-            } else {
-                respBodyStr = String(data: data, encoding: .utf8) ?? "\(data.count) bytes"
-            }
-        }
-        
         let newLog = NetworkLog(
             id: UUID(),
-            url: url,
+            url: NetworkLogRedactor.redactURL(url),
             method: method,
-            requestHeaders: requestHeaders,
-            requestBody: reqBodyStr,
+            requestHeaders: NetworkLogRedactor.redactHeaders(requestHeaders),
+            requestBody: NetworkLogRedactor.redactBody(requestBody),
             statusCode: statusCode,
-            responseHeaders: responseHeaders,
-            responseBody: respBodyStr,
+            responseHeaders: NetworkLogRedactor.redactHeaders(responseHeaders),
+            responseBody: NetworkLogRedactor.redactBody(responseBody),
             error: error?.localizedDescription,
             duration: duration,
             date: Date()
@@ -343,6 +340,7 @@ actor NetworkLogger {
             logs.removeLast()
         }
     }
+    #endif
     
     func clear() {
         logs.removeAll()
@@ -352,3 +350,81 @@ actor NetworkLogger {
         return logs
     }
 }
+
+#if DEBUG
+enum NetworkLogRedactor {
+    private static let sensitiveHeaderNames: Set<String> = [
+        "authorization", "cookie", "set-cookie", "proxy-authorization", "x-api-key"
+    ]
+
+    private static let sensitiveBodyKeys: Set<String> = [
+        "access_token", "api_key", "authorization", "client_secret", "code",
+        "id_token", "nonce", "password", "refresh_token", "token"
+    ]
+
+    private static let maximumBodyBytes = 16_384
+    private static let redactedValue = "<redacted>"
+
+    static func redactHeaders(_ headers: [String: String]?) -> [String: String]? {
+        guard let headers else { return nil }
+        return headers.reduce(into: [:]) { result, item in
+            result[item.key] = sensitiveHeaderNames.contains(item.key.lowercased())
+                ? redactedValue
+                : item.value
+        }
+    }
+
+    static func redactURL(_ value: String) -> String {
+        guard var components = URLComponents(string: value),
+              let queryItems = components.queryItems else {
+            return value
+        }
+
+        components.queryItems = queryItems.map { item in
+            isSensitiveKey(item.name)
+                ? URLQueryItem(name: item.name, value: redactedValue)
+                : item
+        }
+        return components.string ?? value
+    }
+
+    static func redactBody(_ data: Data?) -> String? {
+        guard let data else { return nil }
+        guard data.count <= maximumBodyBytes else {
+            return "<body omitted: \(data.count) bytes>"
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: data) else {
+            return "<non-JSON body omitted: \(data.count) bytes>"
+        }
+
+        let redactedObject = redactJSON(object)
+        guard JSONSerialization.isValidJSONObject(redactedObject),
+              let redactedData = try? JSONSerialization.data(
+                withJSONObject: redactedObject,
+                options: [.prettyPrinted, .sortedKeys]
+              ) else {
+            return "<body omitted: \(data.count) bytes>"
+        }
+        return String(data: redactedData, encoding: .utf8)
+    }
+
+    private static func redactJSON(_ value: Any) -> Any {
+        if let dictionary = value as? [String: Any] {
+            return dictionary.reduce(into: [String: Any]()) { result, item in
+                result[item.key] = isSensitiveKey(item.key)
+                    ? redactedValue
+                    : redactJSON(item.value)
+            }
+        }
+        if let array = value as? [Any] {
+            return array.map(redactJSON)
+        }
+        return value
+    }
+
+    private static func isSensitiveKey(_ key: String) -> Bool {
+        let normalized = key.lowercased().replacingOccurrences(of: "-", with: "_")
+        return sensitiveBodyKeys.contains(normalized)
+    }
+}
+#endif

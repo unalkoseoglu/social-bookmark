@@ -37,6 +37,9 @@ struct SettingsView: View {
                 
                 // Senkronizasyon
                 syncSection
+
+                // Veri taşıma
+                dataTransferSection
                 
                 // Görünüm
                 appearanceSection
@@ -58,6 +61,23 @@ struct SettingsView: View {
         }
         .onAppear {
             syncService.configure(modelContext: modelContext)
+        }
+    }
+
+    private var dataTransferSection: some View {
+        Section {
+            NavigationLink {
+                DataTransferView(homeViewModel: homeViewModel)
+            } label: {
+                Label(
+                    languageManager.localized("data_transfer.settings_row"),
+                    systemImage: "arrow.up.arrow.down.square"
+                )
+            }
+        } header: {
+            Text(languageManager.localized("data_transfer.settings_section"))
+        } footer: {
+            Text(languageManager.localized("data_transfer.settings_footer"))
         }
     }
     
@@ -326,6 +346,12 @@ struct SettingsView: View {
     
     private var notificationSection: some View {
         Section {
+            NavigationLink {
+                ReminderSettingsView()
+            } label: {
+                Label(languageManager.localized("reminders.settings_row"), systemImage: "bell.badge")
+            }
+
             Toggle(languageManager.localized("settings.notifications"), isOn: Binding(
                 get: { notificationManager.isAuthorized },
                 set: { newValue in
@@ -361,7 +387,7 @@ struct SettingsView: View {
                 }
             }
             Button {
-                let url = URL(string: "mailto:softaideveloper@gmail.com")!
+                guard let url = URL(string: "mailto:softaideveloper@gmail.com") else { return }
                 if UIApplication.shared.canOpenURL(url) {
                     UIApplication.shared.open(url)
                 } else {

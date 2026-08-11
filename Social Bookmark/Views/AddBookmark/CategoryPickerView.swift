@@ -31,8 +31,7 @@ struct CategoryPickerView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    // "Seçilmedi" -> "category_picker.none"
-                    Text("category_picker.none")
+                    Text("smart.inbox.title")
                         .foregroundStyle(.secondary)
                 }
                 
@@ -66,9 +65,9 @@ struct CategorySelectionSheet: View {
                     dismiss()
                 } label: {
                     HStack {
-                        Image(systemName: "circle.slash")
-                            .foregroundStyle(.secondary)
-                        Text("category_picker.none")
+                        Image(systemName: "tray.full")
+                            .foregroundStyle(.blue)
+                        Text("smart.inbox.title")
                             .foregroundStyle(.primary)
                         
                         Spacer()
@@ -129,11 +128,11 @@ struct CompactCategoryPicker: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                // Kategorisiz
+                // Gelen kutusu
                 CategoryChip(
-                    icon: "folder",
-                    name: "Tümü",
-                    color: .gray,
+                    icon: "tray.full",
+                    name: LanguageManager.shared.localized("smart.inbox.title"),
+                    color: .blue,
                     isSelected: selectedCategoryId == nil
                 ) {
                     selectedCategoryId = nil

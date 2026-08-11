@@ -196,7 +196,7 @@ struct AddBookmarkView: View {
                 id: nil,
                 icon: "tray.fill",
                 iconColor: .gray,
-                title: LanguageManager.shared.localized("addBookmark.no_category"),
+                title: LanguageManager.shared.localized("smart.inbox.title"),
                 subtitle: LanguageManager.shared.localized("addBookmark.category.no_category_hint")
             )
         ]
@@ -608,7 +608,7 @@ struct AddBookmarkView: View {
                 label: LanguageManager.shared.localized("addBookmark.field.category"),
                 value: viewModel.selectedCategoryId.flatMap { id in
                     viewModel.categories.first { $0.id == id }?.name
-                } ?? LanguageManager.shared.localized("addBookmark.no_category")
+                } ?? LanguageManager.shared.localized("smart.inbox.title")
             ) {
                 showingCategoryPicker = true
             }

@@ -77,7 +77,9 @@ class ActionViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         // İlk açılış mı kontrol et
-        let isFirstLaunch = !UserDefaults(suiteName: appGroupId)!.bool(forKey: "extension_launched_before")
+        let hasLaunchedBefore = UserDefaults(suiteName: appGroupId)?
+            .bool(forKey: "extension_launched_before") ?? false
+        let isFirstLaunch = !hasLaunchedBefore
         
         // İlk açılışta üstte banner göster
         if isFirstLaunch {

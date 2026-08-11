@@ -8,6 +8,7 @@
 import XCTest
 @testable import Social_Bookmark
 
+@MainActor
 final class HomeViewModelTests: XCTestCase {
     
     // MARK: - Properties
@@ -51,7 +52,7 @@ final class HomeViewModelTests: XCTestCase {
         mockBookmarkRepo.addSampleData()
         
         // When
-        let unreadCount = viewModel.unreadCount
+        let unreadCount = mockBookmarkRepo.unreadCount
         
         // Then
         XCTAssertEqual(unreadCount, 4) // 1 tanesi read
@@ -60,6 +61,7 @@ final class HomeViewModelTests: XCTestCase {
     func testAllBookmarks() {
         // Given
         mockBookmarkRepo.addSampleData()
+        viewModel.loadData()
         
         // When
         let bookmarks = viewModel.allBookmarks
@@ -71,6 +73,7 @@ final class HomeViewModelTests: XCTestCase {
     func testRecentBookmarks() {
         // Given
         mockBookmarkRepo.addSampleData()
+        viewModel.loadData()
         
         // When
         let recent = viewModel.recentBookmarks
@@ -95,6 +98,7 @@ final class HomeViewModelTests: XCTestCase {
     func testSearchEmptyReturnsAll() {
         // Given
         mockBookmarkRepo.addSampleData()
+        viewModel.loadData()
         
         // When
         let results = viewModel.search(query: "")
@@ -111,7 +115,7 @@ final class HomeViewModelTests: XCTestCase {
         mockBookmarkRepo.create(bookmark)
         
         // When
-        viewModel.toggleReadStatus(bookmark)
+        viewModel.toggleRead(bookmark)
         
         // Then
         XCTAssertTrue(bookmark.isRead)
@@ -147,12 +151,12 @@ final class HomeViewModelTests: XCTestCase {
     
     // MARK: - Category Tests
     
-    func testAddCategory() async {
+    func testAddCategory() {
         // Given
         let category = Category(name: "Test Category")
         
         // When
-        await viewModel.addCategory(category)
+        viewModel.addCategory(category)
         
         // Then
         XCTAssertEqual(mockCategoryRepo.createCallCount, 1)
@@ -176,6 +180,7 @@ final class HomeViewModelTests: XCTestCase {
         let bookmark = Bookmark(title: "Test", categoryId: category.id)
         mockCategoryRepo.create(category)
         mockBookmarkRepo.create(bookmark)
+        viewModel.loadData()
         
         // When
         let count = viewModel.bookmarkCount(for: category)

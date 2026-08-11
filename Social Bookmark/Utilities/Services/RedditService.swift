@@ -126,6 +126,9 @@ final class RedditService {
         
         // 7. Post oluştur
         let originalURLString = permalink.isEmpty ? urlString : "https://reddit.com\(permalink)"
+        guard let originalURL = URL(string: originalURLString) ?? URL(string: urlString) else {
+            throw RedditError.invalidURL
+        }
         
         let post = RedditPost(
             title: title,
@@ -135,7 +138,7 @@ final class RedditService {
             imageURL: imageURL,
             score: score,
             commentCount: numComments,
-            originalURL: URL(string: originalURLString) ?? URL(string: urlString) ?? URL(string: "https://www.reddit.com")!
+            originalURL: originalURL
         )
         
         print("✅ Reddit: Post oluşturuldu")
@@ -177,13 +180,6 @@ final class RedditService {
             
             return json
         }
-        
-        // Debug için JSON'ı yazdır
-        #if DEBUG
-        if let jsonString = String(data: data, encoding: .utf8) {
-           
-        }
-        #endif
         
         throw RedditError.parseError
     }
@@ -269,14 +265,6 @@ final class RedditService {
             return nil
         }
         
-        // Custom session ile redirect'i manuel takip et
-        let config = URLSessionConfiguration.default
-        config.httpMaximumConnectionsPerHost = 1
-        
-        // Delegate ile redirect'i yakala
-        let delegate = RedirectCaptureDelegate()
-        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        
         var request = URLRequest(url: url)
         request.httpMethod = "GET"  // HEAD bazen çalışmıyor
         request.timeoutInterval = 10
@@ -286,13 +274,7 @@ final class RedditService {
         do {
             let (_, response) = try await session.data(for: request)
             
-            // Redirect capture delegate'den al
-            if let capturedURL = delegate.redirectedURL?.absoluteString {
-                print("🔴 Reddit: Redirect yakalandı: \(capturedURL)")
-                return capturedURL
-            }
-            
-            // Response URL'den al
+            // URLSession yönlendirmeleri varsayılan olarak takip eder; son URL response içinde gelir.
             if let httpResponse = response as? HTTPURLResponse,
                let responseURL = httpResponse.url?.absoluteString,
                responseURL != urlString {
@@ -346,6 +328,9 @@ final class RedditService {
         let numComments = postData["num_comments"] as? Int ?? 0
         let permalink = postData["permalink"] as? String ?? ""
         let imageURL = extractImageURL(from: postData)
+        guard let originalURL = URL(string: "https://reddit.com\(permalink)") ?? URL(string: urlString) else {
+            throw RedditError.invalidURL
+        }
         
         return RedditPost(
             title: title,
@@ -355,7 +340,7 @@ final class RedditService {
             imageURL: imageURL,
             score: score,
             commentCount: numComments,
-            originalURL: URL(string: "https://reddit.com\(permalink)") ?? URL(string: urlString) ?? URL(string: "https://www.reddit.com")!
+            originalURL: originalURL
         )
     }
     

@@ -2,9 +2,9 @@
 
 **Sosyal medya ve web içeriklerini akıllı şekilde kaydeden iOS uygulaması**
 
-![iOS](https://img.shields.io/badge/iOS-17%2B-blue)
-![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange)
-![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2017%2B-blue)
+![iOS](https://img.shields.io/badge/iOS-17.6%2B-blue)
+![Swift](https://img.shields.io/badge/Swift-5-orange)
+![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2017.6%2B-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
@@ -22,6 +22,7 @@
 - [Geliştirme](#geliştirme)
 - [Test](#test)
 - [Lokalizasyon](#lokalizasyon)
+- [Gizlilik](#gizlilik)
 - [Lisans](#lisans)
 
 ---
@@ -36,9 +37,10 @@
 - 🖼️ **Çoklu Medya Desteği**: Görselleri kırpın, OCR ile metni çıkarın
 - 🏷️ **Etiketleme Sistemi**: Bookmarkları kategorize etmek için etiket ekleyin
 - 📝 **Not Alma**: Her bookmark'a kişisel notlar ekleyin
-- 🌍 **Çok Dil Desteği**: Türkçe ve İngilizce
+- 🌍 **Çok Dil Desteği**: 7 dil
 - 📱 **Share Extension**: Doğrudan Safari'den kaydedin
-- 💾 **İndirme Kaydı**: Okundu/Okunmadı durumu takibi
+- ☁️ **Güvenilir Senkronizasyon**: Laravel API, delta sync ve çevrimdışı silme kuyruğu
+- ✨ **AI Özetleme**: Desteklenen cihazlarda on-device, uzun içeriklerde cloud özetleme
 
 ---
 
@@ -92,6 +94,11 @@
 ### 5. **Çok Dil Desteği**
 - 🇹🇷 **Türkçe** (Tam destekli)
 - 🇬🇧 **İngilizce** (Tam destekli)
+- 🇩🇪 **Almanca**
+- 🇸🇦 **Arapça**
+- 🇰🇷 **Korece**
+- 🇨🇳 **Basitleştirilmiş Çince**
+- 🇹🇼 **Geleneksel Çince**
 - 🌐 Sistem dili takibi
 
 ---
@@ -100,12 +107,13 @@
 
 ### **Frontend**
 - **SwiftUI** - Modern UI framework
-- **iOS 17+** - Minimum iOS versiyonu
+- **iOS 17.6+** - Minimum iOS versiyonu
 - **Observable** - Modern state management (iOS 17+)
 
 ### **Backend & Veri**
 - **SwiftData** - Modern Apple veritabanı çözümü
 - **Codable** - JSON serialization
+- **Laravel API** - Kimlik doğrulama ve delta senkronizasyon
 
 ### **Ağ İşlemleri**
 - **URLSession** - HTTP istekleri
@@ -199,9 +207,9 @@ social-bookmark/
 │   ├── Social_BookmarkUITests.swift
 │   └── Social_BookmarkUITestsLaunchTests.swift
 ├── Config/
-│   └── LinkedInSecrets.xcconfig.example # Konfigürasyon örneği
-└── Social Bookmark.xcodeproj/          # Xcode Project
-    └── project.pbxproj
+│   └── Secrets.xcconfig                 # Yerel servis anahtarları (Git'e eklenmez)
+├── Social Bookmark.xcodeproj/           # Xcode Project
+└── Social Bookmark.xcworkspace/         # CocoaPods ile açılacak workspace
 ```
 
 ---
@@ -209,10 +217,9 @@ social-bookmark/
 ## 📦 Kurulum
 
 ### Ön Koşullar
-- **Xcode 15+**
-- **iOS 17+** (target device/simulator)
-- **Swift 5.9+**
-- CocoaPods veya SPM (ihtiyaca göre)
+- **Xcode 16+** (Foundation Models özellikleri için Xcode 26+)
+- **iOS 17.6+** hedef cihaz/simülatör
+- **CocoaPods 1.16+**
 
 ### Adım Adım Kurulum
 
@@ -222,16 +229,21 @@ git clone https://github.com/unalkoseoglu/social-bookmark.git
 cd social-bookmark
 ```
 
-2. **Xcode'da projeyi açın:**
+2. **CocoaPods bağımlılıklarını kurun:**
 ```bash
-open "Social Bookmark.xcodeproj"
+pod install
 ```
 
-3. **Bundle ID'yi değiştirin (opsiyonel):**
+3. **Workspace'i Xcode'da açın:**
+```bash
+open "Social Bookmark.xcworkspace"
+```
+
+4. **Bundle ID'yi değiştirin (opsiyonel):**
    - `Social Bookmark` target → Build Settings → Bundle Identifier
    - Kendi bundle ID'nizi girin (örn: `com.yourname.socialbookmark`)
 
-4. **App Group ID'yi ayarlayın (Share Extension için zorunlu):**
+5. **App Group ID'yi ayarlayın (Share Extension için zorunlu):**
    - `Social_BookmarkApp.swift` dosyasında:
    ```swift
    static let appGroupID = "group.com.unal.socialbookmark" // DEĞIŞTIR!
@@ -239,15 +251,11 @@ open "Social Bookmark.xcodeproj"
    - Kendi ID'nizi kullanın
    - Both targets'ın entitlements dosyasında ayarlayın
 
-5. **LinkedIn OAuth Kurulumu (opsiyonel):**
-   - `Config/LinkedInSecrets.xcconfig.example` kopyalayıp `LinkedInSecrets.xcconfig` yapın
-   - LinkedIn Developer Portal'dan credentials alın:
-     - Client ID
-     - Client Secret
-     - Redirect URI
-   - `.xcconfig` dosyasına değerleri girin
+6. **Servis anahtarlarını ayarlayın:**
+   - `Config/Secrets.xcconfig` içinde `ONESIGNAL_APP_ID` ve `REVENUECAT_API_KEY` değerlerini tanımlayın.
+   - Bu dosyayı kaynak kontrolüne eklemeyin.
 
-6. **Projeyi çalıştırın:**
+7. **Projeyi çalıştırın:**
 ```bash
 Cmd + R (Xcode'da)
 ```
@@ -429,6 +437,8 @@ Cmd + U (Xcode'da)
 - `LinkedInIntegrationTests.swift`: LinkedIn OAuth flow
 - `RedditServiceTests.swift`: Reddit API çekimi
 - `Social_BookmarkTests.swift`: Temel model testleri
+- `NetworkSecurityTests.swift`: Hassas ağ verisi maskeleme
+- `PendingDeletionStoreTests.swift`: Kalıcı sync tombstone kuyruğu
 
 ### UI Tests
 ```bash
@@ -462,18 +472,23 @@ let mockBookmarks: [Bookmark] = [
 ### Desteklenen Diller
 - 🇹🇷 **Türkçe** (Default)
 - 🇬🇧 **İngilizce**
+- 🇩🇪 **Almanca**
+- 🇸🇦 **Arapça**
+- 🇰🇷 **Korece**
+- 🇨🇳 **Basitleştirilmiş Çince**
+- 🇹🇼 **Geleneksel Çince**
 - 🌐 **Sistem Dili** (Cihaz ayarına göre)
 
 ### Dosya Yapısı
 ```
 Social Bookmark/
-├── Localization/
-│   ├── en.lproj/
-│   │   └── Localizable.strings
-│   └── tr.lproj/
-│       └── Localizable.strings
-└── tr.lproj/
-    └── Localizable.strings
+├── tr.lproj/Localizable.strings
+├── en.lproj/Localizable.strings
+├── de.lproj/Localizable.strings
+├── ar.lproj/Localizable.strings
+├── ko.lproj/Localizable.strings
+├── zh-Hans.lproj/Localizable.strings
+└── zh-Hant.lproj/Localizable.strings
 ```
 
 ### Yeni Dil Ekleme
@@ -497,7 +512,7 @@ Text(LocalizedStringKey("Bookmark Ekle"))
 ### Proje Açma
 ```bash
 cd social-bookmark
-open "Social Bookmark.xcodeproj"
+open "Social Bookmark.xcworkspace"
 ```
 
 ### Key Files Özeti
@@ -512,6 +527,7 @@ open "Social Bookmark.xcodeproj"
 | `LinkedInService.swift` | LinkedIn OAuth + API |
 | `RedditService.swift` | Reddit API |
 | `OCRService.swift` | Vision Framework OCR |
+| `PrivacyInfo.xcprivacy` | App Store gizlilik ve required-reason API beyanları |
 
 ### Best Practices
 - ✅ Protocol-oriented design kullanın
@@ -525,7 +541,17 @@ open "Social Bookmark.xcodeproj"
 - ⚠️ LinkedIn OAuth config gerekli
 - ⚠️ Twitter sadece FxTwitter API aracılığıyla
 - ⚠️ OCR sadece statik görsellerden (video yok)
-- ⚠️ iOS 17+ gerekli
+- ⚠️ iOS 17.6+ gerekli
+
+---
+
+## 🔐 Gizlilik
+
+- Uygulama, Share Extension ve Action Extension kendi `PrivacyInfo.xcprivacy` dosyalarını içerir.
+- `UserDefaults` kullanımı uygulama içi (`CA92.1`) ve App Group paylaşımı (`1C8F.1`) amaçlarıyla beyan edilir.
+- Hesap ve senkronizasyon için gönderilen ad, e-posta, kullanıcı kimliği, yer imi içeriği ve görseller yalnızca uygulama işlevselliği amacıyla ve tracking yapılmadan beyan edilir.
+- App Store Connect üzerindeki Privacy Nutrition Label, manifest ve backend davranışıyla aynı tutulmalıdır.
+- OneSignal gibi üçüncü taraf SDK'ların kendi privacy manifestleri bağımlılık paketleriyle birlikte gelir.
 
 ---
 
@@ -562,7 +588,7 @@ Katkılar hoştur! Lütfen:
 **C**: Vision Framework'ün desteklediği tüm diller (Türkçe, İngilizce, vb.)
 
 ### **S: Veriler ne zaman senkronize edilir?**
-**C**: Supabase ile bulut senkronizasyonu aktif! Her CRUD işleminden sonra otomatik sync yapılır. Ayrıca 5 dakikalık otomatik sync döngüsü mevcuttur.
+**C**: Laravel API üzerinden CRUD sonrasında ve ağ bağlantısı geri geldiğinde senkronizasyon yapılır. Başarısız silmeler kalıcı kuyrukta saklanıp tekrar denenir.
 
 ### **S: Share Extension'dan bookmark nasıl kaydedilir?**
 **C**: Safari → Share → Social Bookmark → Bilgileri düzenle → Kaydet
@@ -574,7 +600,7 @@ Katkılar hoştur! Lütfen:
 
 ## 🚀 Gelecek Özellikler
 
-- [x] ~~Supabase Cloud Sync~~ ✅
+- [x] Laravel delta sync ve kalıcı silme kuyruğu
 - [ ] iCloud Sync (alternatif)
 - [ ] Dark Mode iyileştirmeleri
 - [ ] PDF export

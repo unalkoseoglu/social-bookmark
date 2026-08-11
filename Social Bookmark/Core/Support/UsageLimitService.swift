@@ -41,6 +41,25 @@ final class UsageLimitService {
         let count = (try? context.fetchCount(descriptor)) ?? 0
         return count < Limits.freeCategoryLimit
     }
+
+    /// Validates a batch import before any records are inserted, preserving atomicity.
+    func validateImport(
+        additionalBookmarks: Int,
+        additionalCategories: Int,
+        context: ModelContext
+    ) throws {
+        guard !isPro else { return }
+
+        let bookmarkCount = (try? context.fetchCount(FetchDescriptor<Bookmark>())) ?? 0
+        guard bookmarkCount + additionalBookmarks <= Limits.freeBookmarkLimit else {
+            throw UsageLimitError.bookmarkLimitReached
+        }
+
+        let categoryCount = (try? context.fetchCount(FetchDescriptor<Category>())) ?? 0
+        guard categoryCount + additionalCategories <= Limits.freeCategoryLimit else {
+            throw UsageLimitError.categoryLimitReached
+        }
+    }
     
     /// Checks if a specific feature is allowed
     func isFeatureAllowed(_ feature: Feature) -> Bool {

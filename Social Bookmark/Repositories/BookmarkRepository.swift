@@ -27,8 +27,12 @@ final class BookmarkRepository: BookmarkRepositoryProtocol {
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
         
-        // try? = hata varsa nil döner, uygulama crash etmez
-        return (try? modelContext.fetch(descriptor)) ?? []
+        do {
+            return try modelContext.fetch(descriptor)
+        } catch {
+            Logger.repository.error("Bookmark fetchAll error: \(error.localizedDescription)")
+            return []
+        }
     }
     
     func fetch(by id: UUID) -> Bookmark? {
@@ -41,7 +45,12 @@ final class BookmarkRepository: BookmarkRepositoryProtocol {
         var descriptor = FetchDescriptor<Bookmark>(predicate: predicate)
         descriptor.fetchLimit = 1 // LIMIT 1
         
-        return try? modelContext.fetch(descriptor).first
+        do {
+            return try modelContext.fetch(descriptor).first
+        } catch {
+            Logger.repository.error("Bookmark fetch by id error: \(error.localizedDescription)")
+            return nil
+        }
     }
     
     func create(_ bookmark: Bookmark) throws {
@@ -52,26 +61,40 @@ final class BookmarkRepository: BookmarkRepositoryProtocol {
         // INSERT INTO Bookmark ...
         modelContext.insert(bookmark)
         
-        // Değişiklikleri kaydet
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            Logger.repository.error("Bookmark create error: \(error.localizedDescription)")
+            throw error
+        }
     }
     
     func update(_ bookmark: Bookmark) {
         bookmark.updatedAt = Date()
-        try? modelContext.save()
+        save(operation: "update")
     }
     
     func delete(_ bookmark: Bookmark) {
         // DELETE FROM Bookmark WHERE id = ?
         modelContext.delete(bookmark)
-        try? modelContext.save()
+        save(operation: "delete")
     }
     
     func deleteMultiple(_ bookmarks: [Bookmark]) {
         for bookmark in bookmarks {
             modelContext.delete(bookmark)
         }
-        try? modelContext.save()
+        save(operation: "bulk delete")
+    }
+
+    private func save(operation: String) {
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            Logger.repository.error("Bookmark \(operation) error: \(error.localizedDescription)")
+        }
     }
     
     // MARK: - Search & Filter

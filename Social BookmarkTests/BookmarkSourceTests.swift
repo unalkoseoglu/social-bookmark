@@ -171,6 +171,6 @@ final class BookmarkSourceTests: XCTestCase {
     
     func testAllCasesCount() {
         // Then
-        XCTAssertEqual(BookmarkSource.allCases.count, 9)
+        XCTAssertEqual(BookmarkSource.allCases.count, 11)
     }
 }

@@ -150,7 +150,7 @@ extension Bookmark {
     
     /// Fotoğraf var mı kontrolü (tek veya çoklu)
     var hasImage: Bool {
-        imageData != nil || (imagesData != nil && !imagesData!.isEmpty)
+        imageData != nil || imagesData?.isEmpty == false
     }
     
     /// Dosya var mı kontrolü

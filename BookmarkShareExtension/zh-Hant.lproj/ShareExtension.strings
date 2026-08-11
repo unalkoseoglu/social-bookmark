@@ -44,6 +44,7 @@
 /* Category Section */
 "extension.category" = "分類";
 "extension.category.none" = "未分類";
+"extension.category.inbox" = "收件匣";
 "extension.category.empty" = "無分類";
 "extension.category.emptyHint" = "您可以在主應用程式中建立分類";
 
@@ -74,3 +75,6 @@
 
 // First Launch Banner
 "extension.firstLaunch.message" = "首次啟動可能耗時較長，請稍候...";
+
+"extension.error.save_title" = "儲存失敗";
+"extension.error.save_failed" = "無法儲存書籤。您現有的資料未被變更，請再試一次。";

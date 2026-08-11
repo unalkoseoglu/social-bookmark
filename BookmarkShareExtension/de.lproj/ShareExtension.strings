@@ -44,6 +44,7 @@
 /* Category Section */
 "extension.category" = "Kategorie";
 "extension.category.none" = "Nicht kategorisiert";
+"extension.category.inbox" = "Eingang";
 "extension.category.empty" = "Keine Kategorien";
 "extension.category.emptyHint" = "Sie können Kategorien in der Haupt-App erstellen";
 
@@ -149,3 +150,6 @@
 
                                                                                       // First Launch Banner
                                                                                       "extension.firstLaunch.message" = "Der erste Start kann länger dauern, bitte warten...";
+
+"extension.error.save_title" = "Speichern fehlgeschlagen";
+"extension.error.save_failed" = "Das Lesezeichen konnte nicht gespeichert werden. Ihre vorhandenen Daten wurden nicht verändert. Bitte versuchen Sie es erneut.";

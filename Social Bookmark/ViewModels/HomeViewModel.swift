@@ -128,6 +128,16 @@ final class HomeViewModel {
     var uncategorizedCount: Int {
         bookmarks.filter { $0.categoryId == nil }.count
     }
+
+    func smartListCount(for kind: SmartListKind, referenceDate: Date = Date()) -> Int {
+        bookmarks.lazy.filter { kind.matches($0, referenceDate: referenceDate) }.count
+    }
+
+    func bookmarks(for kind: SmartListKind, referenceDate: Date = Date()) -> [Bookmark] {
+        bookmarks
+            .filter { kind.matches($0, referenceDate: referenceDate) }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
     
     /// Son eklenenler (Safe for Display)
     var recentDisplayBookmarks: [BookmarkDisplayModel] {
@@ -327,10 +337,8 @@ final class HomeViewModel {
     }
     
     /// Kategori sil
-    /// ✅ DÜZELTME: Manuel sync kaldırıldı
+    /// SyncableCategoryRepository silme tombstone'unu kalıcı olarak kuyruğa alır.
     func deleteCategory(_ category: Category) {
-        let categoryId = category.id
-        
         // Önce bu kategorideki bookmarkların categoryId'sini nil yap
         for bookmark in bookmarks(for: category) {
             bookmark.categoryId = nil
@@ -338,16 +346,6 @@ final class HomeViewModel {
         }
 
         categoryRepository.delete(category)
-        
-        // ✅ Sync: Sunucudan sil
-        Task {
-            do {
-                try await SyncService.shared.deleteCategory(id: categoryId)
-            } catch {
-                print("❌ [HomeViewModel] Failed to sync category deletion: \(error)")
-            }
-        }
-        
         loadData()
     }
     
@@ -389,6 +387,8 @@ final class HomeViewModel {
     /// Bookmark sil
     /// ✅ DÜZELTME: Manuel sync kaldırıldı
     func deleteBookmark(_ bookmark: Bookmark) {
+        ReminderService.shared.cancelBookmarkReminder(bookmarkID: bookmark.id)
+
         // 1. Optimistic update: UI'dan hemen kaldır (ID bazlı temizlik daha güvenli)
         bookmarks.removeAll { $0.id == bookmark.id }
         
@@ -405,6 +405,19 @@ final class HomeViewModel {
     func toggleFavorite(_ bookmark: Bookmark) {
         bookmark.isFavorite.toggle()
         bookmarkRepository.update(bookmark)
+        loadBookmarks()
+    }
+
+    func toggleRead(_ bookmark: Bookmark) {
+        bookmark.isRead.toggle()
+        bookmarkRepository.update(bookmark)
+        loadBookmarks()
+    }
+
+    func assignBookmark(_ bookmark: Bookmark, to categoryID: UUID?) {
+        bookmark.categoryId = categoryID
+        bookmarkRepository.update(bookmark)
+        loadBookmarks()
     }
     
     /// Arama yap
@@ -441,6 +454,8 @@ final class HomeViewModel {
             seenIds.insert(bookmark.id)
             return true
         }
+
+        ReminderService.shared.pruneReminders(validBookmarkIDs: Set(bookmarks.map(\.id)))
         
         // Rastgele keşif: ilk yüklemede veya mevcut seçim geçersiz kaldıysa yeniden seç
         if randomBookmarkIDs.isEmpty || !randomBookmarkIDs.contains(where: { id in bookmarks.contains { $0.id == id } }) {

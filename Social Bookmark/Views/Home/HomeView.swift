@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var showingFavorites = false
     @State private var showingPaywall = false
     @State private var showingAnalytics = false
+    @State private var showingDailyReview = false
     
     // MARK: - Time-based Greeting
     
@@ -59,6 +60,11 @@ struct HomeView: View {
                 
                 // Kategoriler (max 6, 2x3 grid)
                 categoriesSection
+
+                if !dailyReviewBookmarks.isEmpty {
+                    dailyReviewCard
+                        .padding(.horizontal, 16)
+                }
                 
                 // Son Eklenenler (max 6)
                 recentBookmarksSection
@@ -107,6 +113,9 @@ struct HomeView: View {
         .sheet(isPresented: $showingAnalytics) {
             AnalyticsView(modelContext: modelContext, homeViewModel: viewModel)
         }
+        .sheet(isPresented: $showingDailyReview) {
+            DailyReviewView(viewModel: viewModel)
+        }
         .id(languageManager.refreshID)
         .onAppear {
             print("🏠 [HomeView] onAppear - loading data")
@@ -131,7 +140,48 @@ struct HomeView: View {
     }
     
     // MARK: - Header Section
-    
+
+    private var dailyReviewBookmarks: [Bookmark] {
+        let candidates = viewModel.bookmarks.map {
+            DailyReviewSelector.Candidate(id: $0.id, createdAt: $0.createdAt, isRead: $0.isRead)
+        }
+        let ids = Set(DailyReviewSelector.select(from: candidates))
+        return viewModel.bookmarks.filter { ids.contains($0.id) }
+    }
+
+    private var dailyReviewCard: some View {
+        Button {
+            showingDailyReview = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "checklist")
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Color.indigo.gradient)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(languageManager.localized("review.card.title"))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(languageManager.localized("review.card.subtitle %lld", Int64(dailyReviewBookmarks.count)))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(languageManager.localized("review.card.hint"))
+    }
+
     private var headerSection: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
