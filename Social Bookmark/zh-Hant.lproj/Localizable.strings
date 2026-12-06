@@ -24,7 +24,6 @@
 "common.this_week" = "本週";
 "common.favorites" = "收藏夾";
 "common.uncategorized" = "未分類";
-"common.skip" = "跳過";
 "common.continue" = "繼續";
 "common.getStarted" = "立即開始";
 "common.min_read" = "分鐘閱讀";
@@ -231,7 +230,6 @@
 "addBookmark.preview.images %lld" = "%lld 張圖片";
 "addBookmark.loading.images %lld" = "正在載入 %lld 張圖片...";
 
-"addBookmark.ocr.processing" = "正在辨識文字...";
 "addBookmark.errors" = "錯誤";
 "addBookmark.error.invalid_url" = "網址格式無效";
 "addBookmark.action.save" = "儲存";
@@ -428,9 +426,6 @@
 "settings.link_account_title" = "連結您的帳戶";
 "settings.link_account_subtitle" = "使用 Apple 登入以保護您的書籤。";
 "settings.link_account_footer" = "連結 Apple 帳戶以確保數據安全並在各設備間同步。";
-"settings.link_keeps_data" = "您現有的數據將會被保留。";
-"settings.benefit_secure" = "更安全的數據保護";
-"settings.benefit_sync" = "自動同步功能";
 "settings.benefit_devices" = "跨設備存取";
 
 "settings.anonymous_warning_title" = "帳戶未受保護";
@@ -1020,3 +1015,54 @@
 "review.daily.footer" = "每天接收一則私密提醒，回顧最早的未讀書籤。";
 "review.notification.title" = "每日回顧時間到了";
 "review.notification.body" = "有幾則已儲存的書籤正在等你。";
+"podcast.title" = "AI Podcast";
+"podcast.card.title" = "建立個人 Podcast";
+"podcast.card.subtitle" = "將所選內容轉換為雙主持人對談";
+"podcast.card.hint" = "開啟 Podcast 工作室";
+"podcast.generate" = "產生";
+"podcast.pro_required" = "AI Podcast 可透過 Pro 使用。";
+"podcast.search" = "搜尋內容";
+"podcast.episodes" = "我的節目";
+"podcast.settings" = "節目設定";
+"podcast.style" = "風格";
+"podcast.style.brief" = "快速簡報";
+"podcast.style.deep_dive" = "深入探討";
+"podcast.style.critical" = "批判性評論";
+"podcast.duration" = "時長";
+"podcast.minutes %lld" = "%lld 分鐘";
+"podcast.language" = "語言";
+"podcast.sources" = "來源";
+"podcast.sources.help" = "每集最多選擇 5 項內容。";
+"podcast.ai_disclosure" = "腳本由 AI 產生；重要細節請對照來源核實。";
+"podcast.episode" = "單集";
+"podcast.transcript" = "逐字稿";
+"podcast.host %lld" = "主持人 %lld";
+"podcast.error.no_sources" = "請至少選擇一項內容。";
+"podcast.error.too_many_sources" = "最多可選擇 5 項內容。";
+"podcast.error.unavailable" = "AI Podcast 目前無法使用。";
+"podcast.error.invalid_response" = "無法處理 Podcast 回應。";
+"podcast.error.quota" = "您本月的 Podcast 額度已用完。";
+"podcast.error.failed" = "無法產生 Podcast，請再試一次。";
+
+/* Added: migration, analytics and edit-bookmark strings */
+"analytics.active_count %lld" = "%lld 個活躍";
+"analytics.activity_window" = "活動時段";
+"analytics.broken_links_title" = "需要關注";
+"analytics.completed" = "已完成";
+"analytics.link_health" = "連結健康度";
+"analytics.more_count %lld" = "還有 %lld 個…";
+"analytics.no_data" = "尚無資料";
+"analytics.platform_analysis" = "平台分析";
+"analytics.reading_habits" = "閱讀習慣";
+"analytics.reading_habits_subtitle" = "您的閱讀規律與習慣";
+"analytics.time_of_day_analysis" = "時段分析";
+"analytics.to_check_count %lld" = "%lld 個待檢查";
+"category.general" = "一般";
+"common.min_read %lld" = "閱讀約 %lld 分鐘";
+"common.try_again" = "重試";
+"common.words_count %lld" = "%lld 字";
+"settings.migration_in_progress" = "正在遷移…";
+"common.dismiss" = "關閉";
+"pro.badge" = "PRO";
+"auth.error.apple_token_missing" = "無法驗證 Apple 登入，請重試。";
+"auth.error.server_status %lld" = "伺服器錯誤：%lld";

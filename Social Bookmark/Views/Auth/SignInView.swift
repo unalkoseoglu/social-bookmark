@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import OSLog
 import AuthenticationServices
 
 struct SignInView: View {
@@ -195,7 +196,7 @@ struct SignInAlertModifier: ViewModifier {
             presenting: error
         ) { _ in
             Button(LanguageManager.shared.localized("common.ok")) {
-                // sessionStore.clearError() // TODO: Implement if needed
+                sessionStore.clearError()
             }
         } message: { error in
             Text(error.errorDescription ?? LanguageManager.shared.localized("auth.error.unknown"))
@@ -246,12 +247,7 @@ extension SignInView {
             }
         case .failure(let error):
             isSigningIn = false
-            if let authError = error as? ASAuthorizationError,
-               authError.code == .canceled {
-                return
-            }
-            print("❌ Apple Sign In failed: \(error.localizedDescription)")
-            showingError = true
+            sessionStore.handleAppleAuthorizationFailure(error)
         }
     }
 }

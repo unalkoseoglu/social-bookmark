@@ -10,7 +10,6 @@
 "common.unknown_error" = "Bilinmeyen hata";
 "common.offline_save_info" = "Değişiklikler kaydedilecek";
 "common.cancel" = "İptal";
-"common.done" = "Bitti";
 "common.delete" = "Sil";
 "common.edit" = "Düzenle";
 "common.save" = "Kaydet";
@@ -24,7 +23,6 @@
 "common.this_week" = "Bu Hafta";
 "common.favorites" = "Favoriler";
 "common.uncategorized" = "Kategorisiz";
-"common.skip" = "Atla";
 "common.continue" = "Devam Et";
 "common.getStarted" = "Başla";
 "common.min_read %lld" = "%lld dk okuma";
@@ -231,7 +229,6 @@
 "addBookmark.preview.images %lld" = "%lld görsel";
 "addBookmark.loading.images %lld" = "%lld görsel yükleniyor...";
 
-"addBookmark.ocr.processing" = "OCR işleniyor...";
 "addBookmark.errors" = "Hatalar";
 "addBookmark.error.invalid_url" = "Geçersiz URL formatı";
 "addBookmark.action.save" = "Kaydet";
@@ -431,9 +428,6 @@
 "settings.link_account_title" = "Hesabınızı Bağlayın";
 "settings.link_account_subtitle" = "Yer işaretlerinizi güvenceye almak için Apple ile giriş yapın.";
 "settings.link_account_footer" = "Verilerinizi güvenceye almak ve tüm cihazlarınızda eşitlemek için Apple hesabınızı bağlayın.";
-"settings.link_keeps_data" = "Mevcut verileriniz korunacaktır.";
-"settings.benefit_secure" = "Verileriniz güvende kalır";
-"settings.benefit_sync" = "Otomatik eşitleme";
 "settings.benefit_devices" = "Tüm cihazlardan erişim";
 
 "settings.anonymous_warning_title" = "Hesabınız Güvende Değil";
@@ -847,8 +841,6 @@
 "analytics.tabs.general" = "Genel";
 "analytics.tabs.time" = "Zaman";
 "analytics.tabs.categories" = "Kategoriler";
-"analytics.filters.read" = "Okunanlar";
-"analytics.filters.stale" = "Eskimiş";
 "analytics.activity_window" = "Aktivite Süresi";
 "analytics.completed" = "Tamamlandı";
 "analytics.platform_analysis" = "Platform Dağılımı";
@@ -860,7 +852,6 @@
 "analytics.broken_links_title" = "Kontrol Edilmesi Gerekenler";
 "analytics.more_count %lld" = "%lld tane daha...";
 "analytics.no_data" = "Henüz veri yok";
-"analytics.category_analysis" = "Kategori Analizi";
 "analytics.time_of_day_analysis" = "Günün Vakti Analizi";
 "analytics.time.morning" = "Sabah";
 "analytics.time.afternoon" = "Öğleden Sonra";
@@ -1038,3 +1029,38 @@
 "review.daily.footer" = "En eski okunmamış yer imlerini incelemek için her gün tek bir gizli hatırlatıcı alın.";
 "review.notification.title" = "Günlük inceleme zamanı";
 "review.notification.body" = "Kaydettiğin birkaç yer imi seni bekliyor.";
+"podcast.title" = "AI Podcast";
+"podcast.card.title" = "Kişisel podcast oluştur";
+"podcast.card.subtitle" = "Seçtiğin içerikleri iki sunuculu bir sohbete dönüştür";
+"podcast.card.hint" = "Podcast stüdyosunu açar";
+"podcast.generate" = "Oluştur";
+"podcast.pro_required" = "AI Podcast Pro aboneliğiyle kullanılabilir.";
+"podcast.search" = "İçerik ara";
+"podcast.episodes" = "Bölümlerim";
+"podcast.settings" = "Bölüm ayarları";
+"podcast.style" = "Tarz";
+"podcast.style.brief" = "Hızlı özet";
+"podcast.style.deep_dive" = "Derinlemesine";
+"podcast.style.critical" = "Eleştirel";
+"podcast.duration" = "Süre";
+"podcast.minutes %lld" = "%lld dakika";
+"podcast.language" = "Dil";
+"podcast.sources" = "Kaynaklar";
+"podcast.sources.help" = "Bir bölüm için en fazla 5 içerik seçebilirsin.";
+"podcast.ai_disclosure" = "Senaryo yapay zekâ tarafından üretilir; kaynaklarla karşılaştırmayı unutma.";
+"podcast.episode" = "Bölüm";
+"podcast.transcript" = "Transkript";
+"podcast.host %lld" = "Sunucu %lld";
+"podcast.error.no_sources" = "En az bir içerik seçmelisin.";
+"podcast.error.too_many_sources" = "En fazla 5 içerik seçebilirsin.";
+"podcast.error.unavailable" = "AI podcast şu anda kullanılamıyor.";
+"podcast.error.invalid_response" = "Podcast yanıtı işlenemedi.";
+"podcast.error.quota" = "Aylık podcast kotan doldu.";
+"podcast.error.failed" = "Podcast oluşturulamadı. Lütfen tekrar dene.";
+
+/* Added: migration, analytics and edit-bookmark strings */
+"settings.migration_in_progress" = "Taşıma devam ediyor...";
+"common.dismiss" = "Kapat";
+"pro.badge" = "PRO";
+"auth.error.apple_token_missing" = "Apple girişi doğrulanamadı. Lütfen tekrar dene.";
+"auth.error.server_status %lld" = "Sunucu hatası: %lld";

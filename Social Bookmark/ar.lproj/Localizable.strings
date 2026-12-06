@@ -24,7 +24,6 @@
 "common.this_week" = "هذا الأسبوع";
 "common.favorites" = "المفضلة";
 "common.uncategorized" = "غير مصنف";
-"common.skip" = "تخطي";
 "common.continue" = "استمرار";
 "common.getStarted" = "ابدأ الآن";
 "common.min_read" = "دقائق للقراءة";
@@ -231,7 +230,6 @@
 "addBookmark.preview.images %lld" = "%lld صور";
 "addBookmark.loading.images %lld" = "جاري تحميل %lld صور...";
 
-"addBookmark.ocr.processing" = "جاري التعرف على النص...";
 "addBookmark.errors" = "أخطاء";
 "addBookmark.error.invalid_url" = "تنسيق الرابط غير صالح";
 "addBookmark.action.save" = "حفظ";
@@ -428,9 +426,6 @@
 "settings.link_account_title" = "ربط حسابك";
 "settings.link_account_subtitle" = "سجل الدخول باستخدام Apple لتأمين إشاراتك المرجعية.";
 "settings.link_account_footer" = "اربط حساب Apple لضمان أمان بياناتك ومزامنتها عبر الأجهزة.";
-"settings.link_keeps_data" = "سيتم الاحتفاظ ببياناتك الحالية.";
-"settings.benefit_secure" = "بيانات أكثر أماناً";
-"settings.benefit_sync" = "مزامنة تلقائية";
 "settings.benefit_devices" = "الوصول من جميع الأجهزة";
 
 "settings.anonymous_warning_title" = "الحساب غير محمي";
@@ -1018,3 +1013,54 @@
 "review.daily.footer" = "احصل على تذكير خاص واحد يوميًا لمراجعة أقدم الإشارات غير المقروءة.";
 "review.notification.title" = "حان وقت المراجعة اليومية";
 "review.notification.body" = "بعض الإشارات المرجعية المحفوظة بانتظارك.";
+"podcast.title" = "بودكاست الذكاء الاصطناعي";
+"podcast.card.title" = "إنشاء بودكاست شخصي";
+"podcast.card.subtitle" = "حوّل المحتوى المحدد إلى حوار بين مقدمين";
+"podcast.card.hint" = "يفتح استوديو البودكاست";
+"podcast.generate" = "إنشاء";
+"podcast.pro_required" = "بودكاست الذكاء الاصطناعي متاح مع اشتراك Pro.";
+"podcast.search" = "بحث في المحتوى";
+"podcast.episodes" = "حلقاتي";
+"podcast.settings" = "إعدادات الحلقة";
+"podcast.style" = "الأسلوب";
+"podcast.style.brief" = "ملخص سريع";
+"podcast.style.deep_dive" = "تحليل معمق";
+"podcast.style.critical" = "مراجعة نقدية";
+"podcast.duration" = "المدة";
+"podcast.minutes %lld" = "%lld دقائق";
+"podcast.language" = "اللغة";
+"podcast.sources" = "المصادر";
+"podcast.sources.help" = "اختر ما يصل إلى 5 عناصر للحلقة.";
+"podcast.ai_disclosure" = "النص مولّد بالذكاء الاصطناعي؛ تحقق من التفاصيل المهمة في المصادر.";
+"podcast.episode" = "الحلقة";
+"podcast.transcript" = "النص المكتوب";
+"podcast.host %lld" = "المقدم %lld";
+"podcast.error.no_sources" = "اختر عنصراً واحداً على الأقل.";
+"podcast.error.too_many_sources" = "يمكنك اختيار 5 عناصر كحد أقصى.";
+"podcast.error.unavailable" = "بودكاست الذكاء الاصطناعي غير متاح حالياً.";
+"podcast.error.invalid_response" = "تعذرت معالجة استجابة البودكاست.";
+"podcast.error.quota" = "تم استهلاك حصتك الشهرية للبودكاست.";
+"podcast.error.failed" = "تعذر إنشاء البودكاست. حاول مرة أخرى.";
+
+/* Added: migration, analytics and edit-bookmark strings */
+"analytics.active_count %lld" = "%lld نشط";
+"analytics.activity_window" = "نافذة النشاط";
+"analytics.broken_links_title" = "يحتاج إلى انتباه";
+"analytics.completed" = "مكتمل";
+"analytics.link_health" = "صحة الروابط";
+"analytics.more_count %lld" = "%lld المزيد...";
+"analytics.no_data" = "لا توجد بيانات بعد";
+"analytics.platform_analysis" = "تحليل المنصات";
+"analytics.reading_habits" = "عادات القراءة";
+"analytics.reading_habits_subtitle" = "انتظامك في القراءة وعاداتك";
+"analytics.time_of_day_analysis" = "تحليل أوقات اليوم";
+"analytics.to_check_count %lld" = "%lld للتحقق";
+"category.general" = "عام";
+"common.min_read %lld" = "%lld دقيقة قراءة";
+"common.try_again" = "حاول مرة أخرى";
+"common.words_count %lld" = "%lld كلمة";
+"settings.migration_in_progress" = "جارٍ النقل...";
+"common.dismiss" = "إغلاق";
+"pro.badge" = "PRO";
+"auth.error.apple_token_missing" = "تعذّر التحقق من تسجيل الدخول عبر Apple. يُرجى المحاولة مرة أخرى.";
+"auth.error.server_status %lld" = "خطأ في الخادم: %lld";

@@ -212,7 +212,7 @@ final class AuthService: ObservableObject {
             case .forbidden:
                 return "auth.error.forbidden"
             case .unexpectedStatusCode(let code):
-                return "Sunucu hatası: \(code)"
+                return LanguageManager.shared.localized("auth.error.server_status %lld", code)
             }
         }
         

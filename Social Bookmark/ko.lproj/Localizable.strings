@@ -10,7 +10,6 @@
 "common.unknown_error" = "알 수 없는 오류";
 "common.offline_save_info" = "변경사항이 저장됩니다";
 "common.cancel" = "취소";
-"common.done" = "완료";
 "common.delete" = "삭제";
 "common.edit" = "편집";
 "common.save" = "저장";
@@ -24,7 +23,6 @@
 "common.this_week" = "이번 주";
 "common.favorites" = "즐겨찾기";
 "common.uncategorized" = "미분류";
-"common.skip" = "건너뛰기";
 "common.continue" = "계속하기";
 "common.getStarted" = "시작하기";
 "common.min_read" = "분 분량";
@@ -231,7 +229,6 @@
 "addBookmark.preview.images %lld" = "이미지 %lld개";
 "addBookmark.loading.images %lld" = "이미지 %lld개 로딩 중...";
 
-"addBookmark.ocr.processing" = "OCR 처리 중...";
 "addBookmark.errors" = "오류";
 "addBookmark.error.invalid_url" = "유효하지 않은 URL 형식입니다";
 "addBookmark.action.save" = "저장";
@@ -428,9 +425,6 @@
 "settings.link_account_title" = "계정 연결하기";
 "settings.link_account_subtitle" = "북마크 보호를 위해 Apple로 로그인하세요.";
 "settings.link_account_footer" = "데이터를 보호하고 모든 기기에서 동기화하려면 Apple 계정을 연결하세요.";
-"settings.link_keeps_data" = "기존 데이터는 유지됩니다.";
-"settings.benefit_secure" = "데이터가 안전하게 보관됩니다";
-"settings.benefit_sync" = "자동 동기화";
 "settings.benefit_devices" = "모든 기기에서 액세스";
 
 "settings.anonymous_warning_title" = "계정이 보호되지 않음";
@@ -1022,3 +1016,53 @@
 "review.daily.footer" = "가장 오래된 읽지 않은 북마크를 위해 하루 한 번 비공개 알림을 받습니다.";
 "review.notification.title" = "일일 검토 시간입니다";
 "review.notification.body" = "저장한 북마크 몇 개가 기다리고 있습니다.";
+"podcast.title" = "AI 팟캐스트";
+"podcast.card.title" = "개인 팟캐스트 만들기";
+"podcast.card.subtitle" = "선택한 콘텐츠를 두 진행자의 대화로 바꿉니다";
+"podcast.card.hint" = "팟캐스트 스튜디오를 엽니다";
+"podcast.generate" = "생성";
+"podcast.pro_required" = "AI 팟캐스트는 Pro에서 사용할 수 있습니다.";
+"podcast.search" = "콘텐츠 검색";
+"podcast.episodes" = "내 에피소드";
+"podcast.settings" = "에피소드 설정";
+"podcast.style" = "스타일";
+"podcast.style.brief" = "빠른 요약";
+"podcast.style.deep_dive" = "심층 분석";
+"podcast.style.critical" = "비평";
+"podcast.duration" = "길이";
+"podcast.minutes %lld" = "%lld분";
+"podcast.language" = "언어";
+"podcast.sources" = "출처";
+"podcast.sources.help" = "에피소드당 최대 5개를 선택하세요.";
+"podcast.ai_disclosure" = "대본은 AI로 생성됩니다. 중요한 정보는 출처에서 확인하세요.";
+"podcast.episode" = "에피소드";
+"podcast.transcript" = "대본";
+"podcast.host %lld" = "진행자 %lld";
+"podcast.error.no_sources" = "하나 이상의 콘텐츠를 선택하세요.";
+"podcast.error.too_many_sources" = "최대 5개까지 선택할 수 있습니다.";
+"podcast.error.unavailable" = "AI 팟캐스트를 현재 사용할 수 없습니다.";
+"podcast.error.invalid_response" = "팟캐스트 응답을 처리할 수 없습니다.";
+"podcast.error.quota" = "월간 팟캐스트 한도에 도달했습니다.";
+"podcast.error.failed" = "팟캐스트를 생성하지 못했습니다. 다시 시도하세요.";
+
+/* Added: migration, analytics and edit-bookmark strings */
+"analytics.active_count %lld" = "%lld개 활성";
+"analytics.activity_window" = "활동 기간";
+"analytics.broken_links_title" = "확인 필요";
+"analytics.completed" = "완료됨";
+"analytics.link_health" = "링크 상태";
+"analytics.more_count %lld" = "%lld개 더 보기...";
+"analytics.no_data" = "아직 데이터가 없습니다";
+"analytics.platform_analysis" = "플랫폼 분석";
+"analytics.reading_habits" = "독서 습관";
+"analytics.reading_habits_subtitle" = "나의 독서 꾸준함과 습관";
+"analytics.time_of_day_analysis" = "시간대별 분석";
+"analytics.to_check_count %lld" = "확인할 항목 %lld개";
+"category.general" = "일반";
+"common.min_read %lld" = "%lld분 읽기";
+"common.words_count %lld" = "%lld단어";
+"settings.migration_in_progress" = "마이그레이션 진행 중...";
+"common.dismiss" = "닫기";
+"pro.badge" = "PRO";
+"auth.error.apple_token_missing" = "Apple 로그인을 확인할 수 없습니다. 다시 시도해 주세요.";
+"auth.error.server_status %lld" = "서버 오류: %lld";

@@ -27,35 +27,18 @@ enum AuthError: LocalizedError, Equatable {
     // MARK: - LocalizedError
     
     var errorDescription: String? {
+        let base = LanguageManager.shared.localized(localizationKey)
         switch self {
-        case .notAuthenticated:
-            return "Oturum açmanız gerekiyor"
-        case .notAnonymous:
-            return "Bu işlem sadece anonim hesaplar için geçerli"
-        case .signUpFailed:
-            return "Kayıt oluşturulamadı"
         case .appleSignInFailed(let reason):
-            return "Apple ile giriş başarısız: \(reason)"
-        case .nonceGenerationFailed:
-            return "Apple ile giriş için güvenli doğrulama kodu oluşturulamadı"
-        case .invalidCredentials:
-            return "Email veya şifre hatalı"
-        case .emailNotConfirmed:
-            return "Lütfen emailinizi onaylayın"
-        case .userAlreadyExists:
-            return "Bu email zaten kayıtlı"
-        case .weakPassword:
-            return "Şifre en az 6 karakter olmalı"
-        case .invalidEmail:
-            return "Geçersiz email adresi"
-        case .rateLimited:
-            return "Çok fazla deneme. Lütfen bekleyin"
-        case .userNotFound:
-            return "Kullanıcı bulunamadı"
-        case .networkError:
-            return "İnternet bağlantısı yok"
+            // Reason may itself be a localization key or a short diagnostic code.
+            if reason.hasPrefix("auth.error.") {
+                return LanguageManager.shared.localized(reason)
+            }
+            return reason.isEmpty ? base : "\(base) (\(reason))"
         case .unknown(let message):
-            return message
+            return message.isEmpty ? base : message
+        default:
+            return base
         }
     }
     

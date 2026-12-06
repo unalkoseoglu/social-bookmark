@@ -10,7 +10,6 @@
 "common.unknown_error" = "未知错误";
 "common.offline_save_info" = "更改将被保存";
 "common.cancel" = "取消";
-"common.done" = "完成";
 "common.delete" = "删除";
 "common.edit" = "编辑";
 "common.save" = "保存";
@@ -24,7 +23,6 @@
 "common.this_week" = "本周";
 "common.favorites" = "收藏";
 "common.uncategorized" = "未分类";
-"common.skip" = "跳过";
 "common.continue" = "继续";
 "common.getStarted" = "开始使用";
 "common.min_read" = "分钟阅读";
@@ -231,7 +229,6 @@
 "addBookmark.preview.images %lld" = "%lld 张图片";
 "addBookmark.loading.images %lld" = "正在加载 %lld 张图片...";
 
-"addBookmark.ocr.processing" = "OCR 处理中...";
 "addBookmark.errors" = "错误";
 "addBookmark.error.invalid_url" = "无效的链接格式";
 "addBookmark.action.save" = "保存";
@@ -428,9 +425,6 @@
 "settings.link_account_title" = "绑定您的账户";
 "settings.link_account_subtitle" = "通过 Apple 登录以保护您的书签。";
 "settings.link_account_footer" = "绑定您的 Apple 账户以确保数据安全并在所有设备间同步。";
-"settings.link_keeps_data" = "您的现有数据将被保留。";
-"settings.benefit_secure" = "数据更安全";
-"settings.benefit_sync" = "自动同步";
 "settings.benefit_devices" = "多设备访问";
 
 "settings.anonymous_warning_title" = "账户未受保护";
@@ -1022,3 +1016,53 @@
 "review.daily.footer" = "每天接收一条私密提醒，回顾最早的未读书签。";
 "review.notification.title" = "每日回顾时间到了";
 "review.notification.body" = "有几条保存的书签正在等你。";
+"podcast.title" = "AI 播客";
+"podcast.card.title" = "创建个人播客";
+"podcast.card.subtitle" = "将所选内容转换为双主持人对话";
+"podcast.card.hint" = "打开播客工作室";
+"podcast.generate" = "生成";
+"podcast.pro_required" = "AI 播客可通过 Pro 使用。";
+"podcast.search" = "搜索内容";
+"podcast.episodes" = "我的节目";
+"podcast.settings" = "节目设置";
+"podcast.style" = "风格";
+"podcast.style.brief" = "快速简报";
+"podcast.style.deep_dive" = "深入探讨";
+"podcast.style.critical" = "批判性评论";
+"podcast.duration" = "时长";
+"podcast.minutes %lld" = "%lld 分钟";
+"podcast.language" = "语言";
+"podcast.sources" = "来源";
+"podcast.sources.help" = "每期最多选择 5 项内容。";
+"podcast.ai_disclosure" = "脚本由 AI 生成；重要细节请对照来源核实。";
+"podcast.episode" = "剧集";
+"podcast.transcript" = "文字稿";
+"podcast.host %lld" = "主持人 %lld";
+"podcast.error.no_sources" = "请至少选择一项内容。";
+"podcast.error.too_many_sources" = "最多可选择 5 项内容。";
+"podcast.error.unavailable" = "AI 播客当前不可用。";
+"podcast.error.invalid_response" = "无法处理播客响应。";
+"podcast.error.quota" = "您本月的播客额度已用完。";
+"podcast.error.failed" = "无法生成播客，请重试。";
+
+/* Added: migration, analytics and edit-bookmark strings */
+"analytics.active_count %lld" = "%lld 个活跃";
+"analytics.activity_window" = "活动时段";
+"analytics.broken_links_title" = "需要关注";
+"analytics.completed" = "已完成";
+"analytics.link_health" = "链接健康度";
+"analytics.more_count %lld" = "还有 %lld 个…";
+"analytics.no_data" = "暂无数据";
+"analytics.platform_analysis" = "平台分析";
+"analytics.reading_habits" = "阅读习惯";
+"analytics.reading_habits_subtitle" = "您的阅读规律与习惯";
+"analytics.time_of_day_analysis" = "时段分析";
+"analytics.to_check_count %lld" = "%lld 个待检查";
+"category.general" = "通用";
+"common.min_read %lld" = "阅读约 %lld 分钟";
+"common.words_count %lld" = "%lld 字";
+"settings.migration_in_progress" = "正在迁移…";
+"common.dismiss" = "关闭";
+"pro.badge" = "PRO";
+"auth.error.apple_token_missing" = "无法验证 Apple 登录，请重试。";
+"auth.error.server_status %lld" = "服务器错误：%lld";

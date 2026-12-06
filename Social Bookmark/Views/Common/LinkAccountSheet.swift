@@ -14,6 +14,7 @@
 //
 
 import SwiftUI
+import OSLog
 import AuthenticationServices
 
 // MARK: - Link Account Sheet (Migration destekli)
@@ -43,6 +44,7 @@ struct LinkAccountSheet: View {
             }
             .navigationTitle(String(localized: "settings.link_account"))
             .navigationBarTitleDisplayMode(.inline)
+            .authErrorAlert(sessionStore)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(String(localized: "common.cancel")) {
@@ -161,7 +163,7 @@ struct LinkAccountSheet: View {
     private var migrationProgressView: some View {
         VStack {
             ProgressView()
-            Text("Migration in progress...")
+            Text(LanguageManager.shared.localized("settings.migration_in_progress"))
         }
     }
     
@@ -177,8 +179,8 @@ struct LinkAccountSheet: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 60))
                 .foregroundStyle(.green)
-            Text("Migration completed")
-            Button("Done") {
+            Text(LanguageManager.shared.localized("settings.migration_complete"))
+            Button(LanguageManager.shared.localized("common.done")) {
                 dismiss()
             }
         }
@@ -192,10 +194,10 @@ struct LinkAccountSheet: View {
             Image(systemName: "xmark.circle.fill")
                 .font(.system(size: 60))
                 .foregroundStyle(.red)
-            Text("Migration failed")
+            Text(LanguageManager.shared.localized("settings.migration_failed"))
             Text(error)
                 .font(.caption)
-            Button("Dismiss") {
+            Button(LanguageManager.shared.localized("common.dismiss")) {
                 dismiss()
             }
         }
@@ -242,12 +244,7 @@ struct LinkAccountSheet: View {
                 await sessionStore.linkAnonymousToApple(credential: credential)
             }
         case .failure(let error):
-            if let authError = error as? ASAuthorizationError,
-               authError.code == .canceled {
-                return
-            }
-            // sessionStore.setError(.appleSignInFailed(error.localizedDescription)) // TODO: Re-enable when error handling is implemented
-            print("❌ Apple Sign In failed: \(error.localizedDescription)")
+            sessionStore.handleAppleAuthorizationFailure(error)
         }
     }
 }

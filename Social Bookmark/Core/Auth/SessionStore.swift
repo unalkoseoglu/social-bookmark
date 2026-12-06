@@ -243,6 +243,19 @@ final class SessionStore: ObservableObject {
         authService.configureAppleRequest(request)
     }
     
+    /// Apple'ın yetkilendirme ekranı hata verdiğinde çağrılır (kullanıcı iptali hariç).
+    /// Hata kodunu AuthError içine koyar ki kullanıcı ve log aynı bilgiyi görsün.
+    func handleAppleAuthorizationFailure(_ failure: Error) {
+        if let authorizationError = failure as? ASAuthorizationError {
+            if authorizationError.code == .canceled { return }
+            Logger.auth.error("Apple authorization failed: code=\(authorizationError.errorCode)")
+            error = .appleSignInFailed("\(authorizationError.errorCode)")
+        } else {
+            Logger.auth.error("Apple authorization failed: \(failure.localizedDescription)")
+            error = .appleSignInFailed(failure.localizedDescription)
+        }
+    }
+    
     /// Apple Sign In tamamla (ASAuthorization ile)
     func signInWithApple(credential authorization: ASAuthorization) async {
         guard let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential else {
@@ -521,14 +534,14 @@ extension SessionStore {
             return
         }
         
-        isLoading = true
-        error = nil
-        
         // Anonim user ID'yi sakla (migration için)
         guard let anonymousUserId = UUID(uuidString: currentUserId) else {
             error = .notAuthenticated
             return
         }
+        
+        isLoading = true
+        error = nil
         
         Logger.auth.info("🔄 [SessionStore] Starting anonymous -> Apple migration")
         

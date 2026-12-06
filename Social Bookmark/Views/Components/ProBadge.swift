@@ -7,7 +7,7 @@ import SwiftUI
 
 struct ProBadge: View {
     var body: some View {
-        Text("PRO")
+        Text(LanguageManager.shared.localized("pro.badge"))
             .font(.system(size: 10, weight: .bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 6)

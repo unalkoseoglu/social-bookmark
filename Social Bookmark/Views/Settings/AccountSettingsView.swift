@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import OSLog
 import AuthenticationServices
 
 /// Ayarlar sayfasında kullanılan hesap yönetim view'ı
@@ -218,12 +219,8 @@ struct AccountSettingsView: View {
                     sessionStore.configureAppleRequest(request)
                 } onCompletion: { result in
                     switch result {
-                    case .success(let auth):
-                        if let cred = auth.credential as? ASAuthorizationAppleIDCredential {
-                            handleLinkApple(result)
-                        }
-                    case .failure(let error):
-                        print(error)
+                    case .success, .failure:
+                        handleLinkApple(result)
                     }
                 }
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
@@ -251,6 +248,7 @@ struct AccountSettingsView: View {
                 }
             }
         }
+        .authErrorAlert(sessionStore)
         .presentationDetents([.large])
     }
     
@@ -284,12 +282,7 @@ struct AccountSettingsView: View {
                 await syncService.syncChanges()
             }
         case .failure(let error):
-            if let authError = error as? ASAuthorizationError,
-               authError.code == .canceled {
-                return
-            }
-            // sessionStore.setError(.appleSignInFailed(error.localizedDescription)) // TODO: Re-enable when error handling is implemented
-            print("❌ Apple Sign In failed: \(error.localizedDescription)")
+            sessionStore.handleAppleAuthorizationFailure(error)
         }
     }
 }
