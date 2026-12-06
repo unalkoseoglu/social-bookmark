@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 import UserNotifications
 import UIKit
 import OneSignalFramework
@@ -51,7 +52,7 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
     /// External User ID set eder (Böylece kullanıcıyı Supabase ID'si ile eşleştirebilirsiniz)
     func setExternalUserId(_ userId: String) {
         OneSignal.login(userId)
-        print("🚀 OneSignal External User ID set edildi: \(userId)")
+        Logger.auth.logDebug("🚀 OneSignal External User ID set edildi: \(userId)")
     }
     
     /// Kullanıcı çıkış yaptığında OneSignal oturumunu kapatır
@@ -63,12 +64,12 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
     func handleDeviceToken(_ token: Data) {
         let tokenString = token.map { String(format: "%02.2hhx", $0) }.joined()
         self.deviceToken = tokenString
-        print("🚀 APNs Device Token: \(tokenString)")
+        Logger.auth.logDebug("🚀 APNs Device Token: \(tokenString)")
     }
     
     /// Kayıt hatasını yönetir
     func handleRegistrationError(_ error: Error) {
-        print("❌ Bildirim kaydı başarısız: \(error.localizedDescription)")
+        Logger.auth.logError("❌ Bildirim kaydı başarısız: \(error.localizedDescription)")
     }
 
     func consumePendingRoute() {

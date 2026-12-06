@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import OSLog
 import SwiftData
 import RevenueCat
 
@@ -87,8 +88,6 @@ struct SettingsView: View {
     
     private var accountSection: some View {
         Section {
-            // DEBUG: Print state
-            let _ = print("🔍 [SettingsView] isAuthenticated: \(sessionStore.isAuthenticated), userId: \(sessionStore.userId ?? "nil"), displayName: \(sessionStore.displayName ?? "nil")")
             
             if sessionStore.isAuthenticated {
                 NavigationLink {
@@ -246,7 +245,7 @@ struct SettingsView: View {
                         try await syncService.resetSync()
                         await homeViewModel.refresh()
                     } catch {
-                        print("❌ Reset sync failed: \(error)")
+                        Logger.app.logError("❌ Reset sync failed: \(error)")
                     }
                 }
             } label: {
@@ -391,7 +390,7 @@ struct SettingsView: View {
                 if UIApplication.shared.canOpenURL(url) {
                     UIApplication.shared.open(url)
                 } else {
-                    print("❌ Error: Mail app not available (common in simulator)")
+                    Logger.app.logError("❌ Error: Mail app not available (common in simulator)")
                 }
             } label: {
                 Label(languageManager.localized("settings.contact"), systemImage: "envelope")

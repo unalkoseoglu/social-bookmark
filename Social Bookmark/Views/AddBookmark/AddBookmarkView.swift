@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import SwiftData
 import UniformTypeIdentifiers
 
@@ -182,7 +183,7 @@ struct AddBookmarkView: View {
                         viewModel.selectedFileURL = url
                     }
                 case .failure(let error):
-                    print("❌ [AddBookmarkView] File selection failed: \(error.localizedDescription)")
+                    Logger.app.logError("❌ [AddBookmarkView] File selection failed: \(error.localizedDescription)")
                 }
             }
         }
@@ -1036,7 +1037,7 @@ struct AddBookmarkView: View {
                 }
             } catch {
                 await MainActor.run {
-                    print("❌ OCR Error: \(error.localizedDescription)")
+                    Logger.app.logError("❌ OCR Error: \(error.localizedDescription)")
                     isProcessingOCR = false
                 }
             }

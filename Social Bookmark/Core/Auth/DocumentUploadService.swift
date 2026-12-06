@@ -52,7 +52,7 @@ final class DocumentUploadService: ObservableObject {
         Logger.network.info("Uploading document for bookmark: \(bookmarkId)")
         
         do {
-            print("📤 [DocumentUpload] Uploading \(data.count / 1024) KB to Laravel API")
+            Logger.auth.logDebug("📤 [DocumentUpload] Uploading \(data.count / 1024) KB to Laravel API")
             
             let response: MediaUploadResponse = try await network.upload(
                 endpoint: APIConstants.Endpoints.upload,
@@ -65,11 +65,11 @@ final class DocumentUploadService: ObservableObject {
             )
             
             uploadProgress = 1.0
-            print("✅ [DocumentUpload] Upload successful: \(response.url)")
+            Logger.auth.logDebug("✅ [DocumentUpload] Upload successful: \(response.url)")
             return response.url
             
         } catch {
-            print("❌ [DocumentUpload] Upload failed: \(error)")
+            Logger.auth.logError("❌ [DocumentUpload] Upload failed: \(error)")
             Logger.network.error("Upload failed: \(error)")
             lastError = .uploadFailed(error.localizedDescription)
             throw DocumentUploadError.uploadFailed(error.localizedDescription)
@@ -77,7 +77,7 @@ final class DocumentUploadService: ObservableObject {
     }
     
     func deleteDocument(for bookmarkId: UUID) async throws {
-         print("ℹ️ [DocumentUpload] deleteDocument called - server handles this on bookmark deletion")
+         Logger.auth.logDebug("ℹ️ [DocumentUpload] deleteDocument called - server handles this on bookmark deletion")
     }
     
     func getSignedURL(for path: String) async -> URL? {

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import RevenueCat
 import SwiftUI
 import Combine
@@ -41,7 +42,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
                 guard let self = self else { return }
                 let newProStatus = profile?.isPro ?? false
                 if self.isPro != newProStatus {
-                    print("🔄 [IAP] Profile Sync - IS_PRO: \(newProStatus)")
+                    Logger.app.logDebug("🔄 [IAP] Profile Sync - IS_PRO: \(newProStatus)")
                     self.isPro = newProStatus
                     
                     // Persist to App Group immediately so extensions can see it
@@ -55,7 +56,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
     
     /// Oturum kapatıldığında durumu sıfırla
     func reset() {
-        print("🧹 [IAP] Resetting subscription status...")
+        Logger.app.logDebug("🧹 [IAP] Resetting subscription status...")
         isPro = false
         errorMessage = nil
         isLoading = false
@@ -86,7 +87,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
             // Extension modunda cache'den oku
             if let defaults = UserDefaults(suiteName: APIConstants.appGroupId) {
                 self.isPro = defaults.bool(forKey: "isProUser")
-                print("📱 [IAP] Extension mode: Initial Pro status loaded from App Group: \(self.isPro)")
+                Logger.app.logDebug("📱 [IAP] Extension mode: Initial Pro status loaded from App Group: \(self.isPro)")
             }
         }
         
@@ -102,7 +103,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
             self.isLoading = false
             
             if let error = error {
-                print("❌ [IAP] Error fetching offerings: \(error.localizedDescription)")
+                Logger.app.logError("❌ [IAP] Error fetching offerings: \(error.localizedDescription)")
                 self.errorMessage = error.localizedDescription
                 return
             }
@@ -110,7 +111,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
             if let offerings = offerings {
                 if let current = offerings.current {
                     self.packages = current.availablePackages
-                    print("✅ [IAP] Fetched \(self.packages.count) packages")
+                    Logger.app.logDebug("✅ [IAP] Fetched \(self.packages.count) packages")
                 }
             }
         }
@@ -144,7 +145,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
             }
         } catch {
             isLoading = false
-            print("❌ [IAP] Purchase failed: \(error.localizedDescription)")
+            Logger.app.logError("❌ [IAP] Purchase failed: \(error.localizedDescription)")
             errorMessage = error.localizedDescription
             return false
         }
@@ -161,7 +162,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
             return isPro
         } catch {
             isLoading = false
-            print("❌ [IAP] Restore failed: \(error.localizedDescription)")
+            Logger.app.logError("❌ [IAP] Restore failed: \(error.localizedDescription)")
             errorMessage = error.localizedDescription
             return false
         }
@@ -171,7 +172,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
     
     private func updateProStatus(from customerInfo: CustomerInfo) {
         let activeEntitlements = customerInfo.entitlements.active.keys
-        print("📦 [IAP] Active Entitlements: \(activeEntitlements)")
+        Logger.app.logDebug("📦 [IAP] Active Entitlements: \(activeEntitlements)")
         
         let proActive = customerInfo.entitlements["pro"]?.isActive == true || 
                         customerInfo.entitlements["premium"]?.isActive == true ||
@@ -183,24 +184,24 @@ final class SubscriptionManager: NSObject, ObservableObject {
             // ana uygulamadan gelen PRO durumunu ezmemek için güncellemeyi atla.
             let isExtension = Bundle.main.bundlePath.hasSuffix(".appex")
             if isExtension && !proActive && self.isPro {
-                print("⚠️ [IAP] Extension mode: Ignoring FREE update from RevenueCat to keep existing PRO status.")
+                Logger.app.logWarning("⚠️ [IAP] Extension mode: Ignoring FREE update from RevenueCat to keep existing PRO status.")
                 return
             }
             
             self.isPro = proActive
             
             if proActive {
-                print("✅ [IAP] User status updated to: PRO (via RevenueCat)")
+                Logger.app.logDebug("✅ [IAP] User status updated to: PRO (via RevenueCat)")
                 // Server'ı güncelle (opsiyonel)
                 Task { try? await AuthService.shared.updateProStatus(isPro: true) }
             } else {
-                print("ℹ️ [IAP] User status updated to: FREE")
+                Logger.app.logDebug("ℹ️ [IAP] User status updated to: FREE")
             }
             
             // App Group'a kaydet (Share Extension için)
             if let defaults = UserDefaults(suiteName: APIConstants.appGroupId) {
                 defaults.set(self.isPro, forKey: "isProUser")
-                print("💾 [IAP] Pro status synced to App Group: \(self.isPro ? "PRO" : "FREE")")
+                Logger.app.logDebug("💾 [IAP] Pro status synced to App Group: \(self.isPro ? "PRO" : "FREE")")
             }
         }
     }

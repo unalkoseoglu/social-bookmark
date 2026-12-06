@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// Reddit JSON API servisi - Share URL redirect desteği ile
 /// Güncellenmiş versiyon: /s/ share URL'leri ve object payload desteği
@@ -23,19 +24,19 @@ final class RedditService {
     }
     
     func fetchPost(from urlString: String) async throws -> RedditPost {
-        print("🔴 Reddit: Başlangıç URL: \(urlString)")
+        Logger.network.logDebug("🔴 Reddit: Başlangıç URL: \(urlString)")
         
         // 1. Share URL (/s/) kontrolü - redirect'i takip et
         if urlString.contains("/s/") {
-            print("🔴 Reddit: Share URL tespit edildi, redirect takip ediliyor...")
+            Logger.network.logDebug("🔴 Reddit: Share URL tespit edildi, redirect takip ediliyor...")
             
             guard let finalURL = try await followRedirect(from: urlString) else {
-                print("❌ Reddit: Redirect takip edilemedi, alternatif yöntem deneniyor...")
+                Logger.network.logError("❌ Reddit: Redirect takip edilemedi, alternatif yöntem deneniyor...")
                 // Alternatif: Doğrudan fetch dene
                 return try await fetchDirectly(from: urlString)
             }
             
-            print("✅ Reddit: Gerçek URL bulundu: \(finalURL)")
+            Logger.network.logDebug("✅ Reddit: Gerçek URL bulundu: \(finalURL)")
             
             // Gerçek URL ile devam et (recursive call)
             return try await fetchPost(from: finalURL)
@@ -63,7 +64,7 @@ final class RedditService {
             cleanURL += ".json"
         }
         
-        print("🔴 Reddit: JSON URL: \(cleanURL)")
+        Logger.network.logDebug("🔴 Reddit: JSON URL: \(cleanURL)")
         
         guard let url = URL(string: cleanURL) else {
             throw RedditError.invalidURL
@@ -78,7 +79,7 @@ final class RedditService {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("gzip, deflate", forHTTPHeaderField: "Accept-Encoding")
         
-        print("🔴 Reddit: İstek gönderiliyor...")
+        Logger.network.logDebug("🔴 Reddit: İstek gönderiliyor...")
         
         let (data, response) = try await session.data(for: request)
         
@@ -86,27 +87,27 @@ final class RedditService {
             throw RedditError.networkError
         }
         
-        print("🔴 Reddit: HTTP Status: \(httpResponse.statusCode)")
+        Logger.network.logDebug("🔴 Reddit: HTTP Status: \(httpResponse.statusCode)")
         
         // Rate limit kontrolü
         if httpResponse.statusCode == 429 {
-            print("⚠️ Reddit: Rate limit aşıldı")
+            Logger.network.logWarning("⚠️ Reddit: Rate limit aşıldı")
             throw RedditError.rateLimited
         }
         
         guard httpResponse.statusCode == 200 else {
             if let responseString = String(data: data, encoding: .utf8) {
-                print("📄 Reddit: Response: \(String(responseString.prefix(300)))")
+                Logger.network.logDebug("📄 Reddit: Response: \(String(responseString.prefix(300)))")
             }
             throw RedditError.httpError(httpResponse.statusCode)
         }
         
-        print("🔴 Reddit: Data alındı (\(data.count) bytes)")
+        Logger.network.logDebug("🔴 Reddit: Data alındı (\(data.count) bytes)")
         
         // 4. JSON parse - İki farklı format destekle
         let postData = try parseRedditJSON(data)
         
-        print("✅ Reddit: Post data parse edildi")
+        Logger.network.logDebug("✅ Reddit: Post data parse edildi")
         
         // 5. Post bilgilerini çıkar
         let title = postData["title"] as? String ?? ""
@@ -117,9 +118,9 @@ final class RedditService {
         let numComments = postData["num_comments"] as? Int ?? 0
         let permalink = postData["permalink"] as? String ?? ""
         
-        print("🔴 Reddit: Başlık: \(title)")
-        print("🔴 Reddit: Subreddit: r/\(subreddit)")
-        print("🔴 Reddit: Yazar: u/\(author)")
+        Logger.network.logDebug("🔴 Reddit: Başlık: \(title)")
+        Logger.network.logDebug("🔴 Reddit: Subreddit: r/\(subreddit)")
+        Logger.network.logDebug("🔴 Reddit: Yazar: u/\(author)")
         
         // 6. Görsel URL - Çoklu kaynak kontrolü
         let imageURL = extractImageURL(from: postData)
@@ -141,10 +142,10 @@ final class RedditService {
             originalURL: originalURL
         )
         
-        print("✅ Reddit: Post oluşturuldu")
-        print("   - Skor: \(score)")
-        print("   - Yorum: \(numComments)")
-        print("   - Görsel: \(imageURL?.absoluteString ?? "yok")")
+        Logger.network.logDebug("✅ Reddit: Post oluşturuldu")
+        Logger.network.logDebug("   - Skor: \(score)")
+        Logger.network.logDebug("   - Yorum: \(numComments)")
+        Logger.network.logDebug("   - Görsel: \(imageURL?.absoluteString ?? "yok")")
         
         return post
     }
@@ -198,7 +199,7 @@ final class RedditService {
             if extensions.contains(where: { urlString.lowercased().hasSuffix($0) }) ||
                hosts.contains(where: { urlString.contains($0) }) {
                 imageURL = URL(string: urlString)
-                print("✅ Reddit: Görsel (url): \(urlString)")
+                Logger.network.logDebug("✅ Reddit: Görsel (url): \(urlString)")
             }
         }
         
@@ -208,7 +209,7 @@ final class RedditService {
            !thumbnail.contains("self") && !thumbnail.contains("default") {
             // Düşük çözünürlüklü ama kullanılabilir
             imageURL = URL(string: thumbnail)
-            print("✅ Reddit: Görsel (thumbnail): \(thumbnail)")
+            Logger.network.logDebug("✅ Reddit: Görsel (thumbnail): \(thumbnail)")
         }
         
         // Kaynak 3: preview images - yüksek kalite
@@ -222,7 +223,7 @@ final class RedditService {
             // HTML entities decode
             let decoded = decodeHTMLEntities(urlString)
             imageURL = URL(string: decoded)
-            print("✅ Reddit: Görsel (preview): \(decoded)")
+            Logger.network.logDebug("✅ Reddit: Görsel (preview): \(decoded)")
         }
         
         // Kaynak 4: media_metadata - gallery postlar için
@@ -235,7 +236,7 @@ final class RedditService {
             
             let decoded = decodeHTMLEntities(urlString)
             imageURL = URL(string: decoded)
-            print("✅ Reddit: Görsel (media_metadata): \(decoded)")
+            Logger.network.logDebug("✅ Reddit: Görsel (media_metadata): \(decoded)")
         }
         
         // Kaynak 5: gallery_data ile media_metadata kombinasyonu
@@ -251,7 +252,7 @@ final class RedditService {
             
             let decoded = decodeHTMLEntities(urlString)
             imageURL = URL(string: decoded)
-            print("✅ Reddit: Görsel (gallery): \(decoded)")
+            Logger.network.logDebug("✅ Reddit: Görsel (gallery): \(decoded)")
         }
         
         return imageURL
@@ -278,14 +279,14 @@ final class RedditService {
             if let httpResponse = response as? HTTPURLResponse,
                let responseURL = httpResponse.url?.absoluteString,
                responseURL != urlString {
-                print("🔴 Reddit: Response URL: \(responseURL)")
+                Logger.network.logDebug("🔴 Reddit: Response URL: \(responseURL)")
                 return responseURL
             }
             
             // URL değişmediyse nil dön
             return nil
         } catch {
-            print("❌ Reddit: Redirect hatası: \(error)")
+            Logger.network.logError("❌ Reddit: Redirect hatası: \(error)")
             return nil
         }
     }
@@ -300,7 +301,7 @@ final class RedditService {
         // Generic reddit URL oluştur
         let genericURL = "https://reddit.com/comments/\(postId).json"
         
-        print("🔴 Reddit: Alternatif URL deneniyor: \(genericURL)")
+        Logger.network.logDebug("🔴 Reddit: Alternatif URL deneniyor: \(genericURL)")
         
         guard let url = URL(string: genericURL) else {
             throw RedditError.invalidURL
@@ -407,7 +408,7 @@ private class RedirectCaptureDelegate: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         // Redirect URL'i kaydet
         redirectedURL = request.url
-        print("🔄 Redirect yakalandı: \(request.url?.absoluteString ?? "nil")")
+        Logger.network.logDebug("🔄 Redirect yakalandı: \(request.url?.absoluteString ?? "nil")")
         
         // Redirect'e izin ver
         completionHandler(request)

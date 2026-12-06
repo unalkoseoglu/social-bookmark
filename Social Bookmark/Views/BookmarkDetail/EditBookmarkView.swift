@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import PhotosUI
 
 /// Mevcut yer işaretini düzenleme ekranı
@@ -170,7 +171,7 @@ struct EditBookmarkView: View {
                 }
                 
                 Button(LanguageManager.shared.localized("common.delete"), role: .destructive) {
-                    print("⚠️ [EditBookmark] Delete triggered FROM DIALOG for ID: \(id)")
+                    Logger.app.logWarning("⚠️ [EditBookmark] Delete triggered FROM DIALOG for ID: \(id)")
                     deleteImage(with: id, source: "ConfirmationDialog")
                 }
                 
@@ -344,7 +345,7 @@ struct EditBookmarkView: View {
             
             // Silme butonu
             Button {
-                print("⚠️ [EditBookmark] Delete triggered FROM GRID 'X' for ID: \(record.id)")
+                Logger.app.logWarning("⚠️ [EditBookmark] Delete triggered FROM GRID 'X' for ID: \(record.id)")
                 deleteImage(with: record.id, source: "GridButton")
             } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -545,7 +546,7 @@ struct EditBookmarkView: View {
             if let index = imageRecords.firstIndex(where: { $0.id == id }) {
                 imageRecords.remove(at: index)
                 hasUserModifiedImages = true
-                print("🗑️ [EditBookmark] Image removed: \(id) (Source: \(source))")
+                Logger.app.logDebug("🗑️ [EditBookmark] Image removed: \(id) (Source: \(source))")
             }
         }
     }
@@ -569,7 +570,7 @@ struct EditBookmarkView: View {
                         // ID üzerinden kontrol et, indeks kayması veya silme durumunda güvenlidir
                         if let index = imageRecords.firstIndex(where: { $0.id == id }) {
                             imageRecords[index].data = data
-                            print("✅ [EditBookmark] Loaded cloud image data for ID: \(id)")
+                            Logger.app.logDebug("✅ [EditBookmark] Loaded cloud image data for ID: \(id)")
                         }
                     }
                 }
@@ -619,7 +620,7 @@ struct EditBookmarkView: View {
                 sanitizedURL = extractedSanitizedURL
                 // Kaynağı otomatik tespit et
                 finalSource = BookmarkSource.detect(from: extractedSanitizedURL)
-                print("🔗 [EditBookmark] Extracted URL: \(extractedSanitizedURL) from content")
+                Logger.app.logDebug("🔗 [EditBookmark] Extracted URL: \(extractedSanitizedURL) from content")
             }
         }
         
@@ -642,11 +643,11 @@ struct EditBookmarkView: View {
             if record.isNew, let data = record.data, let image = UIImage(data: data) {
                 // Yeni resmi yükle
                 do {
-                    print("📤 [EditBookmark] Uploading new image at index \(index)...")
+                    Logger.app.logDebug("📤 [EditBookmark] Uploading new image at index \(index)...")
                     let newUrl = try await ImageUploadService.shared.uploadImage(image, for: bookmark.id, index: index)
                     finalCloudUrls.append(newUrl)
                 } catch {
-                    print("❌ [EditBookmark] Failed to upload new image: \(error.localizedDescription)")
+                    Logger.app.logError("❌ [EditBookmark] Failed to upload new image: \(error.localizedDescription)")
                     // Hata olsa bile URL listesini bozma, varsa eski/null handle et
                 }
             } else if let cloudUrl = record.cloudUrl {
@@ -662,7 +663,7 @@ struct EditBookmarkView: View {
         // Sadece bir değişiklik varsa veya fotoğraflar silindiyse güncelle
         if hasUserModifiedImages || !finalCloudUrls.isEmpty || bookmark.imageUrls != nil {
             bookmark.imageUrls = finalCloudUrls.isEmpty ? nil : finalCloudUrls
-            print("✅ [EditBookmark] Saved \(finalCloudUrls.count) image URLs to bookmark")
+            Logger.app.logDebug("✅ [EditBookmark] Saved \(finalCloudUrls.count) image URLs to bookmark")
         }
         
         // Veritabanını güncelle (SyncableRepository otomatik sync yapacak)
@@ -671,7 +672,7 @@ struct EditBookmarkView: View {
         // ✅ HomeViewModel'i bilgilendir (kategori sayıları vs. güncellensin)
         NotificationCenter.default.post(name: .bookmarkDidUpdate, object: nil)
         
-        print("✅ [EditBookmark] Bookmark updated successfully")
+        Logger.app.logDebug("✅ [EditBookmark] Bookmark updated successfully")
         
         // Görünümü kapat
         await MainActor.run {

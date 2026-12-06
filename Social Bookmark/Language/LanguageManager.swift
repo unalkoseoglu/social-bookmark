@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 import SwiftUI
 import Combine
 
@@ -131,6 +132,6 @@ final class LanguageManager: ObservableObject {
             NotificationCenter.default.post(name: Notification.Name("appShouldRestart"), object: nil)
         }
         
-        print("🌍 Language changed to: \(language.displayName)")
+        Logger.app.logDebug("🌍 Language changed to: \(language.displayName)")
     }
 }

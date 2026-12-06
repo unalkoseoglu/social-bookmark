@@ -7,6 +7,7 @@
 
 
 import Foundation
+import OSLog
 
 /// Preview ve test için mock category repository
 final class PreviewMockCategoryRepository: CategoryRepositoryProtocol {
@@ -29,16 +30,16 @@ final class PreviewMockCategoryRepository: CategoryRepositoryProtocol {
     func create(_ category: Category) throws {
         category.order = categories.count
         categories.append(category)
-        print("✅ Mock: Created category - \(category.name)")
+        Logger.repository.logDebug("✅ Mock: Created category - \(category.name)")
     }
     
     func update(_ category: Category) {
-        print("✅ Mock: Updated category - \(category.name)")
+        Logger.repository.logDebug("✅ Mock: Updated category - \(category.name)")
     }
     
     func delete(_ category: Category) {
         categories.removeAll { $0.id == category.id }
-        print("✅ Mock: Deleted category - \(category.name)")
+        Logger.repository.logDebug("✅ Mock: Deleted category - \(category.name)")
     }
     
     func bookmarkCount(for categoryId: UUID) -> Int {
@@ -53,6 +54,6 @@ final class PreviewMockCategoryRepository: CategoryRepositoryProtocol {
     func createDefaultsIfNeeded() {
         guard categories.isEmpty else { return }
         categories = Category.createDefaults()
-        print("✅ Mock: Created \(categories.count) default categories")
+        Logger.repository.logDebug("✅ Mock: Created \(categories.count) default categories")
     }
 }

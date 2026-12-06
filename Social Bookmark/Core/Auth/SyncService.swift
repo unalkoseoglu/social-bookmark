@@ -261,7 +261,7 @@ final class SyncService: ObservableObject {
         if let categoryId = categoryId {
             let idString = categoryId.uuidString.lowercased()
             queryParams["category_id"] = idString
-            print("🌐 [SYNC] Fetching bookmarks for category: \(idString)")
+            Logger.sync.logDebug("🌐 [SYNC] Fetching bookmarks for category: \(idString)")
         }
         
         Logger.sync.info("🌐 [SYNC] Calling GET \(APIConstants.Endpoints.bookmarks) with params: \(queryParams)")

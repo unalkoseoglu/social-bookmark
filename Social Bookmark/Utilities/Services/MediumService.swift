@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// Medium post servisi - Tam içerik çekme desteği ile
 /// Güncellenmiş: Paywall tespiti ve alternatif içerik kaynakları
@@ -31,7 +32,7 @@ final class MediumService {
     }
     
     func fetchPost(from urlString: String) async throws -> MediumPost {
-        print("📗 Medium: Başlangıç URL: \(urlString)")
+        Logger.network.logDebug("📗 Medium: Başlangıç URL: \(urlString)")
         
         guard let url = URL(string: urlString) else {
             throw MediumError.invalidURL
@@ -49,7 +50,7 @@ final class MediumService {
         request.setValue("gzip, deflate, br", forHTTPHeaderField: "Accept-Encoding")
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         
-        print("📗 Medium: HTML çekiliyor...")
+        Logger.network.logDebug("📗 Medium: HTML çekiliyor...")
         
         let (data, response) = try await URLSession.shared.data(for: request)
         
@@ -57,7 +58,7 @@ final class MediumService {
             throw MediumError.networkError
         }
         
-        print("📗 Medium: HTTP Status: \(httpResponse.statusCode)")
+        Logger.network.logDebug("📗 Medium: HTTP Status: \(httpResponse.statusCode)")
         
         guard httpResponse.statusCode == 200 else {
             throw MediumError.httpError(httpResponse.statusCode)
@@ -67,16 +68,16 @@ final class MediumService {
             throw MediumError.parseError
         }
         
-        print("📗 Medium: HTML alındı (\(html.count) karakter)")
+        Logger.network.logDebug("📗 Medium: HTML alındı (\(html.count) karakter)")
         
         // 2. HTML'den bilgileri çıkar
         let post = try parseMediumHTML(html, originalURL: url)
         
-        print("✅ Medium: Post oluşturuldu")
-        print("  - Başlık: \(post.title.prefix(50))...")
-        print("  - Yazar: \(post.authorName)")
-        print("  - İçerik: \(post.fullContent.count) karakter")
-        print("  - Paywall: \(post.isPaywalled ? "Evet" : "Hayır")")
+        Logger.network.logDebug("✅ Medium: Post oluşturuldu")
+        Logger.network.logDebug("  - Başlık: \(post.title.prefix(50))...")
+        Logger.network.logDebug("  - Yazar: \(post.authorName)")
+        Logger.network.logDebug("  - İçerik: \(post.fullContent.count) karakter")
+        Logger.network.logDebug("  - Paywall: \(post.isPaywalled ? "Evet" : "Hayır")")
         
         return post
     }
@@ -84,12 +85,12 @@ final class MediumService {
     // MARK: - HTML Parser
     
     private func parseMediumHTML(_ html: String, originalURL: URL) throws -> MediumPost {
-        print("📗 Medium: HTML parse ediliyor...")
+        Logger.network.logDebug("📗 Medium: HTML parse ediliyor...")
         
         // Paywall kontrolü
         let isPaywalled = detectPaywall(in: html)
         if isPaywalled {
-            print("⚠️ Medium: Paywall tespit edildi")
+            Logger.network.logWarning("⚠️ Medium: Paywall tespit edildi")
         }
         
         // Open Graph meta tags
@@ -155,11 +156,11 @@ final class MediumService {
         // Claps
         let claps = extractClaps(from: html)
         
-        print("📗 Medium: Parse tamamlandı")
-        print("  - Başlık: \(title)")
-        print("  - Yazar: \(authorName)")
-        print("  - Okuma süresi: \(readTime) dk")
-        print("  - İçerik uzunluğu: \(fullContent.count) karakter")
+        Logger.network.logDebug("📗 Medium: Parse tamamlandı")
+        Logger.network.logDebug("  - Başlık: \(title)")
+        Logger.network.logDebug("  - Yazar: \(authorName)")
+        Logger.network.logDebug("  - Okuma süresi: \(readTime) dk")
+        Logger.network.logDebug("  - İçerik uzunluğu: \(fullContent.count) karakter")
         
         return MediumPost(
             title: cleanText(title),
@@ -198,13 +199,13 @@ final class MediumService {
     // MARK: - Full Content Extraction
     
     private func extractFullContent(from html: String, fallbackSubtitle: String, isPaywalled: Bool) -> String {
-        print("📗 Medium: Tam içerik çıkarılıyor...")
+        Logger.network.logDebug("📗 Medium: Tam içerik çıkarılıyor...")
         
         var paragraphs: [String] = []
         
         // Method 1: JSON embedded data içinden çek (en güvenilir)
         if let jsonContent = extractContentFromJSON(html) {
-            print("  ✅ JSON'dan \(jsonContent.count) karakter çıkarıldı")
+            Logger.network.logDebug("  ✅ JSON'dan \(jsonContent.count) karakter çıkarıldı")
             return jsonContent
         }
         
@@ -221,7 +222,7 @@ final class MediumService {
             if let articleHTML = extractPattern(from: html, pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators]) {
                 paragraphs = extractParagraphs(from: articleHTML)
                 if !paragraphs.isEmpty {
-                    print("  ✅ Article tag'inden \(paragraphs.count) paragraf çıkarıldı")
+                    Logger.network.logDebug("  ✅ Article tag'inden \(paragraphs.count) paragraf çıkarıldı")
                     break
                 }
             }
@@ -230,7 +231,7 @@ final class MediumService {
         // Method 3: Tüm <p> taglerini çek (fallback)
         if paragraphs.isEmpty {
             paragraphs = extractAllParagraphs(from: html)
-            print("  ✅ Genel arama: \(paragraphs.count) paragraf bulundu")
+            Logger.network.logDebug("  ✅ Genel arama: \(paragraphs.count) paragraf bulundu")
         }
         
         // Paragrafları filtrele ve birleştir
@@ -250,7 +251,7 @@ final class MediumService {
         
         // Çok kısa içerik varsa (muhtemelen paywall), fallback kullan
         if content.count < 200 || isPaywalled {
-            print("  ⚠️ İçerik çok kısa (\(content.count) karakter) veya paywall")
+            Logger.network.logWarning("  ⚠️ İçerik çok kısa (\(content.count) karakter) veya paywall")
             
             if !fallbackSubtitle.isEmpty && fallbackSubtitle.count > content.count {
                 if isPaywalled {

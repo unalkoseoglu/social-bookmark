@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 import StoreKit
 import SwiftUI
 
@@ -23,7 +24,7 @@ class ReviewManager {
         count += 1
         UserDefaults.standard.set(count, forKey: launchCountKey)
         
-        print("🚀 App Launch Count: \(count)")
+        Logger.app.logDebug("🚀 App Launch Count: \(count)")
         
         // 2. açılışta review iste
         if count == 2 {

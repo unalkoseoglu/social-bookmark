@@ -86,7 +86,7 @@ final class ImageUploadService: ObservableObject {
         
         // 4. API'ya yükle
         do {
-            print("📤 [ImageUpload] Uploading \(optimizedData.count / 1024) KB to Laravel API")
+            Logger.auth.logDebug("📤 [ImageUpload] Uploading \(optimizedData.count / 1024) KB to Laravel API")
             
             let response: MediaUploadResponse = try await network.upload(
                 endpoint: APIConstants.Endpoints.upload,
@@ -99,11 +99,11 @@ final class ImageUploadService: ObservableObject {
             )
             
             uploadProgress = 1.0
-            print("✅ [ImageUpload] Upload successful: \(response.url)")
+            Logger.auth.logDebug("✅ [ImageUpload] Upload successful: \(response.url)")
             return response.url
             
         } catch {
-            print("❌ [ImageUpload] Upload failed: \(error)")
+            Logger.auth.logError("❌ [ImageUpload] Upload failed: \(error)")
             Logger.network.error("Upload failed: \(error)")
             lastError = .uploadFailed(error.localizedDescription)
             throw ImageUploadError.uploadFailed(error.localizedDescription)
@@ -168,7 +168,7 @@ final class ImageUploadService: ObservableObject {
     }
     
     func deleteImages(for bookmarkId: UUID) async throws {
-        print("ℹ️ [ImageUpload] deleteImages called - server handles this on bookmark deletion")
+        Logger.auth.logDebug("ℹ️ [ImageUpload] deleteImages called - server handles this on bookmark deletion")
     }
     
     func loadImage(from pathOrUrl: String) async -> UIImage? {

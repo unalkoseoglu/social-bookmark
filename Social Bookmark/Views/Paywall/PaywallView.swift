@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import RevenueCat
 import RevenueCatUI
 
@@ -14,7 +15,7 @@ struct PaywallView: View {
             // Kullanıcı login ise Paywall'ı göster
             RevenueCatUI.PaywallView(displayCloseButton: true)
                 .onPurchaseCompleted { customerInfo in
-                    print("✅ Satın alma tamamlandı: \(customerInfo.entitlements.active.keys)")
+                    Logger.app.logDebug("✅ Satın alma tamamlandı: \(customerInfo.entitlements.active.keys)")
                     // 🔄 Hemen SubscriptionManager'ı güncelle
                     SubscriptionManager.shared.checkSubscriptionStatus()
                     dismiss()

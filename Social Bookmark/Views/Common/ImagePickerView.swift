@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import PhotosUI
 
 /// Fotoğraf seçme view'ı - Kamera veya Galeri
@@ -140,6 +141,6 @@ struct CameraView: UIViewControllerRepresentable {
 
 #Preview {
     ImagePickerView { image in
-        print("Image selected: \(image.size)")
+        Logger.app.logDebug("Image selected: \(image.size)")
     }
 }

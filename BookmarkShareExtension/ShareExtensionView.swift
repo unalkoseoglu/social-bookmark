@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import Combine
 
 // MARK: - ShareExtensionState
@@ -900,8 +901,8 @@ extension ShareExtensionView {
             selectedSource = BookmarkSource.detect(from: url.absoluteString)
         }
         
-        print("🔍 Share Extension: URL tespit edildi: \(url.absoluteString)")
-        print("📊 Share Extension: Kaynak: \(selectedSource.displayName)")
+        Logger.share.logDebug("🔍 Share Extension: URL tespit edildi: \(url.absoluteString)")
+        Logger.share.logDebug("📊 Share Extension: Kaynak: \(selectedSource.displayName)")
         
         // Platform-specific fetch
         if TwitterService.shared.isTwitterURL(url.absoluteString) {
@@ -1005,7 +1006,7 @@ extension ShareExtensionView {
     
     private func fetchTwitterContent() async {
         do {
-            print("🐦 TwitterService çağrılıyor...")
+            Logger.share.logDebug("🐦 TwitterService çağrılıyor...")
             let tweet = try await TwitterService.shared.fetchTweet(from: url.absoluteString)
             
             await MainActor.run {
@@ -1025,7 +1026,7 @@ extension ShareExtensionView {
                 selectedSource = .twitter
             }
             
-            print("✅ Tweet çekildi: @\(tweet.authorUsername)")
+            Logger.share.logDebug("✅ Tweet çekildi: @\(tweet.authorUsername)")
             
             // Download images
             if !tweet.mediaURLs.isEmpty {
@@ -1038,7 +1039,7 @@ extension ShareExtensionView {
             }
             
         } catch {
-            print("❌ Twitter hatası: \(error.localizedDescription)")
+            Logger.share.logError("❌ Twitter hatası: \(error.localizedDescription)")
             await MainActor.run {
                 serviceError = .twitter(error.localizedDescription)
             }
@@ -1050,7 +1051,7 @@ extension ShareExtensionView {
     
     private func fetchRedditContent() async {
         do {
-            print("🔴 RedditService çağrılıyor...")
+            Logger.share.logDebug("🔴 RedditService çağrılıyor...")
             let post = try await RedditService.shared.fetchPost(from: url.absoluteString)
             
             await MainActor.run {
@@ -1059,7 +1060,7 @@ extension ShareExtensionView {
                 selectedSource = .reddit
             }
             
-            print("✅ Reddit çekildi: r/\(post.subreddit)")
+            Logger.share.logDebug("✅ Reddit çekildi: r/\(post.subreddit)")
             
             // Download image
             if let imageURL = post.imageURL {
@@ -1072,7 +1073,7 @@ extension ShareExtensionView {
             }
             
         } catch {
-            print("❌ Reddit hatası: \(error.localizedDescription)")
+            Logger.share.logError("❌ Reddit hatası: \(error.localizedDescription)")
             await MainActor.run {
                 serviceError = .reddit(error.localizedDescription)
             }
@@ -1084,7 +1085,7 @@ extension ShareExtensionView {
     
     private func fetchLinkedInContent() async {
         do {
-            print("🔵 LinkedInService çağrılıyor...")
+            Logger.share.logDebug("🔵 LinkedInService çağrılıyor...")
             let post = try await LinkedInService.shared.fetchPost(from: url.absoluteString)
             
             await MainActor.run {
@@ -1098,7 +1099,7 @@ extension ShareExtensionView {
                 }
             }
             
-            print("✅ LinkedIn çekildi: \(post.authorName) (partial: \(post.isPartial))")
+            Logger.share.logDebug("✅ LinkedIn çekildi: \(post.authorName) (partial: \(post.isPartial))")
             
             // Download image (if not partial)
             if !post.isPartial, let imageURL = post.imageURL {
@@ -1110,7 +1111,7 @@ extension ShareExtensionView {
             }
             
         } catch let error as LinkedInService.LinkedInError {
-            print("❌ LinkedIn hatası: \(error.localizedDescription)")
+            Logger.share.logError("❌ LinkedIn hatası: \(error.localizedDescription)")
             await MainActor.run {
                 serviceError = .linkedin(error)
             }
@@ -1119,7 +1120,7 @@ extension ShareExtensionView {
                 await fetchGenericMetadata()
             }
         } catch {
-            print("❌ LinkedIn hatası: \(error.localizedDescription)")
+            Logger.share.logError("❌ LinkedIn hatası: \(error.localizedDescription)")
             await fetchGenericMetadata()
         }
     }
@@ -1128,7 +1129,7 @@ extension ShareExtensionView {
     
     private func fetchMediumContent() async {
         do {
-            print("📗 MediumService çağrılıyor...")
+            Logger.share.logDebug("📗 MediumService çağrılıyor...")
             let post = try await MediumService.shared.fetchPost(from: url.absoluteString)
             
             await MainActor.run {
@@ -1146,7 +1147,7 @@ extension ShareExtensionView {
                 selectedSource = .medium
             }
             
-            print("✅ Medium çekildi: \(post.title.prefix(50))...")
+            Logger.share.logDebug("✅ Medium çekildi: \(post.title.prefix(50))...")
             
             // Download image
             if let imageURL = post.imageURL {
@@ -1158,7 +1159,7 @@ extension ShareExtensionView {
             }
             
         } catch {
-            print("❌ Medium hatası: \(error.localizedDescription)")
+            Logger.share.logError("❌ Medium hatası: \(error.localizedDescription)")
             await MainActor.run {
                 serviceError = .medium(error.localizedDescription)
             }
@@ -1169,7 +1170,7 @@ extension ShareExtensionView {
     // MARK: - Generic Metadata
     
     private func fetchGenericMetadata() async {
-        print("📄 Generic metadata çekiliyor...")
+        Logger.share.logDebug("📄 Generic metadata çekiliyor...")
         
         do {
             let metadata = try await URLMetadataService.shared.fetchMetadata(from: url.absoluteString)
@@ -1179,10 +1180,10 @@ extension ShareExtensionView {
                 updateMetadata(title: metadata.title ?? "", note: metadata.description ?? "")
             }
             
-            print("✅ Metadata çekildi: \(metadata.title ?? "no title")")
+            Logger.share.logDebug("✅ Metadata çekildi: \(metadata.title ?? "no title")")
             
         } catch {
-            print("⚠️ Metadata hatası: \(error.localizedDescription)")
+            Logger.share.logWarning("⚠️ Metadata hatası: \(error.localizedDescription)")
             
             // Fallback: URL'den basit bilgi çıkar
             await MainActor.run {
@@ -1199,7 +1200,7 @@ extension ShareExtensionView {
     // MARK: - Image Download Helpers
     
     private func downloadImages(from urls: [URL], completion: @escaping ([Data]) async -> Void) async {
-        print("⬇️ \(urls.count) görsel indiriliyor...")
+        Logger.share.logDebug("⬇️ \(urls.count) görsel indiriliyor...")
         
         var results: [(Int, Data)] = []
         
@@ -1218,7 +1219,7 @@ extension ShareExtensionView {
                             return (index, data)
                         }
                     } catch {
-                        print("   ❌ Görsel \(index + 1) hatası: \(error.localizedDescription)")
+                        Logger.share.logError("   ❌ Görsel \(index + 1) hatası: \(error.localizedDescription)")
                     }
                     return (index, nil)
                 }
@@ -1234,12 +1235,12 @@ extension ShareExtensionView {
         results.sort { $0.0 < $1.0 }
         let sortedData = results.map { $0.1 }
         
-        print("✅ \(sortedData.count) görsel indirildi")
+        Logger.share.logDebug("✅ \(sortedData.count) görsel indirildi")
         await completion(sortedData)
     }
     
     private func downloadSingleImage(from url: URL, completion: @escaping (Data) async -> Void) async {
-        print("⬇️ Görsel indiriliyor: \(url.lastPathComponent)")
+        Logger.share.logDebug("⬇️ Görsel indiriliyor: \(url.lastPathComponent)")
         
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
@@ -1248,11 +1249,11 @@ extension ShareExtensionView {
                httpResponse.statusCode == 200,
                data.count > 1000 {
                 let optimized = Self.optimizeImageData(data, maxDimension: 800) ?? data
-                print("✅ Görsel indirildi: \(optimized.count) bytes (orig: \(data.count))")
+                Logger.share.logDebug("✅ Görsel indirildi: \(optimized.count) bytes (orig: \(data.count))")
                 await completion(optimized)
             }
         } catch {
-            print("❌ Görsel hatası: \(error.localizedDescription)")
+            Logger.share.logError("❌ Görsel hatası: \(error.localizedDescription)")
         }
     }
     
@@ -1283,7 +1284,7 @@ extension ShareExtensionView {
     
     private func saveBookmark() {
         guard let repository = repository else {
-            print("⚠️ Repository not ready, saving to App Group fallback...")
+            Logger.share.logWarning("⚠️ Repository not ready, saving to App Group fallback...")
             onSave() // Bu aşamada ShareViewController fallback'i tetiklemeli veya burada yapılmalı
             return
         }
@@ -1325,10 +1326,10 @@ extension ShareExtensionView {
 
         // DIAGNOSTIC LOGGING:
         if let data = finalImageData {
-            print("📸 [ShareExtension] Saving with single image: \(data.count) bytes")
+            Logger.share.logDebug("📸 [ShareExtension] Saving with single image: \(data.count) bytes")
         }
         if let multiple = finalImagesData {
-            print("📸 [ShareExtension] Saving with multiple images: \(multiple.count) items")
+            Logger.share.logDebug("📸 [ShareExtension] Saving with multiple images: \(multiple.count) items")
         }
         
         let newBookmark = Bookmark(
@@ -1345,13 +1346,13 @@ extension ShareExtensionView {
         do {
             try repository.create(newBookmark)
         } catch {
-            print("❌ [ShareExtension] Bookmark save failed: \(error.localizedDescription)")
+            Logger.share.logError("❌ [ShareExtension] Bookmark save failed: \(error.localizedDescription)")
             serviceError = .network(L("extension.error.save_failed"))
             isSaving = false
             return
         }
         
-        print("💾 Bookmark kaydedildi: \(newBookmark.title)")
+        Logger.share.logDebug("💾 Bookmark kaydedildi: \(newBookmark.title)")
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             onSave()

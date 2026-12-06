@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// URL doğrulama ve metin içinden URL bulma işlemlerini yönetir
 struct URLValidator {
@@ -31,7 +32,7 @@ struct URLValidator {
                 return url.absoluteString
             }
         } catch {
-            print("❌ [URLValidator] NSDataDetector error: \(error)")
+            Logger.app.logError("❌ [URLValidator] NSDataDetector error: \(error)")
         }
         
         return nil

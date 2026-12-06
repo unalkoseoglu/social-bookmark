@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import OSLog
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
@@ -69,7 +70,7 @@ class ShareViewController: UIViewController {
                 return
             }
             guard let self = self, !self.extensionState.isReady else { return }
-            print("⏰ [Share] Timeout reached, showing UI with available data")
+            Logger.share.logDebug("⏰ [Share] Timeout reached, showing UI with available data")
         }
         
         Task {
@@ -86,7 +87,7 @@ class ShareViewController: UIViewController {
             
             // 6. Wait for payload FIRST (this is the fastest)
             guard let collectedPayload = await payload else {
-                print("❌ [Share] No payload found, closing")
+                Logger.share.logError("❌ [Share] No payload found, closing")
                 timeoutTask.cancel()
                 close()
                 return
@@ -123,14 +124,14 @@ class ShareViewController: UIViewController {
     
     /// Inject repositories into the shared state object (no view recreation needed)
     private func injectRepositories(container: ModelContainer?) {
-        print("🔄 [Share] Injecting repositories (Container: \(container != nil))")
+        Logger.share.logDebug("🔄 [Share] Injecting repositories (Container: \(container != nil))")
         
         let (bookmarkRepo, categoryRepo) = createRepositories(with: container)
         extensionState.repository = bookmarkRepo
         extensionState.categoryRepository = categoryRepo
         extensionState.isReady = true
         
-        print("✅ [Share] Repositories injected successfully")
+        Logger.share.logDebug("✅ [Share] Repositories injected successfully")
     }
     
     private func createRepositories(with container: ModelContainer?) -> (BookmarkRepositoryProtocol?, CategoryRepositoryProtocol?) {
@@ -317,7 +318,7 @@ class ShareViewController: UIViewController {
     
     private func createModelContainerAsync() async -> ModelContainer? {
         guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else {
-            print("❌ App Group container bulunamadı")
+            Logger.share.logError("❌ App Group container bulunamadı")
             return nil
         }
         
@@ -326,10 +327,10 @@ class ShareViewController: UIViewController {
         do {
             let configuration = ModelConfiguration(url: storeURL, allowsSave: true)
             let container = try ModelContainer(for: Bookmark.self, Category.self, configurations: configuration)
-            print("✅ ModelContainer created (background)")
+            Logger.share.logDebug("✅ ModelContainer created (background)")
             return container
         } catch {
-            print("❌ ModelContainer error: \(error)")
+            Logger.share.logError("❌ ModelContainer error: \(error)")
             return nil
         }
     }
@@ -342,7 +343,7 @@ class ShareViewController: UIViewController {
         do {
             return try await collectPayload()
         } catch {
-            print("❌ [Share] Payload collection error: \(error.localizedDescription)")
+            Logger.share.logError("❌ [Share] Payload collection error: \(error.localizedDescription)")
             return nil
         }
     }
@@ -353,7 +354,7 @@ class ShareViewController: UIViewController {
             throw NSError(domain: "ShareExtension", code: 1, userInfo: [NSLocalizedDescriptionKey: "No attachments"])
         }
         
-        print("📱 [Share] \(attachments.count) attachment(s) found")
+        Logger.share.logDebug("📱 [Share] \(attachments.count) attachment(s) found")
         
         // Use structured concurrency to collect results without data races
         return await withTaskGroup(of: AttachmentResult.self) { group in
@@ -399,7 +400,7 @@ class ShareViewController: UIViewController {
         // URL kontrolü (öncelikli - en hızlı)
         if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
             if let url = await loadURL(from: provider) {
-                print("   ✅ [Share] URL: \(url.absoluteString)")
+                Logger.share.logDebug("   ✅ [Share] URL: \(url.absoluteString)")
                 return .url(url.absoluteString)
             }
         }
@@ -409,10 +410,10 @@ class ShareViewController: UIViewController {
             if let text = await loadText(from: provider) {
                 // URL içeriyor mu kontrol et
                 if let extractedURL = parseURL(from: text) {
-                    print("   ✅ [Share] URL from text: \(extractedURL.absoluteString)")
+                    Logger.share.logDebug("   ✅ [Share] URL from text: \(extractedURL.absoluteString)")
                     return .url(extractedURL.absoluteString)
                 } else {
-                    print("   ✅ [Share] Text: \(text.prefix(50))...")
+                    Logger.share.logDebug("   ✅ [Share] Text: \(text.prefix(50))...")
                     return .text(text)
                 }
             }
@@ -421,7 +422,7 @@ class ShareViewController: UIViewController {
         // Image kontrolü (en yavaş - sona bırak)
         if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
             if let fileName = await loadAndSaveImage(from: provider) {
-                print("   ✅ [Share] Image saved: \(fileName)")
+                Logger.share.logDebug("   ✅ [Share] Image saved: \(fileName)")
                 return .image(fileName)
             }
         }
@@ -473,7 +474,7 @@ class ShareViewController: UIViewController {
                     do {
                         imageData = try Data(contentsOf: url)
                     } catch {
-                        print("❌ [Share] Failed to read shared image: \(error.localizedDescription)")
+                        Logger.share.logError("❌ [Share] Failed to read shared image: \(error.localizedDescription)")
                     }
                     originalExtension = url.pathExtension
                 } else if let image = item as? UIImage {
@@ -501,7 +502,7 @@ class ShareViewController: UIViewController {
         do {
             try FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
         } catch {
-            print("❌ [Share] Failed to create image directory: \(error.localizedDescription)")
+            Logger.share.logError("❌ [Share] Failed to create image directory: \(error.localizedDescription)")
             return nil
         }
         
@@ -513,7 +514,7 @@ class ShareViewController: UIViewController {
             try data.write(to: fileURL)
             return fileName
         } catch {
-            print("❌ [Share] Failed to save image: \(error.localizedDescription)")
+            Logger.share.logError("❌ [Share] Failed to save image: \(error.localizedDescription)")
             return nil
         }
     }
@@ -523,7 +524,7 @@ class ShareViewController: UIViewController {
     @discardableResult
     private func persistToAppGroup(payload: SharedInboxPayload) -> Bool {
         guard let defaults = UserDefaults(suiteName: appGroupId) else {
-            print("❌ [Share] Failed to access App Group UserDefaults")
+            Logger.share.logError("❌ [Share] Failed to access App Group UserDefaults")
             return false
         }
         
@@ -538,7 +539,7 @@ class ShareViewController: UIViewController {
             do {
                 payloads = try decoder.decode([SharedInboxPayload].self, from: existingData)
             } catch {
-                print("❌ [Share] Existing inbox could not be decoded; preserving it: \(error.localizedDescription)")
+                Logger.share.logError("❌ [Share] Existing inbox could not be decoded; preserving it: \(error.localizedDescription)")
                 return false
             }
         }
@@ -549,10 +550,10 @@ class ShareViewController: UIViewController {
             let data = try encoder.encode(payloads)
             defaults.set(data, forKey: inboxKey)
             defaults.synchronize()
-            print("✅ [Share] Payload persisted to App Group (\(payloads.count) total)")
+            Logger.share.logDebug("✅ [Share] Payload persisted to App Group (\(payloads.count) total)")
             return true
         } catch {
-            print("❌ [Share] Payload encoding failed: \(error.localizedDescription)")
+            Logger.share.logError("❌ [Share] Payload encoding failed: \(error.localizedDescription)")
             return false
         }
     }
@@ -560,7 +561,7 @@ class ShareViewController: UIViewController {
     // MARK: - Setup SwiftUI View
     
     private func setupSwiftUIView(with payload: SharedInboxPayload) {
-        print("🔧 [Share] Setting up SwiftUI view...")
+        Logger.share.logDebug("🔧 [Share] Setting up SwiftUI view...")
         
         // Eski view'ları temizle
         view.subviews.forEach { $0.removeFromSuperview() }
@@ -629,7 +630,7 @@ class ShareViewController: UIViewController {
         do {
             detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
         } catch {
-            print("❌ [Share] URL detector could not be created: \(error.localizedDescription)")
+            Logger.share.logError("❌ [Share] URL detector could not be created: \(error.localizedDescription)")
             return nil
         }
         

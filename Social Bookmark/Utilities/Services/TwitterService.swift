@@ -129,7 +129,7 @@ final class TwitterService {
             throw TwitterError.invalidURL
         }
         
-        print("🐦 Twitter: Tweet ID: \(tweetId)")
+        Logger.network.logDebug("🐦 Twitter: Tweet ID: \(tweetId)")
         
         // Her endpoint'i dene
         var lastError: Error = TwitterError.networkError
@@ -139,7 +139,7 @@ final class TwitterService {
                 let tweet = try await fetchFromEndpoint(endpoint, tweetId: tweetId, originalURL: originalURL)
                 return tweet
             } catch {
-                print("⚠️ Twitter: \(endpoint) başarısız: \(error.localizedDescription)")
+                Logger.network.logWarning("⚠️ Twitter: \(endpoint) başarısız: \(error.localizedDescription)")
                 lastError = error
                 continue
             }
@@ -155,7 +155,7 @@ final class TwitterService {
             throw TwitterError.invalidURL
         }
         
-        print("🔍 Twitter API isteği: \(apiURL)")
+        Logger.network.logDebug("🔍 Twitter API isteği: \(apiURL)")
         
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
@@ -169,11 +169,11 @@ final class TwitterService {
             throw TwitterError.networkError
         }
         
-        print("📡 HTTP Status: \(httpResponse.statusCode)")
+        Logger.network.logDebug("📡 HTTP Status: \(httpResponse.statusCode)")
         
         // Rate limit kontrolü
         if httpResponse.statusCode == 429 {
-            print("⚠️ Twitter: Rate limit, sonraki endpoint deneniyor...")
+            Logger.network.logWarning("⚠️ Twitter: Rate limit, sonraki endpoint deneniyor...")
             throw TwitterError.rateLimited
         }
         
@@ -183,8 +183,8 @@ final class TwitterService {
         
         // DEBUG: Raw JSON'ı yazdır
         if let jsonString = String(data: data, encoding: .utf8) {
-            print("📦 Raw JSON (ilk 1000 karakter):")
-            print(String(jsonString.prefix(1000)))
+            Logger.network.logDebug("📦 Raw JSON (ilk 1000 karakter):")
+            Logger.network.logDebug(String(jsonString.prefix(1000)))
         }
         
         let decoder = JSONDecoder()
@@ -199,11 +199,11 @@ final class TwitterService {
         }
         
         // DEBUG: Media bilgisi
-        print("🖼️ Media bilgisi:")
-        print("   - media.all: \(fxTweet.media?.all?.count ?? 0) adet")
-        print("   - media.photos: \(fxTweet.media?.photos?.count ?? 0) adet")
-        print("   - media.videos: \(fxTweet.media?.videos?.count ?? 0) adet")
-        print("   - media.mosaic: \(fxTweet.media?.mosaic?.formats?.jpeg ?? "yok")")
+        Logger.network.logDebug("🖼️ Media bilgisi:")
+        Logger.network.logDebug("   - media.all: \(fxTweet.media?.all?.count ?? 0) adet")
+        Logger.network.logDebug("   - media.photos: \(fxTweet.media?.photos?.count ?? 0) adet")
+        Logger.network.logDebug("   - media.videos: \(fxTweet.media?.videos?.count ?? 0) adet")
+        Logger.network.logDebug("   - media.mosaic: \(fxTweet.media?.mosaic?.formats?.jpeg ?? "yok")")
         
         return convertToTweet(fxTweet, originalURL: originalURL)
     }

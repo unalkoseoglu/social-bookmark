@@ -605,7 +605,7 @@ struct BookmarkDetailView: View {
                     Image(systemName: "sparkles")
                     Text(LanguageManager.shared.localized("bookmarkDetail.summarize"))
                     if !SubscriptionManager.shared.isPro {
-                        Text("PRO")
+                        Text(LanguageManager.shared.localized("pro.badge"))
                             .font(.system(size: 10, weight: .heavy))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)

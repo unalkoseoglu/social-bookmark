@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// LinkedIn post servisi
 /// NOT: LinkedIn API gerektiriyor, bu yüzden web scraping kullanıyoruz
@@ -23,15 +24,15 @@ final class LinkedInService {
     }
     
     func fetchPost(from urlString: String) async throws -> LinkedInPost {
-        print("🔵 LinkedIn: Başlangıç URL: \(urlString)")
+        Logger.network.logDebug("🔵 LinkedIn: Başlangıç URL: \(urlString)")
         
         // 1. Kısa URL'leri expand et
         var finalURL = urlString
         if urlString.contains("lnkd.in/") {
-            print("🔵 LinkedIn: Kısa URL tespit edildi, expand ediliyor...")
+            Logger.network.logDebug("🔵 LinkedIn: Kısa URL tespit edildi, expand ediliyor...")
             if let expanded = try await expandShortURL(urlString) {
                 finalURL = expanded
-                print("✅ LinkedIn: Expanded URL: \(finalURL)")
+                Logger.network.logDebug("✅ LinkedIn: Expanded URL: \(finalURL)")
             }
         }
         
@@ -56,7 +57,7 @@ final class LinkedInService {
         request.setValue("document", forHTTPHeaderField: "Sec-Fetch-Dest")
         request.setValue("?1", forHTTPHeaderField: "Sec-Fetch-User")
         
-        print("🔵 LinkedIn: HTML çekiliyor...")
+        Logger.network.logDebug("🔵 LinkedIn: HTML çekiliyor...")
         
         let (data, response) = try await session.data(for: request)
         
@@ -64,19 +65,19 @@ final class LinkedInService {
             throw LinkedInError.networkError
         }
         
-        print("🔵 LinkedIn: HTTP Status: \(httpResponse.statusCode)")
+        Logger.network.logDebug("🔵 LinkedIn: HTTP Status: \(httpResponse.statusCode)")
         
         // Redirect kontrolü - login sayfasına yönlendirme
         if let redirectURL = httpResponse.url?.absoluteString,
            redirectURL.contains("login") || redirectURL.contains("authwall") {
-            print("⚠️ LinkedIn: Login redirect tespit edildi")
+            Logger.network.logWarning("⚠️ LinkedIn: Login redirect tespit edildi")
             // Authwall durumunda URL'den kısmi veri çıkar
             return createPartialPost(from: finalURL, originalURL: url, error: .authRequired)
         }
         
         guard httpResponse.statusCode == 200 else {
             if httpResponse.statusCode == 999 {
-                print("⚠️ LinkedIn: Bot detection tetiklendi (999)")
+                Logger.network.logWarning("⚠️ LinkedIn: Bot detection tetiklendi (999)")
                 return createPartialPost(from: finalURL, originalURL: url, error: .botDetected)
             }
             throw LinkedInError.httpError(httpResponse.statusCode)
@@ -86,12 +87,12 @@ final class LinkedInService {
             throw LinkedInError.parseError
         }
         
-        print("🔵 LinkedIn: HTML alındı (\(html.count) karakter)")
+        Logger.network.logDebug("🔵 LinkedIn: HTML alındı (\(html.count) karakter)")
         
         // Login/authwall kontrolü - HTML içeriğinde
         if html.contains("authwall") || html.contains("login?") ||
            html.contains("Sign in to LinkedIn") || html.contains("sign-in-form") {
-            print("⚠️ LinkedIn: Authwall HTML'de tespit edildi")
+            Logger.network.logWarning("⚠️ LinkedIn: Authwall HTML'de tespit edildi")
             // HTML'den mümkün olduğunca veri çıkar
             let partialPost = try parseLinkedInHTML(html, originalURL: url, isAuthwalled: true)
             return partialPost
@@ -100,9 +101,9 @@ final class LinkedInService {
         // 3. HTML'den bilgileri çıkar
         let post = try parseLinkedInHTML(html, originalURL: url, isAuthwalled: false)
         
-        print("✅ LinkedIn: Post oluşturuldu")
-        print("  - Başlık/İçerik: \(post.title.prefix(50))...")
-        print("  - Yazar: \(post.authorName)")
+        Logger.network.logDebug("✅ LinkedIn: Post oluşturuldu")
+        Logger.network.logDebug("  - Başlık/İçerik: \(post.title.prefix(50))...")
+        Logger.network.logDebug("  - Yazar: \(post.authorName)")
         
         return post
     }
@@ -110,7 +111,7 @@ final class LinkedInService {
     // MARK: - Partial Post Creation (Authwall durumları için)
     
     private func createPartialPost(from urlString: String, originalURL: URL, error: LinkedInError) -> LinkedInPost {
-        print("⚠️ LinkedIn: Kısmi veri oluşturuluyor (URL'den)...")
+        Logger.network.logWarning("⚠️ LinkedIn: Kısmi veri oluşturuluyor (URL'den)...")
         
         // URL'den kullanıcı adını çıkar
         var authorName = "LinkedIn User"
@@ -174,7 +175,7 @@ final class LinkedInService {
     // MARK: - HTML Parser
     
     private func parseLinkedInHTML(_ html: String, originalURL: URL, isAuthwalled: Bool) throws -> LinkedInPost {
-        print("🔵 LinkedIn: HTML parse ediliyor... (authwalled: \(isAuthwalled))")
+        Logger.network.logDebug("🔵 LinkedIn: HTML parse ediliyor... (authwalled: \(isAuthwalled))")
         
         // Open Graph meta tags'lerini çıkar (authwall durumunda bile çalışır)
         let title = extractOGTag(from: html, property: "og:title") ??
@@ -252,11 +253,11 @@ final class LinkedInService {
             finalDescription = description + "\n\n📱 Tam içerik için LinkedIn'de açın."
         }
         
-        print("🔵 LinkedIn: Parse tamamlandı")
-        print("  - Başlık: \(title.prefix(100))...")
-        print("  - İçerik: \(finalDescription.isEmpty ? "boş" : finalDescription.prefix(100) + "...")")
-        print("  - Yazar: \(authorName)")
-        print("  - Görsel: \(imageURL?.absoluteString ?? "yok")")
+        Logger.network.logDebug("🔵 LinkedIn: Parse tamamlandı")
+        Logger.network.logDebug("  - Başlık: \(title.prefix(100))...")
+        Logger.network.logDebug("  - İçerik: \(finalDescription.isEmpty ? "boş" : finalDescription.prefix(100) + "...")")
+        Logger.network.logDebug("  - Yazar: \(authorName)")
+        Logger.network.logDebug("  - Görsel: \(imageURL?.absoluteString ?? "yok")")
         
         return LinkedInPost(
             title: cleanText(title),

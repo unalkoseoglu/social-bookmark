@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 
 /// LinkedIn post önizleme komponenti
 /// Güncellenmiş: Kısmi veri ve hata durumu desteği
@@ -163,7 +164,7 @@ struct LinkedInPreviewView: View {
         ),
         imageData: nil,
         onOpenInBrowser: {
-            print("Open in browser tapped")
+            Logger.network.logDebug("Open in browser tapped")
         }
     )
     .padding()

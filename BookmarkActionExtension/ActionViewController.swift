@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import OSLog
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
@@ -54,7 +55,7 @@ class ActionViewController: UIViewController {
                     self.setupSwiftUIView(with: url)
                 }
             } else {
-                print("❌ No URL found in shared items")
+                Logger.share.logError("❌ No URL found in shared items")
                 await MainActor.run {
                     self.close()
                 }
@@ -64,7 +65,7 @@ class ActionViewController: UIViewController {
         // 3. Global timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + loadingTimeoutSeconds) { [weak self] in
             guard let self = self, self.hostingController == nil else { return }
-            print("⚠️ Action Extension timeout")
+            Logger.share.logWarning("⚠️ Action Extension timeout")
             self.close()
         }
     }
@@ -246,7 +247,7 @@ class ActionViewController: UIViewController {
     
     private func createModelContainerAsync() async -> ModelContainer? {
         guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else {
-            print("❌ App Group container bulunamadı")
+            Logger.share.logError("❌ App Group container bulunamadı")
             return nil
         }
         
@@ -255,10 +256,10 @@ class ActionViewController: UIViewController {
         do {
             let configuration = ModelConfiguration(url: storeURL, allowsSave: true)
             let container = try ModelContainer(for: Bookmark.self, Category.self, configurations: configuration)
-            print("✅ ModelContainer created (background)")
+            Logger.share.logDebug("✅ ModelContainer created (background)")
             return container
         } catch {
-            print("❌ ModelContainer error: \(error)")
+            Logger.share.logError("❌ ModelContainer error: \(error)")
             return nil
         }
     }
@@ -269,17 +270,17 @@ class ActionViewController: UIViewController {
         guard let extensionItem = extensionContext?.inputItems.first as? NSExtensionItem,
               let itemProviders = extensionItem.attachments,
               !itemProviders.isEmpty else {
-            print("❌ No extension items found")
+            Logger.share.logError("❌ No extension items found")
             return nil
         }
         
-        print("📱 Action Extension: \(itemProviders.count) item provider(s) found")
+        Logger.share.logDebug("📱 Action Extension: \(itemProviders.count) item provider(s) found")
         
         for provider in itemProviders {
             // 1. Property List (Safari'den gelen JavaScript data)
             if provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
                 if let url = await loadURLFromPropertyList(provider: provider) {
-                    print("✅ URL found (PropertyList): \(url.absoluteString)")
+                    Logger.share.logDebug("✅ URL found (PropertyList): \(url.absoluteString)")
                     return url
                 }
             }
@@ -287,7 +288,7 @@ class ActionViewController: UIViewController {
             // 2. URL type
             if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
                 if let url = await loadURL(from: provider) {
-                    print("✅ URL found: \(url.absoluteString)")
+                    Logger.share.logDebug("✅ URL found: \(url.absoluteString)")
                     return url
                 }
             }
@@ -296,7 +297,7 @@ class ActionViewController: UIViewController {
             if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
                 if let text = await loadPlainText(from: provider),
                    let url = parseURL(from: text) {
-                    print("✅ URL found (text): \(url.absoluteString)")
+                    Logger.share.logDebug("✅ URL found (text): \(url.absoluteString)")
                     return url
                 }
             }
@@ -358,13 +359,13 @@ class ActionViewController: UIViewController {
     // MARK: - Setup SwiftUI View
     
     private func setupSwiftUIView(with url: URL) {
-        print("🔧 Setting up SwiftUI view for Action Extension...")
+        Logger.share.logDebug("🔧 Setting up SwiftUI view for Action Extension...")
         
         // Loading view'ı temizle
         hideLoadingView()
         
         guard let container = modelContainer else {
-            print("❌ ModelContainer not available")
+            Logger.share.logError("❌ ModelContainer not available")
             showFallbackAlert(url: url)
             return
         }
@@ -372,7 +373,7 @@ class ActionViewController: UIViewController {
         let bookmarkRepository = BookmarkRepository(modelContext: container.mainContext)
         let categoryRepository = CategoryRepository(modelContext: container.mainContext)
         
-        print("📂 Categories loaded: \(categoryRepository.fetchAll().count)")
+        Logger.share.logDebug("📂 Categories loaded: \(categoryRepository.fetchAll().count)")
         
         // Create shared state with repos already ready
         let state = ShareExtensionState()
@@ -384,11 +385,11 @@ class ActionViewController: UIViewController {
             url: url,
             extensionState: state,
             onSave: { [weak self] in
-                print("💾 Bookmark saved from Action Extension")
+                Logger.share.logDebug("💾 Bookmark saved from Action Extension")
                 self?.close()
             },
             onCancel: { [weak self] in
-                print("❌ Action Extension cancelled")
+                Logger.share.logError("❌ Action Extension cancelled")
                 self?.close()
             }
         )
@@ -409,7 +410,7 @@ class ActionViewController: UIViewController {
         ])
         
         hosting.didMove(toParent: self)
-        print("✅ SwiftUI view setup complete")
+        Logger.share.logDebug("✅ SwiftUI view setup complete")
     }
     
     // MARK: - Fallback Alert

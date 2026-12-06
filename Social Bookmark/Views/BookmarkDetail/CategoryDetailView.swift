@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 
 /// Kategori detay ekranı - kategorideki bookmarkları listeler
 struct CategoryDetailView: View {
@@ -66,12 +67,12 @@ struct CategoryDetailView: View {
     
     private func loadBookmarks() {
         let result = viewModel.bookmarks(for: category)
-        print("📁 [CategoryDetailView] loadBookmarks for '\(category.name)' (ID: \(category.id))")
-        print("   - Found \(result.count) bookmarks locally")
+        Logger.app.logDebug("📁 [CategoryDetailView] loadBookmarks for '\(category.name)' (ID: \(category.id))")
+        Logger.app.logDebug("   - Found \(result.count) bookmarks locally")
         if result.isEmpty {
-            print("   - ⚠️ LOCAL LIST IS EMPTY!")
+            Logger.app.logDebug("   - ⚠️ LOCAL LIST IS EMPTY!")
             let allCategories = viewModel.bookmarks.compactMap { $0.categoryId }
-            print("   - Local bookmarks have category IDs: \(Set(allCategories))")
+            Logger.app.logDebug("   - Local bookmarks have category IDs: \(Set(allCategories))")
         }
         bookmarks = result
     }

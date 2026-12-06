@@ -27,7 +27,7 @@ extension Social_BookmarkApp {
             
             // Notification permission prompt (Opsiyonel: Burada değil, onboarding veya özel bir butonda çağırmak daha iyidir)
             // OneSignal.Notifications.requestPermission({ accepted in
-            //    print("User accepted notifications: \(accepted)")
+            //    Logger.app.logDebug("User accepted notifications: \(accepted)")
             // }, fallbackToSettings: true)
             
             Self.logger.info("✅ OneSignal initialized successfully")

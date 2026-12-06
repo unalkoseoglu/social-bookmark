@@ -7,6 +7,7 @@
 
 
 import Foundation
+import OSLog
 
 /// Preview ve test için mock repository
 final class PreviewMockRepository: BookmarkRepositoryProtocol {
@@ -26,16 +27,16 @@ final class PreviewMockRepository: BookmarkRepositoryProtocol {
     
     func create(_ bookmark: Bookmark) throws {
         bookmarks.append(bookmark)
-        print("✅ Mock: Created bookmark - \(bookmark.title)")
+        Logger.repository.logDebug("✅ Mock: Created bookmark - \(bookmark.title)")
     }
     
     func update(_ bookmark: Bookmark) {
-        print("✅ Mock: Updated bookmark - \(bookmark.title)")
+        Logger.repository.logDebug("✅ Mock: Updated bookmark - \(bookmark.title)")
     }
     
     func delete(_ bookmark: Bookmark) {
         bookmarks.removeAll { $0.id == bookmark.id }
-        print("✅ Mock: Deleted bookmark - \(bookmark.title)")
+        Logger.repository.logDebug("✅ Mock: Deleted bookmark - \(bookmark.title)")
     }
     
     func deleteMultiple(_ bookmarksToDelete: [Bookmark]) {

@@ -201,7 +201,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("🔄 [HomeViewModel] Sync completed, refreshing data...")
+            Logger.app.logDebug("🔄 [HomeViewModel] Sync completed, refreshing data...")
             self?.loadData()
         }
         
@@ -210,7 +210,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("🔄 [HomeViewModel] Categories synced, refreshing data...")
+            Logger.app.logDebug("🔄 [HomeViewModel] Categories synced, refreshing data...")
             self?.loadData()
         }
         
@@ -219,7 +219,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("🔄 [HomeViewModel] Bookmarks synced, refreshing data...")
+            Logger.app.logDebug("🔄 [HomeViewModel] Bookmarks synced, refreshing data...")
             self?.loadData()
         }
         
@@ -228,7 +228,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("🔐 [HomeViewModel] User signed in, refreshing and syncing...")
+            Logger.app.logDebug("🔐 [HomeViewModel] User signed in, refreshing and syncing...")
             Task {
                 await self?.refresh()
             }
@@ -239,7 +239,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("👋 [HomeViewModel] User signed out, clearing data...")
+            Logger.app.logDebug("👋 [HomeViewModel] User signed out, clearing data...")
             self?.loadData()
         }
         
@@ -248,7 +248,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("🧹 [HomeViewModel] Local data cleared, refreshing UI...")
+            Logger.app.logDebug("🧹 [HomeViewModel] Local data cleared, refreshing UI...")
             self?.loadData()
         }
         
@@ -257,7 +257,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("⚠️ [HomeViewModel] Sync failed notification received")
+            Logger.app.logWarning("⚠️ [HomeViewModel] Sync failed notification received")
             self?.errorMessage = String(localized: "error.sync_failed")
         }
         
@@ -266,7 +266,7 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("📝 [HomeViewModel] Bookmark updated, refreshing data...")
+            Logger.app.logDebug("📝 [HomeViewModel] Bookmark updated, refreshing data...")
             self?.loadData()
         }
     }
@@ -277,7 +277,7 @@ final class HomeViewModel {
     func refresh() async {
         isLoading = true
         
-        print("🔄 [HomeViewModel] Refreshing UI data...")
+        Logger.app.logDebug("🔄 [HomeViewModel] Refreshing UI data...")
         loadData()
 
         isLoading = false
@@ -352,16 +352,16 @@ final class HomeViewModel {
     /// Kategori güncelle
     /// ✅ DÜZELTME: Debug logları eklendi
     func updateCategory(_ category: Category) {
-        print("🔄 [HomeViewModel] updateCategory called")
-        print("   - ID: \(category.id)")
-        print("   - Name: \(category.name)")
-        print("   - Icon: \(category.icon)")
-        print("   - Color: \(category.colorHex)")
+        Logger.app.logDebug("🔄 [HomeViewModel] updateCategory called")
+        Logger.app.logDebug("   - ID: \(category.id)")
+        Logger.app.logDebug("   - Name: \(category.name)")
+        Logger.app.logDebug("   - Icon: \(category.icon)")
+        Logger.app.logDebug("   - Color: \(category.colorHex)")
         
         categoryRepository.update(category)
         loadCategories()
         
-        print("✅ [HomeViewModel] updateCategory completed")
+        Logger.app.logDebug("✅ [HomeViewModel] updateCategory completed")
     }
 
     /// Kategorileri yeniden sırala ve manuel moduna geç
@@ -429,7 +429,7 @@ final class HomeViewModel {
     // MARK: - Private Methods
     
     func loadData() {
-        print("📥 [HomeViewModel] loadData called")
+        Logger.app.logDebug("📥 [HomeViewModel] loadData called")
         isLoading = true
         loadBookmarks()
         loadCategories()
@@ -437,7 +437,7 @@ final class HomeViewModel {
         // Context'in yerleşmesi için çok kısa bir bekleme ve UI yenileme
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             self.isLoading = false
-            print("✅ [HomeViewModel] loadData completed")
+            Logger.app.logDebug("✅ [HomeViewModel] loadData completed")
         }
     }
     
@@ -462,7 +462,7 @@ final class HomeViewModel {
             shuffleRandomBookmarks()
         }
 
-        print("📚 [HomeViewModel] Loaded \(bookmarks.count) unique and valid bookmarks")
+        Logger.app.logDebug("📚 [HomeViewModel] Loaded \(bookmarks.count) unique and valid bookmarks")
 
         // Kaydetmede otomatik tweet özeti (cihaz-içi, Pro, arka plan)
         runAutoTweetSummaryIfNeeded()
@@ -522,9 +522,9 @@ final class HomeViewModel {
         let counts = NSCountedSet(array: categories.map { $0.name })
         for name in counts {
             if let nameStr = name as? String, counts.count(for: name) > 1 {
-                print("⚠️ [HomeViewModel] DUPLICATE CATEGORY NAME DETECTED: '\(nameStr)'")
+                Logger.app.logWarning("⚠️ [HomeViewModel] DUPLICATE CATEGORY NAME DETECTED: '\(nameStr)'")
                 let ids = categories.filter { $0.name == nameStr }.map { $0.id }
-                print("   - IDs: \(ids)")
+                Logger.app.logDebug("   - IDs: \(ids)")
             }
         }
     }

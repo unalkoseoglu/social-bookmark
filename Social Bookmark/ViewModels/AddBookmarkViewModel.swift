@@ -273,7 +273,7 @@ final class AddBookmarkViewModel {
         isLoadingCategories = true
         categories = categoryRepository.fetchAll()
         isLoadingCategories = false
-        print("📝 AddBookmarkViewModel loaded \(self.categories.count) categories")
+        Logger.app.logDebug("📝 AddBookmarkViewModel loaded \(self.categories.count) categories")
     }
     
     /// Bookmark kaydetme
@@ -303,7 +303,7 @@ final class AddBookmarkViewModel {
                 sanitizedURL = extractedSanitizedURL
                 // Kaynağı otomatik tespit et
                 finalSource = BookmarkSource.detect(from: extractedSanitizedURL)
-                print("🔗 [AddBookmarkViewModel] Extracted URL: \(extractedSanitizedURL) from content")
+                Logger.app.logDebug("🔗 [AddBookmarkViewModel] Extracted URL: \(extractedSanitizedURL) from content")
             }
         }
 
@@ -343,7 +343,7 @@ final class AddBookmarkViewModel {
 
         do {
             try repository.create(newBookmark)
-            print("✅ [AddBookmarkViewModel] Bookmark saved: \(newBookmark.title)")
+            Logger.app.logDebug("✅ [AddBookmarkViewModel] Bookmark saved: \(newBookmark.title)")
             
             await MainActor.run {
                 resetForm()
@@ -626,7 +626,7 @@ final class AddBookmarkViewModel {
                     self.isProcessingFile = false
                 }
             } catch {
-                print("❌ [AddBookmarkViewModel] File processing failed: \(error)")
+                Logger.app.logError("❌ [AddBookmarkViewModel] File processing failed: \(error)")
                 await MainActor.run {
                     self.isProcessingFile = false
                 }

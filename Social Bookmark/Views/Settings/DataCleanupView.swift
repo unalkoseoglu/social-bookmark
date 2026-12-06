@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import OSLog
 import SwiftData
 
 struct DataCleanupView: View {
@@ -77,7 +78,7 @@ struct DataCleanupView: View {
             try modelContext.save()
             status = String(localized: "cleanup.status.deleted_count \(bookmarkCount) \(categoryCount)")
             
-            print("🗑️ [CLEANUP] Deleted \(bookmarkCount) bookmarks, \(categoryCount) categories")
+            Logger.app.logDebug("🗑️ [CLEANUP] Deleted \(bookmarkCount) bookmarks, \(categoryCount) categories")
             
             // Kısa bir bekleme
             try await Task.sleep(nanoseconds: 2_000_000_000) // 2 saniye
@@ -86,14 +87,14 @@ struct DataCleanupView: View {
             status = String(localized: "cleanup.status.preparing")
             syncService.configure(modelContext: modelContext)
             
-            print("⚙️ [CLEANUP] SyncService configured")
+            Logger.app.logDebug("⚙️ [CLEANUP] SyncService configured")
             
             // 5. Supabase'den yeniden indir
             status = String(localized: "cleanup.status.downloading")
             
             try await syncService.downloadFromCloud()
             
-            print("📥 [CLEANUP] Download completed")
+            Logger.app.logDebug("📥 [CLEANUP] Download completed")
             
             // 6. Context'i save et
             try modelContext.save()
@@ -102,17 +103,17 @@ struct DataCleanupView: View {
             let newCategories = try modelContext.fetch(FetchDescriptor<Category>())
             let newBookmarks = try modelContext.fetch(FetchDescriptor<Bookmark>())
             
-            print("📊 [CLEANUP] Downloaded \(newCategories.count) categories, \(newBookmarks.count) bookmarks")
+            Logger.app.logDebug("📊 [CLEANUP] Downloaded \(newCategories.count) categories, \(newBookmarks.count) bookmarks")
             
             if let firstCat = newCategories.first {
-                print("📂 [CLEANUP] First category: \(firstCat.name)")
-                print("📂 [CLEANUP] Is encrypted: \(firstCat.name.count > 50)")
+                Logger.app.logDebug("📂 [CLEANUP] First category: \(firstCat.name)")
+                Logger.app.logDebug("📂 [CLEANUP] Is encrypted: \(firstCat.name.count > 50)")
             }
             
             status = String(localized: "cleanup.status.completed_count \(newCategories.count) \(newBookmarks.count)")
             
         } catch {
-            print("❌ [CLEANUP] Error: \(error)")
+            Logger.app.logError("❌ [CLEANUP] Error: \(error)")
             status = String(localized: "cleanup.status.error \(error.localizedDescription)")
         }
         

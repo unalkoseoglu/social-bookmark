@@ -5,6 +5,7 @@
 //  ✅ DÜZELTME: Sync completion observer eklendi
 
 import SwiftUI
+import OSLog
 import Observation
 
 /// Ana liste ekranının business logic'i
@@ -74,7 +75,7 @@ final class BookmarkListViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("🔄 [BookmarkListViewModel] Sync completed, refreshing list...")
+            Logger.app.logDebug("🔄 [BookmarkListViewModel] Sync completed, refreshing list...")
             self?.loadBookmarks()
         }
     }
