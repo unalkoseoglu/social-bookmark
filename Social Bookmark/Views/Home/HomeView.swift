@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 
 /// Ana ekran - Yeni Dashboard tasarımı
 /// Saat bazlı selamlama, kategoriler (max 6), son eklenenler, ve widgetlar
@@ -17,6 +18,7 @@ struct HomeView: View {
     @State private var showingPaywall = false
     @State private var showingAnalytics = false
     @State private var showingDailyReview = false
+    @State private var showingPodcastStudio = false
     
     // MARK: - Time-based Greeting
     
@@ -63,6 +65,11 @@ struct HomeView: View {
 
                 if !dailyReviewBookmarks.isEmpty {
                     dailyReviewCard
+                        .padding(.horizontal, 16)
+                }
+
+                if !viewModel.bookmarks.isEmpty {
+                    podcastCard
                         .padding(.horizontal, 16)
                 }
                 
@@ -116,13 +123,16 @@ struct HomeView: View {
         .sheet(isPresented: $showingDailyReview) {
             DailyReviewView(viewModel: viewModel)
         }
+        .sheet(isPresented: $showingPodcastStudio) {
+            PodcastStudioView(bookmarks: viewModel.bookmarks)
+        }
         .id(languageManager.refreshID)
         .onAppear {
-            print("🏠 [HomeView] onAppear - loading data")
+            Logger.app.logDebug("🏠 [HomeView] onAppear - loading data")
             viewModel.loadData()
         }
         .onReceive(NotificationCenter.default.publisher(for: .userDidSignIn)) { _ in
-            print("🔐 [HomeView] User signed in - triggering explicit refresh")
+            Logger.app.logDebug("🔐 [HomeView] User signed in - triggering explicit refresh")
             Task {
                 await viewModel.refresh()
             }
@@ -180,6 +190,39 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(languageManager.localized("review.card.hint"))
+    }
+
+    private var podcastCard: some View {
+        Button {
+            showingPodcastStudio = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "waveform.badge.sparkles")
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("podcast.card.title")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text("podcast.card.subtitle")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("podcast.card.hint"))
     }
 
     private var headerSection: some View {
