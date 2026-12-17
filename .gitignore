@@ -24,3 +24,7 @@ Package.resolved.local
 # Claude Code local worktrees
 .claude/worktrees/
 .claude/settings.local.json
+
+# Local build logs
+build_log.txt
+*.xcresult/

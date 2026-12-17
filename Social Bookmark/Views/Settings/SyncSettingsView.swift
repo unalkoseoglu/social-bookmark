@@ -29,6 +29,7 @@ struct SyncSettingsView: View {
             // Sync Aksiyonları
             if sessionStore.isAuthenticated {
                 syncActionsSection
+                encryptionSection
             }
             
             // Cache Yönetimi
@@ -164,6 +165,30 @@ struct SyncSettingsView: View {
         }
     }
     
+    // MARK: - Encryption Section
+
+    /// Lets the user back up the key, or restore it on a device that does not have it
+    /// (needed when iCloud Keychain is off; without it the synced data cannot be read).
+    private var encryptionSection: some View {
+        Section {
+            NavigationLink {
+                EncryptionKeyBackupView()
+            } label: {
+                Label {
+                    Text(LanguageManager.shared.localized("encryption.navigation_title"))
+                } icon: {
+                    Image(systemName: syncService.isMissingEncryptionKey ? "key.slash" : "key")
+                        .foregroundStyle(syncService.isMissingEncryptionKey ? .red : .accentColor)
+                }
+            }
+        } footer: {
+            if syncService.isMissingEncryptionKey {
+                Text(LanguageManager.shared.localized("sync.encryption_key_missing_hint"))
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
     // MARK: - Cache Management Section
     
     private var cacheManagementSection: some View {

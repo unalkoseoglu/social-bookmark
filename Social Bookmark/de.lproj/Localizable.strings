@@ -305,6 +305,7 @@
 "source.github" = "GitHub";
 "source.article" = "Artikel";
 "source.blog" = "Blog";
+"source.manual" = "Manuell";
 "source.other" = "Andere";
 
 // MARK: - Previews & Special Content
@@ -481,6 +482,8 @@
 "sync.cache_footer" = "Cache leeren gibt Speicherplatz auf deinem Gerät frei.";
 
 "sync.error.not_authenticated" = "Bitte anmelden";
+"sync.error.session_expired" = "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an";
+"sync.encryption_key_missing_hint" = "Auf diesem Gerät fehlt dein Verschlüsselungsschlüssel, daher können deine Daten nicht gelesen werden. Exportiere den Schlüssel auf deinem anderen Gerät unter Einstellungen > Synchronisierung > Verschlüsselung und importiere ihn hier. Ist der iCloud-Schlüsselbund aktiv, kann der Schlüssel auch von selbst ankommen.";
 "sync.error.network" = "Kein Internet";
 "sync.error.failed" = "Synchronisation fehlgeschlagen";
 "sync.error.conflict" = "Datenkonflikt erkannt";
@@ -700,7 +703,7 @@
 "encryption.status.label" = "Verschlüsselungsstatus";
 "encryption.status.active" = "Aktiv";
 "encryption.status.inactive" = "Inaktiv";
-"encryption.status.footer" = "Deine Daten sind lokal verschlüsselt. Der Server speichert nur die verschlüsselte Version.";
+"encryption.status.footer" = "Titel, Links, Notizen, Tags und Kategorienamen werden auf deinem Gerät verschlüsselt; der Server speichert nur die verschlüsselte Form. Bilder, Dateien und Text, der für KI-Zusammenfassungen gesendet wird, werden nicht verschlüsselt.";
 "encryption.export.title" = "Backup";
 "encryption.export.button" = "Key exportieren";
 "encryption.export.key_label" = "Dein Verschlüsselungs-Key:";
@@ -1064,3 +1067,8 @@
 "pro.badge" = "PRO";
 "auth.error.apple_token_missing" = "Die Apple-Anmeldung konnte nicht verifiziert werden. Bitte versuche es erneut.";
 "auth.error.server_status %lld" = "Serverfehler: %lld";
+
+/* Plan limits (also returned by the server as 403) */
+"error.limit.bookmark_reached" = "Lesezeichen-Limit erreicht. Mit Pro speicherst du unbegrenzt.";
+"error.limit.category_reached" = "Kategorie-Limit erreicht. Mit Pro kannst du mehr erstellen.";
+"error.limit.pro_required" = "Dies ist eine Pro-Funktion. Bitte upgrade, um fortzufahren.";

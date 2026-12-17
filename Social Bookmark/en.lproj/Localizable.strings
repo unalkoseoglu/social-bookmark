@@ -314,6 +314,7 @@
 "source.github" = "GitHub";
 "source.article" = "Article";
 "source.blog" = "Blog";
+"source.manual" = "Manual";
 "source.other" = "Other";
 
 // MARK: - Previews & Special Content
@@ -493,6 +494,8 @@
 "sync.cache_footer" = "Clearing the cache frees up space on your device.";
 
 "sync.error.not_authenticated" = "Please sign in";
+"sync.error.session_expired" = "Your session has expired. Please sign in again";
+"sync.encryption_key_missing_hint" = "This device does not have your encryption key, so your data cannot be read. On your other device, export the key from Settings > Sync > Encryption and import it here. If iCloud Keychain is on, the key may also arrive on its own.";
 "sync.error.network" = "No network connection";
 "sync.error.failed" = "Sync failed";
 "sync.error.conflict" = "Data conflict detected";
@@ -743,7 +746,7 @@
 "encryption.status.label" = "Encryption Status";
 "encryption.status.active" = "Active";
 "encryption.status.inactive" = "Inactive";
-"encryption.status.footer" = "Your data is encrypted on your device. Only the encrypted version is stored on the server.";
+"encryption.status.footer" = "Titles, links, notes, tags and category names are encrypted on your device; the server stores only their encrypted form. Images, files and text sent for AI summaries are not encrypted.";
 
 /* Export Section */
 "encryption.export.title" = "Backup";
@@ -1108,3 +1111,8 @@
 "pro.badge" = "PRO";
 "auth.error.apple_token_missing" = "Apple sign-in could not be verified. Please try again.";
 "auth.error.server_status %lld" = "Server error: %lld";
+
+/* Plan limits (also returned by the server as 403) */
+"error.limit.bookmark_reached" = "Bookmark limit reached. Upgrade to Pro for unlimited saves.";
+"error.limit.category_reached" = "Category limit reached. Upgrade to Pro to create more.";
+"error.limit.pro_required" = "This is a Pro feature. Please upgrade to continue.";

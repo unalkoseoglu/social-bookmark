@@ -223,12 +223,12 @@ struct RootView: View {
         // 3. Ensure encryption key is loaded before sync
         if sessionStore.isAuthenticated {
             Logger.sync.info("🔐 [RootView] Ensuring encryption key is loaded...")
-            do {
-                _ = try EncryptionService.shared.getOrCreateKey()
+            // Only load: a key is created by the first sync, and only when the
+            // server holds no encrypted data that an existing key would be needed for.
+            if EncryptionService.shared.loadExistingKey() != nil {
                 Logger.sync.info("✅ [RootView] Encryption key loaded successfully")
-            } catch {
-                Logger.sync.error("❌ [RootView] Failed to load encryption key: \(error.localizedDescription)")
-                // If it failed, maybe the keychain is locked. Sync will proceed but might not decrypt.
+            } else {
+                Logger.sync.warning("⚠️ [RootView] No encryption key on this device yet")
             }
             
             Logger.sync.info("✅ [RootView] User authenticated - triggering sync")

@@ -256,9 +256,22 @@ final class HomeViewModel {
             forName: .syncDidFail,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self] notification in
             Logger.app.logWarning("⚠️ [HomeViewModel] Sync failed notification received")
-            self?.errorMessage = String(localized: "error.sync_failed")
+            // The server refuses saves past the free plan's limits; say so instead of a generic failure.
+            if let limitError = notification.object as? UsageLimitError {
+                self?.errorMessage = limitError.localizedDescription
+            } else {
+                self?.errorMessage = String(localized: "error.sync_failed")
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: .authSessionExpired,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.errorMessage = String(localized: "sync.error.session_expired")
         }
         
         NotificationCenter.default.addObserver(

@@ -24,6 +24,8 @@ final class SyncService: ObservableObject {
     @Published private(set) var lastSyncDate: Date?
     @Published private(set) var pendingChangesCount: Int = 0
     @Published var syncError: String?
+    /// True when the last sync stopped because this device lacks the account's encryption key.
+    @Published private(set) var isMissingEncryptionKey = false
     
     private var modelContext: ModelContext?
     private let network = NetworkManager.shared
@@ -44,6 +46,18 @@ final class SyncService: ObservableObject {
         pendingChangesCount = pendingDeletionStore.count
         Logger.sync.info("SyncService initialized")
         setupReachability()
+        observeSessionExpiry()
+    }
+
+    private func observeSessionExpiry() {
+        NotificationCenter.default.publisher(for: .authSessionExpired)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.syncError = String(localized: "sync.error.session_expired")
+                self.syncState = .error
+            }
+            .store(in: &cancellables)
     }
 
     private func setupReachability() {
@@ -127,6 +141,7 @@ final class SyncService: ObservableObject {
             }
             
             syncState = .idle
+            isMissingEncryptionKey = false
             lastSyncDate = Date()
             Logger.sync.info("✅ [SYNC] Full sync complete - notifying UI")
             NotificationCenter.default.post(name: .syncDidComplete, object: nil)
@@ -153,6 +168,9 @@ final class SyncService: ObservableObject {
                 }
                 await performFullSyncWithRetry(retryCount: retryCount + 1)
             } else {
+                if case EncryptionError.keyNotFound = error {
+                    isMissingEncryptionKey = true
+                }
                 syncError = error.localizedDescription
                 syncState = .error
                 NotificationCenter.default.post(name: .syncDidFail, object: error)
@@ -236,10 +254,17 @@ final class SyncService: ObservableObject {
         
         Logger.sync.info("📥 [SYNC] Delta received: \(delta.updatedBookmarks.count) bookmarks, \(delta.updatedCategories.count) categories")
         
-        try await processDeltaCategories(delta.updatedCategories, deletedIds: delta.deletedIds["categories"] ?? [], context: context)
-        try await processDeltaBookmarks(delta.updatedBookmarks, deletedIds: delta.deletedIds["bookmarks"] ?? [], context: context)
+        do {
+            try await processDeltaCategories(delta.updatedCategories, deletedIds: delta.deletedIds["categories"] ?? [], context: context)
+            try await processDeltaBookmarks(delta.updatedBookmarks, deletedIds: delta.deletedIds["bookmarks"] ?? [], context: context)
+            try context.save()
+        } catch {
+            // Never leave half of a delta applied (the timestamp is not advanced either).
+            context.rollback()
+            throw error
+        }
 
-        try context.save()
+        createEncryptionKeyIfSafe(isFullDownload: since == nil, delta: delta)
         
         // Final count verification
         do {
@@ -255,6 +280,27 @@ final class SyncService: ObservableObject {
         Logger.sync.info("✅ [SYNC] Delta sync complete. New timestamp: \(delta.currentServerTime)")
     }
     
+    /// A brand-new key is only created after a complete download that contained no
+    /// encrypted record: then no other device can have a key this user's data depends on.
+    /// Otherwise the device waits for the existing key (iCloud Keychain or manual import).
+    private func createEncryptionKeyIfSafe(isFullDownload: Bool, delta: DeltaSyncResponse) {
+        guard EncryptionService.shared.loadExistingKey() == nil, isFullDownload else { return }
+
+        let serverHasEncryptedData =
+            delta.updatedBookmarks.contains { $0.isEncrypted == true } ||
+            delta.updatedCategories.contains { $0.isEncrypted == true }
+        guard !serverHasEncryptedData else { return }
+
+        do {
+            _ = try EncryptionService.shared.getOrCreateKey()
+            // Re-send everything once so records stored as plaintext become encrypted.
+            markAllUnsent()
+            Logger.sync.info("🔐 [SYNC] Created the first encryption key for this account")
+        } catch {
+            Logger.sync.error("❌ [SYNC] Could not create encryption key: \(error.localizedDescription)")
+        }
+    }
+
     /// Belirli bir kategoriye ait bookmarkları sunucudan çeker
     func fetchBookmarks(categoryId: UUID? = nil) async throws {
         var queryParams: [String: String] = [:]
@@ -280,8 +326,13 @@ final class SyncService: ObservableObject {
             return
         }
         
-        try await processDeltaBookmarks(bookmarkData, deletedIds: [], context: context)
-        try context.save()
+        do {
+            try await processDeltaBookmarks(bookmarkData, deletedIds: [], context: context)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
         
         // Refresh UI
         NotificationCenter.default.post(name: .syncDidComplete, object: nil)
@@ -314,10 +365,9 @@ final class SyncService: ObservableObject {
     func repairLocalEncryption() async throws {
         guard let context = modelContext else { return }
         
-        // Ensure key is loaded
-        _ = try EncryptionService.shared.getOrCreateKey()
-        guard EncryptionService.shared.isKeyAvailable else {
-            Logger.sync.error("❌ Cannot repair encryption: Key still not available")
+        // Only an existing key can repair anything; never create one here.
+        guard EncryptionService.shared.loadExistingKey() != nil else {
+            Logger.sync.info("ℹ️ [SYNC] No encryption key on this device, skipping repair")
             return
         }
         
@@ -340,6 +390,7 @@ final class SyncService: ObservableObject {
             if decryptedName != originalName {
                 Logger.sync.info("🔍 [REPAIR][Pass \(pass)] Fixed category: '\(originalName.prefix(10))...' -> '\(decryptedName.prefix(15))...'")
                 category.name = decryptedName
+                category.updatedAt = Date() // mark unsent so the repair reaches the server
                 passCategoryChanges += 1
             }
         }
@@ -387,7 +438,8 @@ final class SyncService: ObservableObject {
                 Logger.sync.debug("🔍 [REPAIR][Pass \(pass)] Fixed title: '\(originalTitle.prefix(10))...' -> '\(decryptedTitle.prefix(15))...'")
             }
             
-            if changed { 
+            if changed {
+                bookmark.updatedAt = Date() // mark unsent so the repair reaches the server
                 passBookmarkChanges += 1
             }
         }
@@ -456,8 +508,38 @@ final class SyncService: ObservableObject {
             throw SyncError.notAuthenticated
         }
 
-        try await uploadCategories(context: context)
-        try await uploadBookmarks(context: context)
+        // Captured before reading records, so edits made while uploading stay unsent.
+        let uploadStartedAt = Date()
+
+        try await uploadCategories(context: context, syncedAt: uploadStartedAt)
+        try await uploadBookmarks(context: context, syncedAt: uploadStartedAt)
+        try context.save()
+    }
+
+    /// Every record becomes unsent, so the next upload sends all of them.
+    private func markAllUnsent() {
+        guard let context = modelContext else { return }
+        (try? context.fetch(FetchDescriptor<Category>()))?.forEach { $0.lastSyncedAt = nil }
+        (try? context.fetch(FetchDescriptor<Bookmark>()))?.forEach { $0.lastSyncedAt = nil }
+        try? context.save()
+    }
+
+    /// Records the record behind a snapshot as in sync, unless it changed after `date`
+    /// (that edit is then still unsent because `updatedAt > lastSyncedAt`).
+    private func markBookmarkSynced(id: UUID, at date: Date) {
+        guard let context = modelContext,
+              let record = try? context.fetch(FetchDescriptor<Bookmark>(predicate: #Predicate { $0.id == id })).first
+        else { return }
+        record.lastSyncedAt = date
+        try? context.save()
+    }
+
+    private func markCategorySynced(id: UUID, at date: Date) {
+        guard let context = modelContext,
+              let record = try? context.fetch(FetchDescriptor<Category>(predicate: #Predicate { $0.id == id })).first
+        else { return }
+        record.lastSyncedAt = date
+        try? context.save()
     }
     
     func syncBookmark(_ bookmark: Bookmark, fileData: Data? = nil) async throws {
@@ -468,6 +550,7 @@ final class SyncService: ObservableObject {
             throw SyncError.notAuthenticated
         }
 
+        let startedAt = Date()
         let payload = try createBookmarkPayload(bookmark)
         let jsonPayload = try encoder.encode(["bookmarks": [payload]])
         let jsonString = String(data: jsonPayload, encoding: .utf8) ?? ""
@@ -523,10 +606,11 @@ final class SyncService: ObservableObject {
             Logger.sync.error("❌ [SYNC] Sync failed for bookmark \(bookmark.id): \(error.localizedDescription)")
             await MainActor.run {
                 self.syncError = String(localized: "sync.error.bookmark_failed")
-                NotificationCenter.default.post(name: .syncDidFail, object: error.localizedDescription)
+                NotificationCenter.default.post(name: .syncDidFail, object: error)
             }
             throw error
         }
+        markBookmarkSynced(id: bookmark.id, at: startedAt)
         Logger.sync.info("✅ [SYNC] Successfully synced bookmark: \(bookmark.title)")
     }
     
@@ -538,6 +622,7 @@ final class SyncService: ObservableObject {
             throw SyncError.notAuthenticated
         }
 
+        let startedAt = Date()
         let payload = try createCategoryPayload(category)
         let jsonContent = try encoder.encode(["categories": [payload]])
         
@@ -547,12 +632,13 @@ final class SyncService: ObservableObject {
                 method: "POST",
                 body: jsonContent
             )
+            markCategorySynced(id: category.id, at: startedAt)
             Logger.sync.info("✅ [SYNC] Successfully synced category: \(category.name)")
         } catch {
             Logger.sync.error("❌ [SYNC] Sync failed for category \(category.id): \(error.localizedDescription)")
             await MainActor.run {
                 self.syncError = String(localized: "sync.error.category_failed")
-                NotificationCenter.default.post(name: .syncDidFail, object: error.localizedDescription)
+                NotificationCenter.default.post(name: .syncDidFail, object: error)
             }
             throw error
         }
@@ -709,14 +795,25 @@ final class SyncService: ObservableObject {
             }
         }
         
-        for cloud in cloudCategories {
+        for encryptedCloud in cloudCategories {
+            let cloud: CloudCategory
+            do {
+                cloud = try decrypted(encryptedCloud)
+            } catch EncryptionError.decryptionFailed {
+                Logger.sync.error("⏭️ [SYNC] Skipping category \(encryptedCloud.id): it does not open with this device's key")
+                continue
+            }
             let serverID = cloud.id
             let localID = cloud.localId
             
             // 1. Check if record with server ID already exists
             let serverDescriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.id == serverID })
             if let existing = try context.fetch(serverDescriptor).first {
-                updateCategory(existing, with: cloud)
+                if shouldApplyCloud(local: existing.lastUpdated, lastSyncedAt: existing.lastSyncedAt, cloudUpdatedAt: cloud.updatedAt) {
+                    updateCategory(existing, with: cloud)
+                } else {
+                    Logger.sync.info("⏭️ [SYNC] Keeping newer local category \(serverID); it will be uploaded")
+                }
                 continue
             }
             
@@ -729,7 +826,7 @@ final class SyncService: ObservableObject {
                     // Copy data to new record with Server ID
                     let promoted = Category(
                         id: serverID,
-                        name: decryptIfNeeded(cloud.name, isEncrypted: cloud.isEncrypted ?? false),
+                        name: cloud.name,
                         icon: cloud.icon,
                         colorHex: cloud.color,
                         order: cloud.order
@@ -740,12 +837,13 @@ final class SyncService: ObservableObject {
                     } else {
                         promoted.createdAt = existingLocal.createdAt
                     }
-                    if let cloudUpdated = parseDate(cloud.updatedAt) {
+                    if let cloudUpdated = SyncMergePolicy.clampedCloudDate(parseDate(cloud.updatedAt)) {
                         promoted.updatedAt = cloudUpdated
                     }
                     
                     // Delete old and insert new
                     context.delete(existingLocal)
+                    promoted.lastSyncedAt = Date()
                     context.insert(promoted)
                     
                     // Update all bookmarks that were pointing to the old local ID
@@ -755,7 +853,7 @@ final class SyncService: ObservableObject {
             }
             
             // 3. Fallback: Match by name (safeguard for missing local_id from server)
-            let name = decryptIfNeeded(cloud.name, isEncrypted: cloud.isEncrypted ?? false)
+            let name = cloud.name
             let nameDescriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.name == name })
             if let existingByName = try context.fetch(nameDescriptor).first {
                  Logger.sync.info("🆔 [SYNC] Promoting category identity by name match: '\(name)' (\(existingByName.id) -> \(serverID))")
@@ -773,12 +871,13 @@ final class SyncService: ObservableObject {
                   } else {
                       promoted.createdAt = existingByName.createdAt
                   }
-                  if let cloudUpdated = parseDate(cloud.updatedAt) {
+                  if let cloudUpdated = SyncMergePolicy.clampedCloudDate(parseDate(cloud.updatedAt)) {
                       promoted.updatedAt = cloudUpdated
                   }
                  
                  let oldID = existingByName.id
                  context.delete(existingByName)
+                 promoted.lastSyncedAt = Date()
                  context.insert(promoted)
                  
                  try updateRelationships(from: oldID, to: serverID, in: context)
@@ -788,7 +887,7 @@ final class SyncService: ObservableObject {
             // 4. Not found by any means, create new
             let newCategory = Category(
                 id: serverID,
-                name: decryptIfNeeded(cloud.name, isEncrypted: cloud.isEncrypted ?? false),
+                name: cloud.name,
                 icon: cloud.icon,
                 colorHex: cloud.color,
                 order: cloud.order
@@ -797,10 +896,11 @@ final class SyncService: ObservableObject {
             if let cloudCreated = parseDate(cloud.createdAt) {
                 newCategory.createdAt = cloudCreated
             }
-            if let cloudUpdated = parseDate(cloud.updatedAt) {
+            if let cloudUpdated = SyncMergePolicy.clampedCloudDate(parseDate(cloud.updatedAt)) {
                 newCategory.updatedAt = cloudUpdated
             }
             
+            newCategory.lastSyncedAt = Date()
             context.insert(newCategory)
         }
     }
@@ -827,17 +927,25 @@ final class SyncService: ObservableObject {
             }
         }
         
-        for cloud in cloudBookmarks {
+        for encryptedCloud in cloudBookmarks {
+            let cloud: CloudBookmark
+            do {
+                cloud = try decrypted(encryptedCloud)
+            } catch EncryptionError.decryptionFailed {
+                Logger.sync.error("⏭️ [SYNC] Skipping bookmark \(encryptedCloud.id): it does not open with this device's key")
+                continue
+            }
             let serverID = cloud.id
             let localID = cloud.localId
             
             // 1. Check if record with server ID already exists
             let serverDescriptor = FetchDescriptor<Bookmark>(predicate: #Predicate { $0.id == serverID })
             if let existing = try context.fetch(serverDescriptor).first {
-                if let catID = cloud.categoryId {
-                    Logger.sync.debug("📝 [SYNC] Updating bookmark '\(existing.title)' - belongs to category ID: \(catID)")
+                if shouldApplyCloud(local: existing.lastUpdated, lastSyncedAt: existing.lastSyncedAt, cloudUpdatedAt: cloud.updatedAt) {
+                    updateBookmark(existing, with: cloud)
+                } else {
+                    Logger.sync.info("⏭️ [SYNC] Keeping newer local bookmark \(serverID); it will be uploaded")
                 }
-                updateBookmark(existing, with: cloud)
                 continue
             }
             
@@ -856,11 +964,8 @@ final class SyncService: ObservableObject {
                     )
                     promoted.id = serverID
                     promoted.createdAt = existingLocal.createdAt
-                    
-                    if let catID = cloud.categoryId {
-                        Logger.sync.debug("📝 [SYNC] Promoting bookmark '\(promoted.title)' - belongs to category ID: \(catID)")
-                    }
-                    
+                    copyLocalOnlyFields(from: existingLocal, to: promoted)
+
                     updateBookmark(promoted, with: cloud)
                     
                     // Delete old and insert new
@@ -872,9 +977,9 @@ final class SyncService: ObservableObject {
             
             // 3. Create new
             let newBookmark = Bookmark(
-                title: decryptIfNeeded(cloud.title, isEncrypted: cloud.isEncrypted ?? false),
-                url: decryptIfNeeded(cloud.url ?? "", isEncrypted: cloud.isEncrypted ?? false),
-                note: decryptIfNeeded(cloud.note ?? "", isEncrypted: cloud.isEncrypted ?? false),
+                title: cloud.title,
+                url: cloud.url ?? "",
+                note: cloud.note ?? "",
                 source: BookmarkSource(rawValue: cloud.source) ?? .manual
             )
             newBookmark.id = serverID
@@ -891,56 +996,71 @@ final class SyncService: ObservableObject {
     }
     
     private func updateBookmark(_ bookmark: Bookmark, with cloud: CloudBookmark) {
-        let isEncrypted = cloud.isEncrypted ?? false
-        bookmark.title = decryptIfNeeded(cloud.title, isEncrypted: isEncrypted)
-        bookmark.url = decryptIfNeeded(cloud.url ?? "", isEncrypted: isEncrypted)
-        bookmark.note = decryptIfNeeded(cloud.note ?? "", isEncrypted: isEncrypted)
+        // `cloud` is already decrypted by `decrypted(_:)`.
+        bookmark.title = cloud.title
+        bookmark.url = cloud.url ?? ""
+        bookmark.note = cloud.note ?? ""
         bookmark.isRead = cloud.isRead
         bookmark.isFavorite = cloud.isFavorite
         bookmark.imageUrls = cloud.imageUrls
         bookmark.fileURL = cloud.fileUrl
         
         if let tags = cloud.tags {
-            bookmark.tags = tags.map { decryptIfNeeded($0, isEncrypted: isEncrypted) }
+            bookmark.tags = tags
         }
         
         if let cloudCreated = parseDate(cloud.createdAt) {
             bookmark.createdAt = cloudCreated
         }
-        if let cloudUpdated = parseDate(cloud.updatedAt) {
+        if let cloudUpdated = SyncMergePolicy.clampedCloudDate(parseDate(cloud.updatedAt)) {
             bookmark.updatedAt = cloudUpdated
         }
-        if let categoryId = cloud.categoryId {
-            bookmark.categoryId = categoryId
+        // A null category from the server means "uncategorized"; only a missing key is ignored.
+        if cloud.includesCategoryId {
+            bookmark.categoryId = cloud.categoryId
         }
-        
-        // Linked Bookmarks
-        
+        bookmark.lastSyncedAt = Date()
+
         Logger.sync.debug("📝 [SYNC] Updated bookmark: '\(bookmark.title)' (Favorite: \(cloud.isFavorite))")
     }
     
     // MARK: - Upload Helpers
     
-    private func uploadCategories(context: ModelContext) async throws {
-        let localCategories = try context.fetch(FetchDescriptor<Category>())
-        guard !localCategories.isEmpty else { return }
+    private func uploadCategories(context: ModelContext, syncedAt: Date) async throws {
+        let unsent = try context.fetch(FetchDescriptor<Category>()).filter {
+            SyncMergePolicy.hasUnsentChanges(localUpdatedAt: $0.lastUpdated, lastSyncedAt: $0.lastSyncedAt)
+        }
+        guard !unsent.isEmpty else { return }
+        Logger.sync.info("📤 [SYNC] Uploading \(unsent.count) changed categor(ies)")
 
-        let payloads = try localCategories.map { try createCategoryPayload($0) }
-        
-        let _: [String: AnyCodable] = try await network.request(
-            endpoint: APIConstants.Endpoints.categoriesUpsert,
-            method: "POST",
-            body: try encoder.encode(["categories": payloads])
-        )
+        for batch in SyncMergePolicy.batches(unsent) {
+            let payloads = try batch.map { try createCategoryPayload($0) }
+            let _: [String: AnyCodable] = try await network.request(
+                endpoint: APIConstants.Endpoints.categoriesUpsert,
+                method: "POST",
+                body: try encoder.encode(["categories": payloads])
+            )
+            batch.forEach { $0.lastSyncedAt = syncedAt }
+        }
     }
 
-    private func uploadBookmarks(context: ModelContext) async throws {
-        let localBookmarks = try context.fetch(FetchDescriptor<Bookmark>())
-        guard !localBookmarks.isEmpty else { return }
+    private func uploadBookmarks(context: ModelContext, syncedAt: Date) async throws {
+        let unsent = try context.fetch(FetchDescriptor<Bookmark>()).filter {
+            SyncMergePolicy.hasUnsentChanges(localUpdatedAt: $0.lastUpdated, lastSyncedAt: $0.lastSyncedAt)
+        }
+        guard !unsent.isEmpty else { return }
+        Logger.sync.info("📤 [SYNC] Uploading \(unsent.count) changed bookmark(s)")
 
+        for batch in SyncMergePolicy.batches(unsent) {
+            try await uploadBookmarkBatch(batch)
+            batch.forEach { $0.lastSyncedAt = syncedAt }
+        }
+    }
+
+    private func uploadBookmarkBatch(_ bookmarks: [Bookmark]) async throws {
         var payloads: [[String: AnyEncodable]] = []
-        
-        for bookmark in localBookmarks {
+
+        for bookmark in bookmarks {
             var payload = try createBookmarkPayload(bookmark)
             
             // Only try to upload if we have local image data and NO valid cloud URLs
@@ -953,7 +1073,9 @@ final class SyncService: ObservableObject {
                     bookmark.imageUrls = [url]
                 } catch {
                     Logger.sync.error("❌ [SYNC] Image upload failed for bookmark \(bookmark.id): \(error)")
-                    // Continue without images rather than failing the whole batch
+                    // Continue without images rather than failing the whole batch, but keep the
+                    // record unsent (newer than this upload) so the image is retried next sync.
+                    bookmark.updatedAt = Date()
                 }
             }
             payloads.append(payload)
@@ -1003,46 +1125,91 @@ final class SyncService: ObservableObject {
         return false
     }
 
-    private func decryptIfNeeded(_ value: String, isEncrypted: Bool) -> String {
+    /// Decrypts one field.
+    /// - Encrypted values need this device's key: without it `keyNotFound` is thrown so the
+    ///   download stops instead of storing ciphertext as if it were the user's text.
+    /// - A value that does not open with the key throws `decryptionFailed` (that record is skipped).
+    /// - Values flagged as plaintext are still tried, to recover older records mislabelled
+    ///   as unencrypted; on failure they are kept as they are.
+    private func decryptIfNeeded(_ value: String, isEncrypted: Bool) throws -> String {
         guard !value.isEmpty else { return value }
-        
-        // Ensure key is loaded if it's not already
-        if isEncrypted && !EncryptionService.shared.isKeyAvailable {
-            Logger.sync.info("🔑 [SYNC] isEncrypted is true but key not available, attempting to load...")
+
+        guard isEncrypted else {
+            guard EncryptionService.shared.loadExistingKey() != nil else { return value }
+            return EncryptionService.shared.decryptOptional(value) ?? value
         }
-        
-        // decryptOptional handles the actual decryption and is safe
-        if isEncrypted || EncryptionService.shared.isKeyAvailable {
-            let result = EncryptionService.shared.decryptOptional(value) ?? value
-            
-            if result != value {
-                Logger.sync.debug("🔍 [SYNC] ✅ Decrypted: '\(value.prefix(10))...' -> '\(result.prefix(15))...'")
-                
-                // Detection for potential double encryption
-                if result.count > 30 && Data(base64Encoded: result) != nil {
-                    Logger.sync.warning("🔍 [SYNC] ⚠️ WARNING: Decrypted result still looks like ciphertext! Double encryption detected?")
-                }
-            } else if isEncrypted {
-                Logger.sync.error("🔍 [SYNC] ❌ Expected encrypted value but decryption failed: '\(value.prefix(15))...'")
-            }
-            
-            return result
+
+        guard EncryptionService.shared.loadExistingKey() != nil else {
+            throw EncryptionError.keyNotFound
         }
-        
-        return value
+        let result = EncryptionService.shared.decryptOptional(value) ?? value
+        guard result != value else {
+            Logger.sync.error("🔍 [SYNC] ❌ Expected encrypted value but decryption failed: '\(value.prefix(15))...'")
+            throw EncryptionError.decryptionFailed
+        }
+        return result
     }
-    
+
+    /// Returns a plaintext copy of a downloaded bookmark (see `decryptIfNeeded`).
+    private func decrypted(_ cloud: CloudBookmark) throws -> CloudBookmark {
+        let isEncrypted = cloud.isEncrypted ?? false
+        var copy = cloud
+        copy.title = try decryptIfNeeded(cloud.title, isEncrypted: isEncrypted)
+        copy.url = try cloud.url.map { try decryptIfNeeded($0, isEncrypted: isEncrypted) }
+        copy.note = try cloud.note.map { try decryptIfNeeded($0, isEncrypted: isEncrypted) }
+        copy.tags = try cloud.tags?.map { try decryptIfNeeded($0, isEncrypted: isEncrypted) }
+        copy.isEncrypted = false
+        return copy
+    }
+
+    /// Returns a plaintext copy of a downloaded category (see `decryptIfNeeded`).
+    private func decrypted(_ cloud: CloudCategory) throws -> CloudCategory {
+        var copy = cloud
+        copy.name = try decryptIfNeeded(cloud.name, isEncrypted: cloud.isEncrypted ?? false)
+        copy.isEncrypted = false
+        return copy
+    }
+
     private func updateCategory(_ category: Category, with cloud: CloudCategory) {
-        category.name = decryptIfNeeded(cloud.name, isEncrypted: cloud.isEncrypted ?? false)
+        category.name = cloud.name
         category.icon = cloud.icon
         category.colorHex = cloud.color
         category.order = cloud.order
         category.bookmarksCount = cloud.bookmarksCount
+        if let cloudUpdated = SyncMergePolicy.clampedCloudDate(parseDate(cloud.updatedAt)) {
+            category.updatedAt = cloudUpdated
+        }
+        category.lastSyncedAt = Date()
+    }
+
+    private func shouldApplyCloud(local: Date, lastSyncedAt: Date?, cloudUpdatedAt: String?) -> Bool {
+        SyncMergePolicy.shouldApplyCloud(
+            localUpdatedAt: local,
+            cloudUpdatedAt: SyncMergePolicy.clampedCloudDate(parseDate(cloudUpdatedAt)),
+            lastSyncedAt: lastSyncedAt
+        )
+    }
+
+    /// Fields the server does not send back; they must survive an identity promotion.
+    private func copyLocalOnlyFields(from source: Bookmark, to target: Bookmark) {
+        target.imageData = source.imageData
+        target.imagesData = source.imagesData
+        target.extractedText = source.extractedText
+        target.fileName = source.fileName
+        target.fileExtension = source.fileExtension
+        target.fileSize = source.fileSize
+        target.linkedBookmarkIds = source.linkedBookmarkIds
+        target.categoryId = source.categoryId
+        target.tags = source.tags
+        target.aiSummary = source.aiSummary
+        target.aiKeyPoints = source.aiKeyPoints
+        target.aiSuggestedTags = source.aiSuggestedTags
+        target.aiSummaryGeneratedAt = source.aiSummaryGeneratedAt
     }
     
     private func encryptIfNeeded(_ value: String) throws -> String {
         // Only encrypt if encryption key is available
-        guard EncryptionService.shared.isKeyAvailable else { return value }
+        guard EncryptionService.shared.loadExistingKey() != nil else { return value }
         guard !value.isEmpty else { return value }
         guard let encrypted = try EncryptionService.shared.encryptOptional(value) else {
             throw EncryptionError.encryptionFailed
@@ -1052,7 +1219,9 @@ final class SyncService: ObservableObject {
 
     private func createBookmarkPayload(_ bookmark: Bookmark) throws -> [String: AnyEncodable] {
         // Check if encryption is enabled
-        let shouldEncrypt = EncryptionService.shared.isKeyAvailable
+        // Reads the Keychain if needed: the in-memory flag is false until something loads the key,
+        // and uploads can run before that (e.g. the share inbox at launch).
+        let shouldEncrypt = EncryptionService.shared.loadExistingKey() != nil
         
         var payload: [String: AnyEncodable] = [
             "id": AnyEncodable(bookmark.id.uuidString.lowercased()),
@@ -1101,7 +1270,9 @@ final class SyncService: ObservableObject {
 
     private func createCategoryPayload(_ category: Category) throws -> [String: AnyEncodable] {
         // Check if encryption is enabled
-        let shouldEncrypt = EncryptionService.shared.isKeyAvailable
+        // Reads the Keychain if needed: the in-memory flag is false until something loads the key,
+        // and uploads can run before that (e.g. the share inbox at launch).
+        let shouldEncrypt = EncryptionService.shared.loadExistingKey() != nil
         
         let payload: [String: AnyEncodable] = [
             "id": AnyEncodable(category.id.uuidString.lowercased()),

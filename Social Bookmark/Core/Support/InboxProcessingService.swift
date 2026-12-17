@@ -8,7 +8,6 @@ final class InboxProcessingService {
     // MARK: - Constants
     
     private let appGroupId = APIConstants.appGroupId
-    private let inboxKey = "share_inbox_payloads"
     private let imageDirectory = "SharedImages"
     
     // MARK: - Properties
@@ -27,33 +26,55 @@ final class InboxProcessingService {
     
     // MARK: - Public Methods
     
-    /// Processes all pending payloads in the App Group inbox
+    /// Processes all pending payloads in the App Group inbox.
+    /// Each payload is removed only after its bookmark was saved; a failed one is retried next launch.
     func processPendingPayloads() async {
-        guard let data = defaults.data(forKey: inboxKey) else { return }
-        
+        migrateLegacyInbox()
+
+        guard let inbox = SharedInboxStore(appGroupId: appGroupId) else { return }
+        let payloads = inbox.pending()
+        guard !payloads.isEmpty else { return }
+
+        Logger.app.info("📥 [Inbox] Found \(payloads.count) pending inbox payload(s)")
+
+        for payload in payloads {
+            if await processPayload(payload) {
+                inbox.remove(payload)
+            }
+        }
+        Logger.app.info("✅ [Inbox] Finished processing payloads")
+    }
+
+    // MARK: - Private Helpers
+
+    /// Older builds kept the inbox as one array in App Group UserDefaults. Move those
+    /// payloads into the file inbox once, so none is lost across the update.
+    private func migrateLegacyInbox() {
+        let key = SharedInboxStore.legacyDefaultsKey
+        guard let data = defaults.data(forKey: key),
+              let inbox = SharedInboxStore(appGroupId: appGroupId) else { return }
+
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        
-        guard let payloads = try? decoder.decode([SharedInboxPayload].self, from: data), !payloads.isEmpty else {
+        guard let payloads = try? decoder.decode([SharedInboxPayload].self, from: data) else {
+            Logger.app.error("❌ [Inbox] Legacy inbox could not be decoded; leaving it in place")
             return
         }
-        
-        Logger.app.info("📥 [Inbox] Found \(payloads.count) pending inbox payload(s)")
-        
-        for payload in payloads {
-            await processPayload(payload)
+
+        do {
+            for payload in payloads {
+                try inbox.write(payload)
+            }
+            defaults.removeObject(forKey: key)
+        } catch {
+            Logger.app.error("❌ [Inbox] Legacy inbox migration failed: \(error.localizedDescription)")
         }
-        
-        // Clear inbox after processing
-        defaults.removeObject(forKey: inboxKey)
-        Logger.app.info("✅ [Inbox] Finished processing payloads and cleared inbox")
     }
-    
-    // MARK: - Private Helpers
-    
-    private func processPayload(_ payload: SharedInboxPayload) async {
+
+    /// Returns true when the payload is handled (saved, or empty and safe to drop).
+    private func processPayload(_ payload: SharedInboxPayload) async -> Bool {
         let urlString = payload.urls.first ?? payload.texts.first ?? ""
-        guard !urlString.isEmpty else { return }
+        guard !urlString.isEmpty else { return true }
         
         // Basic Bookmark creation (Main App will handle metadata extraction if it's new)
         let bookmark = Bookmark(
@@ -94,8 +115,11 @@ final class InboxProcessingService {
                     Logger.app.error("❌ [Inbox] Cloud sync failed for inbox bookmark: \(error.localizedDescription)")
                 }
             }
+            return true
         } catch {
+            modelContext.delete(bookmark)
             Logger.app.error("❌ [Inbox] Failed to save inbox bookmark: \(error.localizedDescription)")
+            return false
         }
     }
     

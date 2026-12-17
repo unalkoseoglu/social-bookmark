@@ -44,7 +44,6 @@ class ShareViewController: UIViewController {
     // MARK: - Constants
     
     private let appGroupId = APIConstants.appGroupId
-    private let inboxKey = "share_inbox_payloads"
     private let extensionTimeoutSeconds: TimeInterval = 5.0
     private let imageDirectory = "SharedImages"
     
@@ -523,37 +522,17 @@ class ShareViewController: UIViewController {
     
     @discardableResult
     private func persistToAppGroup(payload: SharedInboxPayload) -> Bool {
-        guard let defaults = UserDefaults(suiteName: appGroupId) else {
-            Logger.share.logError("❌ [Share] Failed to access App Group UserDefaults")
+        guard let inbox = SharedInboxStore(appGroupId: appGroupId) else {
+            Logger.share.logError("❌ [Share] Failed to access App Group container")
             return false
         }
-        
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        
-        var payloads: [SharedInboxPayload] = []
-        if let existingData = defaults.data(forKey: inboxKey) {
-            do {
-                payloads = try decoder.decode([SharedInboxPayload].self, from: existingData)
-            } catch {
-                Logger.share.logError("❌ [Share] Existing inbox could not be decoded; preserving it: \(error.localizedDescription)")
-                return false
-            }
-        }
-        
-        payloads.append(payload)
-        
+
         do {
-            let data = try encoder.encode(payloads)
-            defaults.set(data, forKey: inboxKey)
-            defaults.synchronize()
-            Logger.share.logDebug("✅ [Share] Payload persisted to App Group (\(payloads.count) total)")
+            try inbox.write(payload)
+            Logger.share.logDebug("✅ [Share] Payload persisted to App Group inbox")
             return true
         } catch {
-            Logger.share.logError("❌ [Share] Payload encoding failed: \(error.localizedDescription)")
+            Logger.share.logError("❌ [Share] Payload could not be written: \(error.localizedDescription)")
             return false
         }
     }

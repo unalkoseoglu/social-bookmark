@@ -5,7 +5,13 @@ struct AnyEncodable: Encodable {
     private let encode: (Encoder) throws -> Void
 
     init<T: Encodable>(_ value: T) {
-        encode = value.encode
+        // Encode through a container so the encoder's strategies apply: calling
+        // `value.encode(to:)` directly would write a Date as seconds since 2001
+        // instead of the ISO-8601 string the API expects.
+        encode = { encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(value)
+        }
     }
 
     func encode(to encoder: Encoder) throws {

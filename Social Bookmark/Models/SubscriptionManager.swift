@@ -29,6 +29,11 @@ final class SubscriptionManager: NSObject, ObservableObject {
         Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String ?? ""
     }
     private var cancellables = Set<AnyCancellable>()
+
+    /// Last entitlement state reported by RevenueCat, and by the server profile.
+    /// The user is Pro when either says so, so a stale profile cannot downgrade a paid user.
+    private var revenueCatSaysPro = false
+    private var profileSaysPro = false
     
     override private init() {
         super.init()
@@ -40,7 +45,8 @@ final class SubscriptionManager: NSObject, ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] profile in
                 guard let self = self else { return }
-                let newProStatus = profile?.isPro ?? false
+                self.profileSaysPro = profile?.isPro ?? false
+                let newProStatus = self.profileSaysPro || self.revenueCatSaysPro
                 if self.isPro != newProStatus {
                     Logger.app.logDebug("🔄 [IAP] Profile Sync - IS_PRO: \(newProStatus)")
                     self.isPro = newProStatus
@@ -52,12 +58,50 @@ final class SubscriptionManager: NSObject, ObservableObject {
                 }
             }
             .store(in: &cancellables)
+
+        // Identify the RevenueCat customer with the backend user id, so the server can
+        // verify a subscription (RevenueCat webhook / REST) instead of trusting the app.
+        sessionStore.$userId
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] userId in
+                self?.identifyRevenueCatUser(userId)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func identifyRevenueCatUser(_ userId: String?) {
+        guard isConfigured, Bundle.main.bundlePath.hasSuffix(".appex") == false else { return }
+
+        guard let userId, !userId.isEmpty else {
+            guard !Purchases.shared.isAnonymous else { return }
+            Purchases.shared.logOut { _, error in
+                if let error {
+                    Logger.app.logError("❌ [IAP] RevenueCat logOut failed: \(error.localizedDescription)")
+                }
+            }
+            return
+        }
+
+        let appUserID = userId.lowercased()
+        guard Purchases.shared.appUserID != appUserID else { return }
+        Purchases.shared.logIn(appUserID) { [weak self] customerInfo, _, error in
+            if let error {
+                Logger.app.logError("❌ [IAP] RevenueCat logIn failed: \(error.localizedDescription)")
+                return
+            }
+            if let customerInfo {
+                self?.updateProStatus(from: customerInfo)
+            }
+        }
     }
     
     /// Oturum kapatıldığında durumu sıfırla
     func reset() {
         Logger.app.logDebug("🧹 [IAP] Resetting subscription status...")
         isPro = false
+        revenueCatSaysPro = false
+        profileSaysPro = false
         errorMessage = nil
         isLoading = false
     }
@@ -188,11 +232,13 @@ final class SubscriptionManager: NSObject, ObservableObject {
                 return
             }
             
-            self.isPro = proActive
+            self.revenueCatSaysPro = proActive
+            self.isPro = proActive || self.profileSaysPro
             
             if proActive {
                 Logger.app.logDebug("✅ [IAP] User status updated to: PRO (via RevenueCat)")
-                // Server'ı güncelle (opsiyonel)
+                // Transitional: the server should derive is_pro from RevenueCat
+                // (see API_DOCS.md) and ignore this client-sent value once it does.
                 Task { try? await AuthService.shared.updateProStatus(isPro: true) }
             } else {
                 Logger.app.logDebug("ℹ️ [IAP] User status updated to: FREE")

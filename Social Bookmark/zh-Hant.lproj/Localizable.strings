@@ -305,6 +305,7 @@
 "source.github" = "GitHub";
 "source.article" = "文章";
 "source.blog" = "部落格";
+"source.manual" = "手動";
 "source.other" = "其他";
 
 // MARK: - Previews & Special Content
@@ -480,6 +481,8 @@
 "sync.cache_footer" = "清除快取可以釋放設備空間。";
 
 "sync.error.not_authenticated" = "請登入";
+"sync.error.session_expired" = "工作階段已過期，請重新登入";
+"sync.encryption_key_missing_hint" = "此裝置上沒有你的加密金鑰，因此無法讀取你的資料。請在另一台裝置的「設定 > 同步 > 加密」中匯出金鑰，然後在此處匯入。如果已開啟 iCloud 鑰匙圈，金鑰也可能會自動同步過來。";
 "sync.error.network" = "無網路連接";
 "sync.error.failed" = "同步失敗";
 "sync.error.conflict" = "偵測到數據衝突";
@@ -707,7 +710,7 @@
 "encryption.status.label" = "加密狀態";
 "encryption.status.active" = "已啟動";
 "encryption.status.inactive" = "未啟動";
-"encryption.status.footer" = "您的數據在設備上進行加密。伺服器僅儲存加密版本。";
+"encryption.status.footer" = "標題、連結、備註、標籤和分類名稱會在你的裝置上加密，伺服器只儲存加密後的內容。圖片、檔案以及為 AI 摘要傳送的文字不會加密。";
 "encryption.export.title" = "備份";
 "encryption.export.button" = "匯出密鑰";
 "encryption.export.key_label" = "您的加密密鑰：";
@@ -1066,3 +1069,8 @@
 "pro.badge" = "PRO";
 "auth.error.apple_token_missing" = "無法驗證 Apple 登入，請重試。";
 "auth.error.server_status %lld" = "伺服器錯誤：%lld";
+
+/* Plan limits (also returned by the server as 403) */
+"error.limit.bookmark_reached" = "已達到書籤上限。升級至 Pro 即可無限儲存。";
+"error.limit.category_reached" = "已達到分類上限。升級至 Pro 即可建立更多。";
+"error.limit.pro_required" = "這是 Pro 功能。請升級以繼續。";

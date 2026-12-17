@@ -178,3 +178,32 @@ Bu endpoint hem standart JSON hem de medya içeren `multipart/form-data` format�
 - `404`: Kaynak bulunamadı
 - `422`: Validasyon hatası (Eksik/yanlış parametre)
 - `500`: Sunucu hatası
+
+---
+
+## Backend'den Beklenenler (istemci 2026-12 sürümüyle)
+
+Aşağıdakiler iOS istemcisinin artık varsaydığı ya da beklediği davranışlardır. İlk iki madde güvenlik için gereklidir.
+
+### 1. Pro durumu sunucuda doğrulanmalı
+- İstemci artık RevenueCat'e backend kullanıcı kimliğiyle giriş yapar: `app_user_id` = kullanıcının UUID'si, **küçük harf** (`Purchases.logIn`).
+- Sunucu `is_pro` değerini RevenueCat'ten türetmeli: [RevenueCat webhook](https://www.revenuecat.com/docs/integrations/webhooks) (`INITIAL_PURCHASE`, `RENEWAL`, `EXPIRATION`, `CANCELLATION` vb.) veya REST API (`GET /v1/subscribers/{app_user_id}`). Pro sayılan entitlement'lar: `pro`, `premium`, `all_features`, `com.unal.Social-Bookmark`.
+- `PATCH /profile` içindeki `is_pro` alanı **yok sayılmalı**. İstemci geçiş süresince hâlâ `{"is_pro": true}` gönderiyor; kabul edilirse herhangi bir kullanıcı kendini Pro yapabilir. İstemci bu değeri hiçbir zaman `false` olarak göndermediği için abonelik bitince düşürme de ancak webhook ile mümkün.
+
+### 2. Ücretsiz plan limitleri sunucuda uygulanmalı
+- Limitler: **50 bookmark**, **10 kategori** (Pro: sınırsız). İstemcideki karşılığı `UsageLimitService.Limits`.
+- `POST /bookmarks/upsert` veya `POST /categories/upsert` yeni kayıt oluşturarak limiti aşacaksa istek **bütünüyle** reddedilmeli (kısmi kayıt yok). Var olan kayıtların güncellenmesi limitten etkilenmemeli.
+- Yanıt:
+  ```http
+  HTTP/1.1 403 Forbidden
+  {"message": "Bookmark limit reached", "code": "plan_limit_reached", "limit": "bookmarks"}
+  ```
+  `limit`: `bookmarks` veya `categories`. İstemci bunu `UsageLimitError`'a çevirip yükseltme mesajını gösterir.
+
+### 3. `category_id: null` anlamlıdır
+- Delta/list yanıtlarında `category_id` anahtarı gönderiliyor ve değeri `null` ise istemci bookmark'ı **kategorisiz** yapar. Anahtar hiç yoksa yerel kategoriye dokunmaz. Kategorisi kaldırılan bookmark için anahtar `null` olarak gönderilmeli.
+
+### 4. Senkronizasyon notları
+- İstemci artık her sync'te sadece değişen kayıtları ve en fazla **100'lük** parçalar halinde upsert eder.
+- `updated_at` her değişiklikte güncellenmeli; istemci çakışmada yerel ve sunucu `updated_at` değerlerini karşılaştırır.
+- Geçersiz ya da süresi dolmuş token için `401` dönülmeli; istemci kullanıcıya tekrar giriş yapmasını söyler.

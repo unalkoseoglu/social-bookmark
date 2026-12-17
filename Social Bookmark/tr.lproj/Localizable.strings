@@ -307,6 +307,7 @@
 "source.github" = "GitHub";
 "source.article" = "Makale";
 "source.blog" = "Blog";
+"source.manual" = "Manuel";
 "source.other" = "Diğer";
 
 // MARK: - Previews & Special Content
@@ -482,6 +483,8 @@
 "sync.cache_footer" = "Önbelleği temizlemek cihazınızda yer açar.";
 
 "sync.error.not_authenticated" = "Lütfen giriş yapın";
+"sync.error.session_expired" = "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın";
+"sync.encryption_key_missing_hint" = "Bu cihazda şifreleme anahtarı yok, bu yüzden verilerin okunamıyor. Diğer cihazında Ayarlar > Senkronizasyon > Şifreleme'den anahtarı dışa aktar ve burada içe aktar. iCloud Anahtar Zinciri açıksa anahtar kendiliğinden de gelebilir.";
 "sync.error.network" = "Ağ bağlantısı yok";
 "sync.error.failed" = "Eşitleme başarısız";
 "sync.error.conflict" = "Veri çakışması algılandı";
@@ -709,7 +712,7 @@
 "encryption.status.label" = "Şifreleme Durumu";
 "encryption.status.active" = "Aktif";
 "encryption.status.inactive" = "Pasif";
-"encryption.status.footer" = "Verileriniz cihazınızda şifrelenir. Sunucuda sadece şifrelenmiş versiyon saklanır.";
+"encryption.status.footer" = "Başlık, bağlantı, not, etiket ve kategori adları cihazınızda şifrelenir; sunucuda bunların yalnızca şifreli hali saklanır. Görseller, dosyalar ve AI özeti için gönderilen metin şifrelenmez.";
 "encryption.export.title" = "Yedekle";
 "encryption.export.button" = "Anahtarı Dışa Aktar";
 "encryption.export.key_label" = "Şifreleme Anahtarınız:";
@@ -1064,3 +1067,8 @@
 "pro.badge" = "PRO";
 "auth.error.apple_token_missing" = "Apple girişi doğrulanamadı. Lütfen tekrar dene.";
 "auth.error.server_status %lld" = "Sunucu hatası: %lld";
+
+/* Plan limits (also returned by the server as 403) */
+"error.limit.bookmark_reached" = "Yer işareti sınırına ulaştın. Sınırsız kayıt için Pro'ya geç.";
+"error.limit.category_reached" = "Kategori sınırına ulaştın. Daha fazlası için Pro'ya geç.";
+"error.limit.pro_required" = "Bu bir Pro özelliği. Devam etmek için Pro'ya geç.";

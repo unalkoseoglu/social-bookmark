@@ -58,7 +58,33 @@ final class EncryptionService: ObservableObject {
         return key
     }
     
-    /// Mevcut key'i al veya yeni oluştur
+    /// Loads the key from the Keychain without ever creating one.
+    /// Returns nil when this device has no key yet (e.g. iCloud Keychain has not synced it).
+    @discardableResult
+    func loadExistingKey() -> SymmetricKey? {
+        if let cachedKey {
+            return cachedKey
+        }
+        guard let key = retrieveKeyFromKeychain() else {
+            return nil
+        }
+        cachedKey = key
+        isKeyAvailable = true
+        return key
+    }
+
+    /// The key for encrypting/decrypting. Never creates one: a new key on a device that
+    /// should share an existing key would make the user's synced data unreadable.
+    private func requireKey() throws -> SymmetricKey {
+        guard let key = loadExistingKey() else {
+            throw EncryptionError.keyNotFound
+        }
+        return key
+    }
+
+    /// Mevcut key'i al veya yeni oluştur.
+    /// ⚠️ Only call when it is known that no key exists for this user anywhere
+    /// (see `SyncService.downloadFromCloud`); otherwise use `loadExistingKey()`.
     func getOrCreateKey() throws -> SymmetricKey {
         // Cache'de varsa döndür
         if let cached = cachedKey {
@@ -82,7 +108,7 @@ final class EncryptionService: ObservableObject {
     /// Key'i export et (backup için)
     /// Base64 encoded string döndürür
     func exportKey() throws -> String {
-        let key = try getOrCreateKey()
+        let key = try requireKey()
         let keyData = key.withUnsafeBytes { Data($0) }
         return keyData.base64EncodedString()
     }
@@ -129,7 +155,7 @@ final class EncryptionService: ObservableObject {
     }
     
     func encrypt(_ plainData: Data) throws -> EncryptedData {
-        let key = try getOrCreateKey()
+        let key = try requireKey()
         let nonce = AES.GCM.Nonce()
         let sealedBox = try AES.GCM.seal(plainData, using: key, nonce: nonce)
         
@@ -152,7 +178,7 @@ final class EncryptionService: ObservableObject {
     }
     
     func decrypt(_ encrypted: EncryptedData) throws -> Data {
-        let key = try getOrCreateKey()
+        let key = try requireKey()
         
         guard let combined = Data(base64Encoded: encrypted.ciphertext) else {
             throw EncryptionError.invalidCiphertext
@@ -471,7 +497,9 @@ struct EncryptionKeyBackupView: View {
                 Text(NSLocalizedString("encryption.sync.footer", comment: "Footer text"))
             }
             
-            // Reset (Danger Zone)
+            #if DEBUG
+            // Reset (Danger Zone) — a new key makes every encrypted record already on the
+            // server unreadable, so this stays a developer tool and is not shipped.
             Section {
                 Button(role: .destructive) {
                     showingResetAlert = true
@@ -486,6 +514,7 @@ struct EncryptionKeyBackupView: View {
             } footer: {
                 Text(NSLocalizedString("encryption.danger.footer", comment: "Warning"))
             }
+            #endif
         }
         .navigationTitle(NSLocalizedString("encryption.navigation_title", comment: "Encryption"))
         .alert(NSLocalizedString("encryption.alert.info", comment: "Info"), isPresented: $showingExportAlert) {
@@ -514,9 +543,12 @@ struct EncryptionKeyBackupView: View {
     
     private func importKeyAction() {
         do {
-            try encryptionService.importKey(base64String: importKey)
+            try encryptionService.importKey(base64String: importKey.trimmingCharacters(in: .whitespacesAndNewlines))
             alertMessage = NSLocalizedString("encryption.alert.import_success", comment: "Success message")
             importKey = ""
+            // Download everything again with the restored key; records skipped or blocked
+            // while the key was missing are applied now.
+            Task { await SyncService.shared.forceFullSync() }
         } catch {
             alertMessage = error.localizedDescription
         }

@@ -162,7 +162,20 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         }
         
         Logger.auth.debug("📡 Fetching user profile from API...")
-        let profile: UserProfile? = try? await network.request(endpoint: APIConstants.Endpoints.profile)
+        let profile: UserProfile?
+        do {
+            profile = try await network.request(endpoint: APIConstants.Endpoints.profile)
+        } catch NetworkError.unauthorized {
+            profile = nil // The server rejected the token: there is no session.
+        } catch {
+            // Offline, timeout or a server error says nothing about the session. Treating it as
+            // "no user" made the app open a new account and wipe local data, so keep the last user.
+            if let lastId = defaults.string(forKey: "session_last_user_id"), let uuid = UUID(uuidString: lastId) {
+                Logger.auth.warning("⚠️ Profile fetch failed (\(error.localizedDescription)); keeping last session offline")
+                return AuthUser(id: uuid, email: nil, isAnonymous: defaults.bool(forKey: "session_is_anonymous"))
+            }
+            profile = nil
+        }
         if let profile {
             let user = AuthUser(id: profile.id, email: profile.email, isAnonymous: profile.isAnonymous)
             cachedUser = user

@@ -30,6 +30,9 @@ final class Category {
     
     /// Sunucudan gelen bookmark sayısı (YENİ)
     var bookmarksCount: Int? = 0
+
+    /// See `Bookmark.lastSyncedAt`.
+    var lastSyncedAt: Date? = nil
     
     // MARK: - Computed Properties
     

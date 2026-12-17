@@ -72,6 +72,11 @@ final class Bookmark {
     /// Özetin üretildiği tarih
     var aiSummaryGeneratedAt: Date?
 
+    /// When this record was last confirmed equal to the server copy (a successful upload,
+    /// or a server version applied locally). Changed after this = not yet uploaded.
+    /// Optional so SwiftData adds it with a lightweight migration.
+    var lastSyncedAt: Date? = nil
+
     /// Transient data (sadece sync sırasında kullanılır, veritabanına kaydedilmez)
     @Transient var fileData: Data?
     

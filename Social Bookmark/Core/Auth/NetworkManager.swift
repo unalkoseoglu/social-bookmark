@@ -25,11 +25,20 @@ enum NetworkError: LocalizedError {
     }
 }
 
+extension Notification.Name {
+    /// Posted (on the main thread) when the server rejects the stored token with 401.
+    static let authSessionExpired = Notification.Name("authSessionExpired")
+}
+
 final class NetworkManager {
     static let shared = NetworkManager()
     
     private let session: URLSession
     private let decoder: JSONDecoder
+
+    private let sessionExpiredLock = NSLock()
+    private var lastSessionExpiredNotice: Date?
+    private static let sessionExpiredNoticeInterval: TimeInterval = 600
     
     private init() {
         let configuration = URLSessionConfiguration.default
@@ -71,6 +80,7 @@ final class NetworkManager {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         
         // Auth token
+        let sentToken = AuthTokenStore.token != nil
         if let token = AuthTokenStore.token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -117,8 +127,10 @@ final class NetworkManager {
                     throw NetworkError.decodingError
                 }
             case 401:
+                reportSessionExpired(sentToken: sentToken)
                 throw NetworkError.unauthorized
             case 403:
+                if let limitError = Self.planLimitError(from: data) { throw limitError }
                 throw NetworkError.forbidden
             default:
                 if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
@@ -164,6 +176,7 @@ final class NetworkManager {
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         
+        let sentToken = AuthTokenStore.token != nil
         if let token = AuthTokenStore.token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -214,6 +227,11 @@ final class NetworkManager {
             
             if httpResponse.statusCode >= 200 && httpResponse.statusCode < 300 {
                 return try decoder.decode(T.self, from: data)
+            } else if httpResponse.statusCode == 401 {
+                reportSessionExpired(sentToken: sentToken)
+                throw NetworkError.unauthorized
+            } else if httpResponse.statusCode == 403, let limitError = Self.planLimitError(from: data) {
+                throw limitError
             } else {
                 if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
                     throw NetworkError.serverError(serverError.message)
@@ -238,8 +256,60 @@ final class NetworkManager {
     }
 }
 
+extension NetworkManager {
+    /// A 401 for a request that carried a token means the stored session is no longer valid.
+    /// Throttled so a burst of failing requests produces one notice.
+    fileprivate func reportSessionExpired(sentToken: Bool) {
+        guard sentToken else { return }
+
+        sessionExpiredLock.lock()
+        let now = Date()
+        let shouldNotify = lastSessionExpiredNotice.map {
+            now.timeIntervalSince($0) > Self.sessionExpiredNoticeInterval
+        } ?? true
+        if shouldNotify { lastSessionExpiredNotice = now }
+        sessionExpiredLock.unlock()
+
+        guard shouldNotify else { return }
+        Logger.network.warning("🔒 [Network] Server rejected the stored token (401)")
+        Task { @MainActor in
+            NotificationCenter.default.post(name: .authSessionExpired, object: nil)
+        }
+    }
+}
+
+extension NetworkManager {
+    /// The server answers 403 with `{"code": "plan_limit_reached", "limit": "bookmarks" | "categories"}`
+    /// when a free account would exceed its plan (see API_DOCS.md). Mapped to the same error the
+    /// app's own limit checks use, so the existing upgrade messaging applies.
+    static func planLimitError(from data: Data) -> UsageLimitError? {
+        guard let response = try? JSONDecoder().decode(ServerErrorResponse.self, from: data),
+              response.code == "plan_limit_reached" else { return nil }
+        switch response.limit {
+        case "categories": return .categoryLimitReached
+        case "bookmarks": return .bookmarkLimitReached
+        default: return .proFeatureRequired
+        }
+    }
+}
+
 struct ServerErrorResponse: Decodable {
     let message: String
+    /// Machine-readable error code, e.g. `plan_limit_reached`.
+    let code: String?
+    /// For `plan_limit_reached`: which limit was hit (`bookmarks` or `categories`).
+    let limit: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case message, code, limit
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        message = try container.decodeIfPresent(String.self, forKey: .message) ?? ""
+        code = try container.decodeIfPresent(String.self, forKey: .code)
+        limit = try container.decodeIfPresent(String.self, forKey: .limit)
+    }
 }
 
 // MARK: - Network Logger

@@ -236,31 +236,19 @@ final class AccountMigrationService: ObservableObject {
             let bookmarks = try modelContext.fetch(FetchDescriptor<Bookmark>())
             let categories = try modelContext.fetch(FetchDescriptor<Category>())
             
-            Logger.auth.info("📊 [MIGRATION] Found \\(bookmarks.count) bookmarks, \\(categories.count) categories locally")
+            Logger.auth.info("📊 [MIGRATION] Found \(bookmarks.count) bookmarks, \(categories.count) categories locally")
             
-            if bookmarks.isEmpty && categories.isEmpty {
-                Logger.auth.info("⚠️ [MIGRATION] No local data to migrate, will sync from server")
-                
-                // Force full sync to get server data
-                await SyncService.shared.forceFullSync()
-            } else {
-                Logger.auth.info("📤 [MIGRATION] Uploading local data to Laravel...")
-                
-                // Upload local data to Laravel
-                try await SyncService.shared.uploadToCloud()
-                
-                Logger.auth.info("✅ [MIGRATION] Upload complete, now syncing from server...")
-                
-                // Then sync down any server changes
-                await SyncService.shared.forceFullSync()
-            }
+            // A full sync downloads and merges first, then uploads what is still unsent.
+            // Uploading first would overwrite newer server changes with stale local copies.
+            Logger.auth.info("🔄 [MIGRATION] Running full sync to merge local and server data...")
+            await SyncService.shared.forceFullSync()
             
             // Mark migration as complete
             defaults.set(true, forKey: didMigrateToLaravelKey)
             Logger.auth.info("✅ [MIGRATION] Migration complete!")
             
         } catch {
-            Logger.auth.error("❌ [MIGRATION] Failed: \\(error.localizedDescription)")
+            Logger.auth.error("❌ [MIGRATION] Failed: \(error.localizedDescription)")
             // Don't mark as complete so we retry next time
         }
     }

@@ -3,7 +3,10 @@ import Security
 
 enum APIConstants {
     #if DEBUG
-    static let baseURLString = "https://linkbookmark.tarikmaden.com/api/v1"
+    /// Debug builds can point at another server (e.g. a local one) with the
+    /// `API_BASE_URL` launch environment variable; release builds never read it.
+    static let baseURLString = ProcessInfo.processInfo.environment["API_BASE_URL"]
+        ?? "https://linkbookmark.tarikmaden.com/api/v1"
     #else
     static let baseURLString = "https://linkbookmark.tarikmaden.com/api/v1"
     #endif

@@ -305,6 +305,7 @@
 "source.github" = "GitHub";
 "source.article" = "مقال";
 "source.blog" = "مدونة";
+"source.manual" = "يدوي";
 "source.other" = "أخرى";
 
 // MARK: - Previews & Special Content
@@ -480,6 +481,8 @@
 "sync.cache_footer" = "مسح الذاكرة المؤقتة يوفر مساحة على جهازك.";
 
 "sync.error.not_authenticated" = "يرجى تسجيل الدخول";
+"sync.error.session_expired" = "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى";
+"sync.encryption_key_missing_hint" = "لا يحتوي هذا الجهاز على مفتاح التشفير الخاص بك، لذا لا يمكن قراءة بياناتك. على جهازك الآخر، صدّر المفتاح من الإعدادات > المزامنة > التشفير واستورده هنا. إذا كانت سلسلة مفاتيح iCloud مفعّلة، فقد يصل المفتاح تلقائيًا.";
 "sync.error.network" = "لا يوجد اتصال بالإنترنت";
 "sync.error.failed" = "فشلت المزامنة";
 "sync.error.conflict" = "تم اكتشاف تعارض في البيانات";
@@ -705,7 +708,7 @@
 "encryption.status.label" = "حالة التشفير";
 "encryption.status.active" = "نشط";
 "encryption.status.inactive" = "غير نشط";
-"encryption.status.footer" = "بياناتك مشفرة على جهازك. السيرفر يخزن النسخة المشفرة فقط.";
+"encryption.status.footer" = "تُشفَّر العناوين والروابط والملاحظات والوسوم وأسماء الفئات على جهازك، ولا يخزن الخادم إلا نسختها المشفرة. أما الصور والملفات والنص المرسل لملخصات الذكاء الاصطناعي فلا تُشفَّر.";
 "encryption.export.title" = "نسخ احتياطي";
 "encryption.export.button" = "تصدير المفتاح";
 "encryption.export.key_label" = "مفتاح التشفير الخاص بك:";
@@ -1064,3 +1067,8 @@
 "pro.badge" = "PRO";
 "auth.error.apple_token_missing" = "تعذّر التحقق من تسجيل الدخول عبر Apple. يُرجى المحاولة مرة أخرى.";
 "auth.error.server_status %lld" = "خطأ في الخادم: %lld";
+
+/* Plan limits (also returned by the server as 403) */
+"error.limit.bookmark_reached" = "وصلت إلى حد الإشارات المرجعية. قم بالترقية إلى Pro لحفظ غير محدود.";
+"error.limit.category_reached" = "وصلت إلى حد الفئات. قم بالترقية إلى Pro لإنشاء المزيد.";
+"error.limit.pro_required" = "هذه ميزة Pro. يرجى الترقية للمتابعة.";

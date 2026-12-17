@@ -162,28 +162,30 @@ struct DeltaSyncResponse: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
-        // Handle updatedCategories: Try decoding as Array first, then fall back to Dictionary (PHP/Laravel behavior with sparse arrays)
-        if let array = try? container.decode([CloudCategory].self, forKey: .updatedCategories) {
-            updatedCategories = array
-        } else if let dict = try? container.decode([String: CloudCategory].self, forKey: .updatedCategories) {
-            updatedCategories = Array(dict.values)
-        } else {
-            // Default to empty if key is missing or null
-            updatedCategories = []
-        }
-        
-        // Handle updatedBookmarks: Try decoding as Array first, then fall back to Dictionary
-        if let array = try? container.decode([CloudBookmark].self, forKey: .updatedBookmarks) {
-            updatedBookmarks = array
-        } else if let dict = try? container.decode([String: CloudBookmark].self, forKey: .updatedBookmarks) {
-            updatedBookmarks = Array(dict.values)
-        } else {
-            // Default to empty if key is missing or null
-            updatedBookmarks = []
-        }
+        updatedCategories = try Self.decodeList(CloudCategory.self, forKey: .updatedCategories, in: container)
+        updatedBookmarks = try Self.decodeList(CloudBookmark.self, forKey: .updatedBookmarks, in: container)
         
         deletedIds = try container.decode([String: [String]].self, forKey: .deletedIds)
         currentServerTime = try container.decode(String.self, forKey: .currentServerTime)
+    }
+
+    /// Missing or null means "nothing changed". A list (or a PHP-style keyed object) is decoded;
+    /// anything that fails to decode throws, so a sync never silently treats real changes as none
+    /// and advances its timestamp past them.
+    private static func decodeList<T: Decodable>(
+        _ type: T.Type,
+        forKey key: CodingKeys,
+        in container: KeyedDecodingContainer<CodingKeys>
+    ) throws -> [T] {
+        guard container.contains(key), try !container.decodeNil(forKey: key) else { return [] }
+        do {
+            return try container.decode([T].self, forKey: key)
+        } catch let arrayError {
+            if let dict = try? container.decode([String: T].self, forKey: key) {
+                return Array(dict.values)
+            }
+            throw arrayError
+        }
     }
 }
 
@@ -267,6 +269,10 @@ struct CloudBookmark: Codable, Identifiable {
     let id: UUID
     var localId: UUID?
     var categoryId: UUID?
+    /// True when the server response carried a `category_id` key (even if null).
+    /// A null value then means "uncategorized" and must clear the local category;
+    /// a missing key means the server did not say anything about the category.
+    var includesCategoryId: Bool = false
     var title: String
     var url: String?
     var note: String?
@@ -302,6 +308,7 @@ struct CloudBookmark: Codable, Identifiable {
         id = try container.decode(UUID.self, forKey: .id)
         localId = try container.decodeIfPresent(UUID.self, forKey: .localId)
         categoryId = try container.decodeIfPresent(UUID.self, forKey: .categoryId)
+        includesCategoryId = container.contains(.categoryId)
         title = try container.decode(String.self, forKey: .title)
         url = try container.decodeIfPresent(String.self, forKey: .url)
         note = try container.decodeIfPresent(String.self, forKey: .note)
@@ -369,6 +376,48 @@ struct CloudBookmark: Codable, Identifiable {
         try container.encodeIfPresent(isEncrypted, forKey: .isEncrypted)
         try container.encodeIfPresent(createdAt, forKey: .createdAt)
         try container.encodeIfPresent(updatedAt, forKey: .updatedAt)
+    }
+}
+
+// MARK: - Sync merge policy
+
+/// Pure decision rules used by `SyncService`, kept free of SwiftData so they can be unit tested.
+enum SyncMergePolicy {
+    /// Upserts are sent in chunks so a large library never becomes one huge request.
+    static let uploadBatchSize = 100
+
+    /// A local record has unsent changes when it was modified after it was last in sync
+    /// with the server. A record never confirmed in sync is treated as unsent.
+    static func hasUnsentChanges(localUpdatedAt: Date, lastSyncedAt: Date?) -> Bool {
+        guard let lastSyncedAt else { return true }
+        return localUpdatedAt > lastSyncedAt
+    }
+
+    /// Decides whether a downloaded record may overwrite the local copy.
+    /// The server wins unless the local copy has unsent changes that are at least as recent.
+    static func shouldApplyCloud(
+        localUpdatedAt: Date,
+        cloudUpdatedAt: Date?,
+        lastSyncedAt: Date?
+    ) -> Bool {
+        guard hasUnsentChanges(localUpdatedAt: localUpdatedAt, lastSyncedAt: lastSyncedAt) else {
+            return true
+        }
+        guard let cloudUpdatedAt else { return false }
+        return cloudUpdatedAt > localUpdatedAt
+    }
+
+    /// Server timestamps are clamped to the local clock. Otherwise a server clock running
+    /// ahead would make every downloaded record look locally modified and upload it again.
+    static func clampedCloudDate(_ date: Date?, now: Date = Date()) -> Date? {
+        date.map { min($0, now) }
+    }
+
+    static func batches<T>(_ items: [T], size: Int = uploadBatchSize) -> [[T]] {
+        guard size > 0, !items.isEmpty else { return items.isEmpty ? [] : [items] }
+        return stride(from: 0, to: items.count, by: size).map {
+            Array(items[$0..<min($0 + size, items.count)])
+        }
     }
 }
 
