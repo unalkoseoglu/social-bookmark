@@ -1024,6 +1024,7 @@ struct BookmarkDetailView: View {
                         isSummarizing = false
                     }
                     viewModel.bookmarkRepository.update(bookmark)
+                    ReviewManager.shared.record(.summaryReady)
                 }
             } catch {
                 await MainActor.run {

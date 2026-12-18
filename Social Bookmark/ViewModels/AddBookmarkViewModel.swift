@@ -17,6 +17,9 @@ import OSLog
 
 @Observable
 final class AddBookmarkViewModel {
+    /// Set by the main app (not the share extension) to react to an in-app save.
+    nonisolated(unsafe) static var onBookmarkSaved: (@MainActor () -> Void)?
+
     // MARK: - Form State
     
     var title = ""
@@ -347,6 +350,7 @@ final class AddBookmarkViewModel {
             
             await MainActor.run {
                 resetForm()
+                Self.onBookmarkSaved?()
             }
             return true
         } catch {

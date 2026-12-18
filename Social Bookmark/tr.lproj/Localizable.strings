@@ -32,7 +32,8 @@
 
 // MARK: - Auth
 "auth.welcome_title" = "Link Bookmark";
-"auth.welcome_subtitle" = "Sosyal medya içeriklerinizi her yerden kaydedin, düzenleyin ve erişin.";
+"auth.signin_title" = "Hesabına giriş yap";
+"auth.welcome_subtitle" = "Kayıtların, kategorilerin ve podcast'lerin tüm cihazlarında seninle olsun.";
 "auth.or_divider" = "veya";
 "auth.continue_anonymously" = "Hesapsız Devam Et";
 "auth.sign_in_apple" = "Apple ile Giriş Yap";
@@ -750,37 +751,13 @@
 "encryption.error.keychain_error" = "Keychain hatası: %d";
 
 // MARK: - Onboarding
-"onboarding.welcome.title" = "Link Bookmark'a Hoş Geldiniz!";
-"onboarding.welcome.subtitle" = "İçeriklerinizi her yerden kaydedin, düzenleyin ve erişin";
-"onboarding.sources.title" = "Tüm Favorileriniz Tek Bir Yerde";
-"onboarding.sources.subtitle" = "Twitter, Reddit, LinkedIn, Medium ve daha fazlasından içerik kaydedin";
-"onboarding.sources.features.smart" = "✨ Akıllı içerik ayıklama";
-"onboarding.sources.features.ocr" = "📸 Görsellerdeki metni oku (OCR)";
-"onboarding.sources.features.web" = "🔗 Web sayfalarını tam içerikle kaydet";
 
-"onboarding.share.title" = "Her Yerden Tek Dokunuşla Kaydet";
-"onboarding.share.subtitle" = "Safari, Twitter, Reddit gibi herhangi bir uygulamadan paylaşım menüsünü kullanın...";
-"onboarding.share.step1" = "Herhangi bir uygulamada paylaş butonuna dokunun";
-"onboarding.share.step2" = "Link Bookmark'ı seçin";
-"onboarding.share.step3" = "İçerik otomatik olarak kaydedilir ve kategorize edilir";
-"onboarding.share.reminder" = "İlk kullanımda Paylaşım Eklentisini etkinleştirmeyi unutmayın!";
-"onboarding.search.title" = "Her Şeyi Anında Bulun";
-"onboarding.search.subtitle" = "Güçlü arama ile tüm içerikleriniz, başlıklar, açıklamalar ve tam metinler arasında arama yapın";
-"onboarding.search.features.fulltext" = "📝 Tam metin arama - tüm içerikte ara";
-"onboarding.search.features.filter" = "🏷️ Kategorilere göre filtrele";
-"onboarding.search.features.sync" = "☁️ Tüm cihazlarınızda eşitleyin";
-"onboarding.search.features.secure" = "🔐 Uçtan uca şifreleme ile güvende";
-"onboarding.notifications.title" = "Hiçbir Şeyi Kaçırmayın";
-"onboarding.notifications.subtitle" = "Önemli güncellemeler ve okuma hatırlatıcıları ile yer işaretlerinizi daha verimli kullanın.";
-"onboarding.notifications.feature1" = "Okuma hatırlatıcıları";
-"onboarding.notifications.feature2" = "Yeni özellik duyuruları";
-"onboarding.notifications.feature3" = "Güvenli ve gizli bildirimler";
 
 "home.notification_card.title" = "Bildirimleri Etkinleştir";
 "home.notification_card.subtitle" = "Hatırlatıcılar ve güncellemeler için bildirimleri açın.";
 "home.notification_card.button" = "Şimdi Etkinleştir";
 
-"onboarding.action.login" = "Hesabınız var mı? Giriş Yapın";
+"onboarding.action.login" = "Zaten hesabın var mı? Giriş yap";
 "common.skip" = "Atla";
 
 // MARK: - Paywall
@@ -1276,3 +1253,23 @@
 "paywall.success.welcome_title" = "Pro'ya hoş geldin";
 "paywall.signin_prompt" = "Pro'ya geçmek için önce giriş yap.";
 "settings.privacy_policy" = "Gizlilik Politikası";
+
+// Notification primer
+"primer.notifications.title" = "Haberdar olmak ister misin?";
+"primer.notifications.subtitle" = "Sadece işine yarayacak anlarda bildirim gönderiyoruz.";
+"primer.notifications.point_podcast" = "Podcast'in hazır olduğunda haber ver";
+"primer.notifications.point_reminder" = "Kaydettiklerini okumayı hatırlat";
+"primer.notifications.point_quiet" = "Reklam ya da gereksiz bildirim yok";
+"primer.notifications.allow" = "Bildirimleri aç";
+"primer.notifications.later" = "Şimdi değil";
+"onboarding.v2.welcome.title" = "Okuduğun her şey, tek yerde";
+"onboarding.v2.welcome.subtitle" = "Linkleri, videoları ve yazıları kaydet; istediğin an kaldığın yerden devam et.";
+"onboarding.v2.share.title" = "Her uygulamadan tek dokunuşla kaydet";
+"onboarding.v2.share.subtitle" = "Safari, YouTube, X veya Instagram'da Paylaş'a dokun ve Link Bookmark'ı seç.";
+"onboarding.v2.share.tip" = "Göremezsen paylaşım menüsünde Daha Fazla'dan ekleyebilirsin.";
+"onboarding.v2.share.saved" = "Kaydedildi";
+"onboarding.v2.summary.title" = "Uzun yazıları saniyede özetle";
+"onboarding.v2.summary.subtitle" = "AI özeti ile bir içeriğin okumaya değer olup olmadığını hemen anla.";
+"onboarding.v2.podcast.title" = "Kaydettiklerini yolda dinle";
+"onboarding.v2.podcast.subtitle" = "Seçtiğin içerikler iki sunuculu kısa bir podcast bölümüne dönüşür.";
+"onboarding.progress %lld %lld" = "Adım %lld / %lld";

@@ -59,6 +59,10 @@ struct Social_BookmarkApp: App {
         initializeOneSignal(launchOptions: nil)
         SubscriptionManager.shared.configure()
         ReviewManager.shared.logLaunch()
+        AddBookmarkViewModel.onBookmarkSaved = {
+            ReviewManager.shared.record(.bookmarkSaved)
+            NotificationPrimer.shared.considerAfterSave()
+        }
     }
     
     var body: some Scene {

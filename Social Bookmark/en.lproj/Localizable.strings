@@ -32,8 +32,9 @@
 "common.show_more" = "Show More";
 
 // MARK: - Auth
-"auth.welcome_title" = "Social Bookmark";
-"auth.welcome_subtitle" = "Save, organize and access your social media content from anywhere.";
+"auth.welcome_title" = "Link Bookmark";
+"auth.signin_title" = "Sign in to your account";
+"auth.welcome_subtitle" = "Keep your saves, categories and podcasts with you on every device.";
 "auth.or_divider" = "or";
 "auth.continue_anonymously" = "Continue Without Account";
 "auth.sign_in_apple" = "Sign in with Apple";
@@ -792,39 +793,15 @@
 "encryption.error.keychain_error" = "Keychain error: %d";
 
 // MARK: - Onboarding
-"onboarding.welcome.title" = "Welcome to Social Bookmark!";
-"onboarding.welcome.subtitle" = "Save, organize, and access your content from anywhere";
 
-"onboarding.sources.title" = "All Your Favorites in One Place";
-"onboarding.sources.subtitle" = "Save content from Twitter, Reddit, LinkedIn, Medium and more";
-"onboarding.sources.features.smart" = "✨ Smart content extraction";
-"onboarding.sources.features.ocr" = "📸 Read text in images (OCR)";
-"onboarding.sources.features.web" = "🔗 Save web pages with full content";
 
-"onboarding.share.title" = "Save with One Tap, Anywhere";
-"onboarding.share.subtitle" = "Use the share menu from any app like Safari, Twitter, Reddit...";
-"onboarding.share.step1" = "Tap the share button in any app";
-"onboarding.share.step2" = "Select Social Bookmark";
-"onboarding.share.step3" = "Content is automatically saved and categorized";
-"onboarding.share.reminder" = "Don't forget to enable the Share Extension on first use!";
 
-"onboarding.search.title" = "Find Anything Instantly";
-"onboarding.search.subtitle" = "Search across all your content, titles, descriptions and full texts with powerful search";
-"onboarding.search.features.fulltext" = "📝 Full-text search - search in all content";
-"onboarding.search.features.filter" = "🏷️ Filter by categories";
-"onboarding.search.features.sync" = "☁️ Sync across all your devices";
-"onboarding.search.features.secure" = "🔐 Secure with end-to-end encryption";
-"onboarding.notifications.title" = "Never Miss a Thing";
-"onboarding.notifications.subtitle" = "Use your bookmarks more efficiently with important updates and reading reminders.";
-"onboarding.notifications.feature1" = "Reading reminders";
-"onboarding.notifications.feature2" = "New feature announcements";
-"onboarding.notifications.feature3" = "Secure and private notifications";
 
 "home.notification_card.title" = "Enable Notifications";
 "home.notification_card.subtitle" = "Activate notifications for reminders and updates.";
 "home.notification_card.button" = "Enable Now";
 
-"onboarding.action.login" = "Have an account? Sign In";
+"onboarding.action.login" = "Already have an account? Sign in";
 "common.skip" = "Skip";
 
 // MARK: - Paywall
@@ -1320,3 +1297,23 @@
 "paywall.success.welcome_title" = "Welcome to Pro";
 "paywall.signin_prompt" = "Sign in to upgrade to Pro.";
 "settings.privacy_policy" = "Privacy Policy";
+
+// Notification primer
+"primer.notifications.title" = "Want a heads-up?";
+"primer.notifications.subtitle" = "We only notify you when it's actually useful.";
+"primer.notifications.point_podcast" = "When your podcast is ready";
+"primer.notifications.point_reminder" = "Reminders to read what you saved";
+"primer.notifications.point_quiet" = "No ads, no noise";
+"primer.notifications.allow" = "Turn on notifications";
+"primer.notifications.later" = "Not now";
+"onboarding.v2.welcome.title" = "Everything you read, in one place";
+"onboarding.v2.welcome.subtitle" = "Save links, videos and articles, and pick up where you left off.";
+"onboarding.v2.share.title" = "Save from any app in one tap";
+"onboarding.v2.share.subtitle" = "Tap Share in Safari, YouTube, X or Instagram and choose Link Bookmark.";
+"onboarding.v2.share.tip" = "Don't see it? Add it from More in the share menu.";
+"onboarding.v2.share.saved" = "Saved";
+"onboarding.v2.summary.title" = "Summarize long reads in seconds";
+"onboarding.v2.summary.subtitle" = "An AI summary tells you right away whether it's worth reading.";
+"onboarding.v2.podcast.title" = "Listen to your saves on the go";
+"onboarding.v2.podcast.subtitle" = "Your picks become a short two-host podcast episode.";
+"onboarding.progress %lld %lld" = "Step %lld of %lld";

@@ -25,6 +25,7 @@ struct RootView: View {
     @StateObject private var notificationManager = NotificationManager.shared
     @StateObject private var podcastPlayer = PodcastPlayer.shared
     @ObservedObject private var languageManager = LanguageManager.shared
+    @ObservedObject private var notificationPrimer = NotificationPrimer.shared
     
     @Environment(\.scenePhase) private var scenePhase
     
@@ -88,6 +89,9 @@ struct RootView: View {
                     .sheet(isPresented: $showingNotificationReview) {
                         DailyReviewView(viewModel: homeViewModel)
                     }
+                    .sheet(isPresented: $notificationPrimer.isPresented) {
+                        NotificationPrimerSheet(primer: notificationPrimer)
+                    }
                     .podcastReadyBanner(scope: .whenModalPodcastSheetsHidden)
             }
         }
@@ -137,26 +141,10 @@ struct RootView: View {
         .onChange(of: scenePhase) { oldPhase, newPhase in
             handleScenePhaseChange(from: oldPhase, to: newPhase)
         }
-        .onChange(of: showPaywall) { oldVal, newVal in
-            // Paywall kapandığında (yeni kullanıcı akışı)
-            if oldVal == true && newVal == false {
-                requestNotificationPermissionIfNeeded()
-            }
-        }
         .environment(\.locale, languageManager.currentLanguage.locale)
         .environmentObject(podcastPlayer)
     }
 
-    private func requestNotificationPermissionIfNeeded() {
-        // Zaten izin verilmişse tekrar sorma
-        guard !NotificationManager.shared.isAuthorized else { return }
-        
-        // Bir saniye bekle ki UI kendine gelsin (sheet kapandıktan hemen sonra çıkmasın)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            NotificationManager.shared.requestAuthorization()
-        }
-    }
-    
     // MARK: - Loading View
     
     private var loadingView: some View {
@@ -240,8 +228,7 @@ struct RootView: View {
             Logger.sync.info("✅ [RootView] User authenticated - triggering sync")
             await performInitialSync()
             
-            // Mevcut kullanıcılar için (Splash sonrası)
-            requestNotificationPermissionIfNeeded()
+            // Bildirim izni açılışta istenmez: kayıttan sonra veya arka plandan dönüşte (NotificationPrimer).
             PodcastEpisodeStore.shared.resumePendingEpisodes()
         } else {
             Logger.sync.warning("⚠️ [RootView] User not authenticated - skipping sync")
@@ -268,6 +255,10 @@ struct RootView: View {
             }
             if sessionStore.isAuthenticated {
                 PodcastEpisodeStore.shared.resumePendingEpisodes()
+            }
+            // Bildirim iznini ilk açılışta değil, kullanıcı birkaç içerik kaydettikten sonra iste.
+            if oldPhase == .background && !showOnboarding && !showPaywall && !justFinishedOnboarding {
+                NotificationPrimer.shared.considerOnForeground(bookmarkCount: homeViewModel.bookmarks.count)
             }
             
         case .inactive:

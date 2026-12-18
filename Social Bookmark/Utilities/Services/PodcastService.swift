@@ -1018,6 +1018,7 @@ final class PodcastEpisodeStore: ObservableObject {
         guard UIApplication.shared.applicationState == .active else { return }
         bannerDismissTask?.cancel()
         readyBannerEpisode = episode
+        ReviewManager.shared.record(.podcastReady)
         bannerDismissTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 6_000_000_000)
             guard !Task.isCancelled else { return }

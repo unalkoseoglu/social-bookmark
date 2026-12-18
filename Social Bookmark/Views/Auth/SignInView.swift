@@ -46,13 +46,16 @@ struct SignInView: View {
     }
 
     private var mainStack: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: 24) {
             Spacer()
             SignInHeader()
             Spacer()
-            SignInButtons(sessionStore: sessionStore, onCompletion: handleAppleSignIn)
+            SignInButtons(sessionStore: sessionStore, cornerRadius: 16, onCompletion: handleAppleSignIn)
             footerSection
         }
+        .frame(maxWidth: .infinity)
+        .background(PaywallPalette.background.ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -137,17 +140,28 @@ struct SignInHeader: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "bookmark.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(.blue)
-            Text(languageManager.localized("auth.welcome_title"))
-                .font(.title)
-                .fontWeight(.bold)
-            Text(languageManager.localized("auth.welcome_subtitle"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        VStack(spacing: 14) {
+            Image("logo_light_app_icon")
+                .resizable()
+                .scaledToFit()
+                .padding(18)
+                .frame(width: 88, height: 88)
+                .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                )
+                .padding(.bottom, 6)
+                .accessibilityHidden(true)
+            Text(languageManager.localized("auth.signin_title"))
+                .font(.title.weight(.bold))
+                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+            Text(languageManager.localized("auth.welcome_subtitle"))
+                .font(.body)
+                .foregroundStyle(PaywallPalette.secondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 32)
         }
     }

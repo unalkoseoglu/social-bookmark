@@ -228,7 +228,7 @@ struct PaywallScrollArea<Content: View>: View {
     }
 }
 
-private struct PaywallPreviewCard<Content: View>: View {
+struct PaywallPreviewCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -244,7 +244,7 @@ private struct PaywallPreviewCard<Content: View>: View {
     }
 }
 
-private struct PaywallBar: View {
+struct PaywallBar: View {
     let width: CGFloat
     var height: CGFloat = 8
     var opacity: Double = 0.3
@@ -254,7 +254,7 @@ private struct PaywallBar: View {
     }
 }
 
-private struct PaywallPodcastPreview: View {
+struct PaywallPodcastPreview: View {
     @ObservedObject private var languageManager = LanguageManager.shared
     private let bars: [CGFloat] = [8, 14, 22, 12, 26, 18, 10, 20, 28, 16, 9, 19, 24, 13, 7, 17, 23, 11, 15, 21, 10, 18, 25, 12, 8, 14]
 
@@ -309,7 +309,7 @@ private struct PaywallPodcastPreview: View {
     }
 }
 
-private struct PaywallSummaryPreview: View {
+struct PaywallSummaryPreview: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
@@ -357,7 +357,7 @@ private struct PaywallSummaryPreview: View {
     }
 }
 
-private struct PaywallStackPreview: View {
+struct PaywallStackPreview: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     private let items: [(icon: String, titleKey: String, domain: String)] = [
