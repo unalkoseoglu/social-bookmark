@@ -58,28 +58,26 @@ struct SignInView: View {
 
     private var paywallSignInContent: some View {
         VStack(spacing: 0) {
-            GeometryReader { geometry in
-                ScrollView {
-                    VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 12) {
-                        PaywallHeroHeader(reason: paywallReason)
-                        PaywallHeadlineSection(
-                            reason: paywallReason,
-                            customSubtitle: customSubtitle
-                        )
-                        PaywallBenefitsSection(
-                            benefits: PaywallViewModel.orderedBenefits(for: paywallReason)
-                        )
-                    }
-                    .padding(.top, 44)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+            ScrollView {
+                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 20 : 16) {
+                    PaywallHeroHeader(reason: paywallReason)
+                    PaywallHeadlineSection(
+                        reason: paywallReason,
+                        customSubtitle: customSubtitle
+                    )
+                    PaywallBenefitsSection(
+                        benefits: PaywallViewModel.orderedBenefits(for: paywallReason)
+                    )
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .padding(.top, 52)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
 
             paywallSignInBottomSection
         }
-        .background(Color(.systemBackground))
+        .background(PaywallPalette.background.ignoresSafeArea())
         .overlay(alignment: .topTrailing) {
             PaywallCloseButton(isDisabled: isSigningIn) {
                 dismiss()
@@ -87,37 +85,38 @@ struct SignInView: View {
             .padding(.top, 12)
             .padding(.trailing, 14)
         }
+        .environment(\.colorScheme, .dark)
         .interactiveDismissDisabled(isSigningIn)
     }
 
     private var paywallSignInBottomSection: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Text(languageManager.localized("paywall.signin_prompt"))
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(PaywallPalette.secondaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
             SignInButtons(
                 sessionStore: sessionStore,
                 horizontalPadding: 0,
-                cornerRadius: 14,
+                cornerRadius: 16,
                 onCompletion: handleAppleSignIn
             )
 
             legalLinksFooter
         }
         .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 12)
-        .background(Color(.systemBackground))
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(PaywallPalette.background)
     }
 
     private var legalLinksFooter: some View {
         VStack(spacing: 6) {
             Text(languageManager.localized("auth.terms_notice"))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(PaywallPalette.tertiaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -127,8 +126,8 @@ struct SignInView: View {
                     .accessibilityHidden(true)
                 Link(languageManager.localized("paywall.legal.privacy"), destination: APIConstants.Legal.privacyPolicyURL)
             }
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(.secondary)
+            .font(.caption.weight(.medium))
+            .tint(PaywallPalette.secondaryText)
         }
     }
 }

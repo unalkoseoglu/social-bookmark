@@ -27,7 +27,16 @@ struct PaywallView: View {
     }
 }
 
-// MARK: - Shared Paywall Components (monochrome brand: black & white)
+// MARK: - Shared Paywall Components (premium monochrome: always black)
+
+enum PaywallPalette {
+    static let background = Color.black
+    static let surface = Color.white.opacity(0.07)
+    static let surfaceRaised = Color(white: 0.12)
+    static let stroke = Color.white.opacity(0.12)
+    static let secondaryText = Color.white.opacity(0.62)
+    static let tertiaryText = Color.white.opacity(0.4)
+}
 
 struct PaywallCloseButton: View {
     let isDisabled: Bool
@@ -38,10 +47,10 @@ struct PaywallCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(PaywallPalette.secondaryText)
                 .frame(width: 30, height: 30)
-                .background(Color(.tertiarySystemFill), in: Circle())
+                .background(Color.white.opacity(0.1), in: Circle())
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -50,17 +59,214 @@ struct PaywallCloseButton: View {
     }
 }
 
-/// App mark: black rounded square with white layers (inverted in dark mode).
+/// Product preview: a small, real-looking piece of the app that matches why the paywall opened.
 struct PaywallHeroHeader: View {
     let reason: PaywallReason
 
     var body: some View {
-        Image(systemName: "square.stack.3d.up.fill")
-            .font(.system(size: 28, weight: .semibold))
-            .foregroundStyle(Color(.systemBackground))
-            .frame(width: 64, height: 64)
-            .background(Color.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityHidden(true)
+        ZStack {
+            RadialGradient(
+                colors: [Color.white.opacity(0.13), Color.white.opacity(0)],
+                center: .center,
+                startRadius: 0,
+                endRadius: 150
+            )
+            .frame(width: 340, height: 340)
+            .allowsHitTesting(false)
+
+            Group {
+                switch reason {
+                case .podcast:
+                    PaywallPodcastPreview()
+                case .aiSummary, .document, .ocr:
+                    PaywallSummaryPreview()
+                default:
+                    PaywallStackPreview()
+                }
+            }
+            .frame(maxWidth: 300)
+            .padding(.horizontal, 32)
+        }
+        .frame(height: 200)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PaywallPreviewCard<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(PaywallPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(PaywallPalette.stroke, lineWidth: 0.5)
+            )
+            .shadow(color: .black.opacity(0.6), radius: 18, x: 0, y: 10)
+    }
+}
+
+private struct PaywallBar: View {
+    let width: CGFloat
+    var height: CGFloat = 8
+    var opacity: Double = 0.3
+
+    var body: some View {
+        Capsule().fill(Color.white.opacity(opacity)).frame(width: width, height: height)
+    }
+}
+
+private struct PaywallPodcastPreview: View {
+    @ObservedObject private var languageManager = LanguageManager.shared
+    private let bars: [CGFloat] = [8, 14, 22, 12, 26, 18, 10, 20, 28, 16, 9, 19, 24, 13, 7, 17, 23, 11, 15, 21, 10, 18, 25, 12, 8, 14]
+
+    var body: some View {
+        PaywallPreviewCard {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.black)
+                        .frame(width: 48, height: 48)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(languageManager.localized("paywall.preview.podcast_title"))
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(languageManager.localized("paywall.preview.podcast_meta"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(PaywallPalette.secondaryText)
+                            .lineLimit(1)
+                    }
+                }
+
+                HStack(alignment: .center, spacing: 3) {
+                    ForEach(Array(bars.enumerated()), id: \.offset) { index, height in
+                        Capsule()
+                            .fill(Color.white.opacity(index < 10 ? 0.95 : 0.25))
+                            .frame(width: 3, height: height)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 28)
+
+                HStack {
+                    Text("1:24")
+                    Spacer()
+                    Image(systemName: "gobackward.15").font(.system(size: 17, weight: .medium)).foregroundStyle(.white)
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(width: 40, height: 40)
+                        .background(Color.white, in: Circle())
+                        .padding(.horizontal, 18)
+                    Image(systemName: "goforward.30").font(.system(size: 17, weight: .medium)).foregroundStyle(.white)
+                    Spacer()
+                    Text("6:02")
+                }
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundStyle(PaywallPalette.tertiaryText)
+            }
+        }
+    }
+}
+
+private struct PaywallSummaryPreview: View {
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    var body: some View {
+        PaywallPreviewCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "doc.text.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(languageManager.localized("paywall.preview.item_2"))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text("medium.com")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(PaywallPalette.tertiaryText)
+                    }
+                }
+
+                Rectangle().fill(PaywallPalette.stroke).frame(height: 0.5)
+
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                    Text(languageManager.localized("paywall.preview.summary_label"))
+                }
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(PaywallPalette.secondaryText)
+
+                ForEach(["paywall.preview.summary_1", "paywall.preview.summary_2", "paywall.preview.summary_3"], id: \.self) { key in
+                    HStack(spacing: 8) {
+                        Circle().fill(Color.white).frame(width: 5, height: 5)
+                        Text(languageManager.localized(key))
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct PaywallStackPreview: View {
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    private let items: [(icon: String, titleKey: String, domain: String)] = [
+        ("play.rectangle.fill", "paywall.preview.item_1", "youtube.com"),
+        ("doc.text.fill", "paywall.preview.item_2", "medium.com"),
+        ("bubble.left.and.bubble.right.fill", "paywall.preview.item_3", "reddit.com")
+    ]
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(spacing: 12) {
+                    Image(systemName: item.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(languageManager.localized(item.titleKey))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(item.domain)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(PaywallPalette.tertiaryText)
+                    }
+                    Spacer(minLength: 0)
+                    if index == 0 {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(width: 24, height: 24)
+                            .background(Color.white, in: Circle())
+                    }
+                }
+                .padding(11)
+                .background(PaywallPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(PaywallPalette.stroke, lineWidth: 0.5)
+                )
+                .padding(.horizontal, CGFloat(index) * 10)
+                .opacity(1 - Double(index) * 0.3)
+            }
+        }
     }
 }
 
@@ -71,19 +277,25 @@ struct PaywallHeadlineSection: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text("Link Bookmark Pro")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(.primary)
+        VStack(spacing: 10) {
+            Text("LINK BOOKMARK PRO")
+                .font(.caption.weight(.bold))
+                .tracking(1.6)
+                .foregroundStyle(PaywallPalette.tertiaryText)
+
+            Text(languageManager.localized(reason.headlineKey))
+                .font(.title.weight(.bold))
+                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text(customSubtitle ?? languageManager.localized(reason.subtitleKey))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.callout)
+                .foregroundStyle(PaywallPalette.secondaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 28)
     }
 }
 
@@ -93,14 +305,18 @@ struct PaywallBenefitsSection: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             ForEach(benefits) { benefit in
-                PaywallBenefitRow(title: languageManager.localized(benefit.titleKey))
+                PaywallBenefitRow(
+                    icon: benefit.iconName,
+                    title: languageManager.localized(benefit.titleKey),
+                    subtitle: languageManager.localized(benefit.subtitleKey)
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 40)
-        .padding(.top, 8)
+        .padding(.horizontal, 28)
+        .padding(.top, 12)
     }
 }
 
@@ -131,28 +347,39 @@ struct PaywallContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GeometryReader { geometry in
-                ScrollView {
-                    VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 12) {
-                        PaywallHeroHeader(reason: viewModel.reason)
-                        PaywallHeadlineSection(
-                            reason: viewModel.reason,
-                            customSubtitle: viewModel.customSubtitle
+            ScrollView {
+                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 20 : 16) {
+                    PaywallHeroHeader(reason: viewModel.reason)
+                    PaywallHeadlineSection(
+                        reason: viewModel.reason,
+                        customSubtitle: viewModel.customSubtitle
+                    )
+                    PaywallBenefitsSection(benefits: viewModel.orderedBenefits)
+                    if let trialDays = viewModel.selectedPlan?.trialDays {
+                        PaywallTrialTimelineView(
+                            trialDays: trialDays,
+                            chargeSummary: trialChargeSummary(for: viewModel.selectedPlan)
                         )
-                        PaywallBenefitsSection(benefits: viewModel.orderedBenefits)
                     }
-                    .padding(.top, 44)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .padding(.top, 52)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .mask(
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 28)
+                }
+            )
             .accessibilityIdentifier("paywall.benefits_scroll")
 
             bottomPinnedSection
                 .accessibilityIdentifier("paywall.bottom_pinned")
         }
-        .background(Color(.systemBackground))
+        .background(PaywallPalette.background.ignoresSafeArea())
         .overlay(alignment: .topTrailing) {
             PaywallCloseButton(isDisabled: viewModel.isProcessingPurchase) {
                 onDismiss()
@@ -166,8 +393,10 @@ struct PaywallContentView: View {
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
             }
         }
+        .environment(\.colorScheme, .dark)
         .interactiveDismissDisabled(viewModel.isProcessingPurchase)
         .sensoryFeedback(.success, trigger: viewModel.successHapticCount)
+        .sensoryFeedback(.selection, trigger: viewModel.selectedPlanID)
         .task {
             viewModel.onAppear()
         }
@@ -205,7 +434,7 @@ struct PaywallContentView: View {
     // MARK: - Bottom Pinned Section
 
     private var bottomPinnedSection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             if viewModel.isLoadingOfferings {
                 skeletonPlansSection
             } else if viewModel.plans.isEmpty {
@@ -213,99 +442,104 @@ struct PaywallContentView: View {
             } else {
                 plansSelectorSection
                 ctaButton
-                if let trialDays = viewModel.selectedPlan?.trialDays {
-                    PaywallTrialTimelineView(
-                        trialDays: trialDays,
-                        chargeSummary: trialChargeSummary(for: viewModel.selectedPlan)
-                    )
-                }
             }
 
             billingDisclosureText
             footerLinksRow
         }
         .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 10)
-        .background(Color(.systemBackground))
-
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .background(PaywallPalette.background)
     }
 
     // MARK: - Plan Selector
 
     private var plansSelectorSection: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             ForEach(viewModel.plans) { plan in
                 planRow(plan: plan)
             }
         }
+        .padding(.top, viewModel.annualBadge != nil ? 8 : 0)
         .disabled(viewModel.isProcessingPurchase)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: viewModel.selectedPlanID)
     }
 
     private func planRow(plan: PaywallPlan) -> some View {
         let isSelected = viewModel.selectedPlan?.id == plan.id
+        let ribbon = plan.kind == .annual ? viewModel.annualBadge.map { badgeText($0) } : nil
         return Button {
             viewModel.selectPlan(plan.id)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? Color.primary : Color(.tertiaryLabel))
-                    .accessibilityHidden(true)
+                ZStack {
+                    Circle()
+                        .stroke(isSelected ? Color.white : Color.white.opacity(0.3), lineWidth: 1.5)
+                        .frame(width: 22, height: 22)
+                    if isSelected {
+                        Circle().fill(Color.white).frame(width: 22, height: 22)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .heavy))
+                            .foregroundStyle(.black)
+                    }
+                }
+                .accessibilityHidden(true)
 
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 4) {
                         planTitle(plan)
-                        planBadges(plan)
-                        if let detail = planDetail(plan) {
-                            Text(detail).font(.footnote).foregroundStyle(.secondary)
-                        }
-                        Text(planPrice(plan)).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                        planDetailText(plan)
+                        Text(plan.localizedPriceString).font(.body.weight(.bold)).foregroundStyle(.white)
+                        Text(planPeriodLabel(plan)).font(.footnote).foregroundStyle(PaywallPalette.secondaryText)
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
                     Spacer(minLength: 0)
                 } else {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) {
-                                planTitle(plan)
-                                planBadges(plan)
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                planTitle(plan)
-                                planBadges(plan)
-                            }
-                        }
-                        if let detail = planDetail(plan) {
-                            Text(detail)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+                    VStack(alignment: .leading, spacing: 3) {
+                        planTitle(plan)
+                        planDetailText(plan)
                     }
-                    .padding(.vertical, 8)
 
                     Spacer(minLength: 8)
 
-                    Text(planPrice(plan))
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .fixedSize()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(plan.localizedPriceString)
+                            .font(.body.weight(.bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Text(planPeriodLabel(plan))
+                            .font(.caption)
+                            .foregroundStyle(PaywallPalette.secondaryText)
+                            .lineLimit(1)
+                    }
+                    .layoutPriority(1)
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 52)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 64)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color(.systemBackground))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isSelected ? Color.white.opacity(0.1) : PaywallPalette.surface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isSelected ? Color.primary : Color(.separator), lineWidth: isSelected ? 2 : 0.5)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isSelected ? Color.white : PaywallPalette.stroke, lineWidth: isSelected ? 1.5 : 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if let ribbon {
+                    Text(ribbon.uppercased(with: languageManager.currentLanguage.locale))
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(0.6)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Color.white, in: Capsule())
+                        .offset(x: -14, y: -10)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -316,27 +550,16 @@ struct PaywallContentView: View {
     private func planTitle(_ plan: PaywallPlan) -> some View {
         Text(languageManager.localized(planTitleKey(plan)))
             .font(.body.weight(.semibold))
-            .foregroundStyle(.primary)
+            .foregroundStyle(.white)
             .lineLimit(1)
     }
 
-    @ViewBuilder
-    private func planBadges(_ plan: PaywallPlan) -> some View {
-        let badge = plan.kind == .annual ? viewModel.annualBadge : nil
-        let texts = [
-            badge.map { badgeText($0) },
-            plan.trialDays.map { languageManager.localized("paywall.badge.trial_days %lld", $0) }
-        ].compactMap { $0 }
-        if !texts.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 5) {
-                    ForEach(texts, id: \.self) { badgePill($0) }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(texts, id: \.self) { badgePill($0) }
-                }
-            }
-        }
+    private func planDetailText(_ plan: PaywallPlan) -> some View {
+        Text(planDetail(plan))
+            .font(.footnote)
+            .foregroundStyle(PaywallPalette.secondaryText)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.85)
     }
 
     private func planTitleKey(_ plan: PaywallPlan) -> String {
@@ -348,21 +571,34 @@ struct PaywallContentView: View {
         }
     }
 
-    private func planDetail(_ plan: PaywallPlan) -> String? {
+    private func planDetail(_ plan: PaywallPlan) -> String {
+        if let trialDays = plan.trialDays {
+            let trial = languageManager.localized("paywall.badge.trial_days %lld", trialDays)
+            if plan.kind == .annual, let perMonth = plan.localizedPricePerMonth {
+                return "\(trial) · \(languageManager.localized("paywall.plan.per_month %@", perMonth))"
+            }
+            return trial
+        }
         switch plan.kind {
         case .annual:
             return plan.localizedPricePerMonth.map { languageManager.localized("paywall.plan.per_month %@", $0) }
+                ?? languageManager.localized("paywall.plan.monthly_subtitle")
         case .lifetime:
             return languageManager.localized("paywall.plan.lifetime_subtitle")
         case .monthly, .other:
-            return nil
+            return languageManager.localized("paywall.plan.monthly_subtitle")
         }
     }
 
-    private func planPrice(_ plan: PaywallPlan) -> String {
-        guard plan.kind != .lifetime, plan.periodUnit != nil else { return plan.localizedPriceString }
-        let period = languageManager.localized(PaywallViewModel.periodShortKey(for: plan))
-        return "\(plan.localizedPriceString)/\(period)"
+    private func planPeriodLabel(_ plan: PaywallPlan) -> String {
+        switch plan.kind {
+        case .annual: return languageManager.localized("paywall.plan.period_label.year")
+        case .monthly: return languageManager.localized("paywall.plan.period_label.month")
+        case .lifetime: return languageManager.localized("paywall.plan.period_label.once")
+        case .other:
+            guard plan.periodUnit != nil else { return languageManager.localized("paywall.plan.period_label.once") }
+            return languageManager.localized(PaywallViewModel.periodShortKey(for: plan))
+        }
     }
 
     private func badgeText(_ badge: PaywallAnnualBadge) -> String {
@@ -372,17 +608,6 @@ struct PaywallContentView: View {
         case .bestValue:
             return languageManager.localized("paywall.badge.best_value")
         }
-    }
-
-    private func badgePill(_ text: String) -> some View {
-        Text(text)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(Color(.systemBackground))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Color.primary, in: Capsule())
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
     }
 
     // MARK: - CTA Button
@@ -396,18 +621,18 @@ struct PaywallContentView: View {
             ZStack {
                 if viewModel.isProcessingPurchase {
                     ProgressView()
-                        .tint(Color(.systemBackground))
+                        .tint(.black)
                 } else {
                     Text(languageManager.localized(viewModel.ctaTitleKey))
                         .font(.headline)
-                        .foregroundStyle(Color(.systemBackground))
+                        .foregroundStyle(.black)
                         .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 50)
+            .frame(minHeight: 56)
             .padding(.horizontal, 12)
-            .background(Color.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .disabled(viewModel.isProcessingPurchase || viewModel.selectedPlan == nil)
         .accessibilityIdentifier("paywall.cta")
@@ -418,18 +643,18 @@ struct PaywallContentView: View {
     private var skeletonPlansSection: some View {
         VStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color(.tertiarySystemFill))
+                .fill(PaywallPalette.surface)
                 .frame(height: 54)
 
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color(.tertiarySystemFill))
+                .fill(PaywallPalette.surface)
                 .frame(height: 60)
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color(.tertiarySystemFill))
+                .fill(PaywallPalette.surface)
                 .frame(height: 60)
 
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(.tertiarySystemFill))
+                .fill(PaywallPalette.surface)
                 .frame(height: 50)
         }
         .redacted(reason: .placeholder)
@@ -454,15 +679,15 @@ struct PaywallContentView: View {
             } label: {
                 Text(languageManager.localized("paywall.action.retry"))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color(.systemBackground))
+                    .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 46)
-                    .background(Color.primary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .disabled(viewModel.isProcessingPurchase)
         }
         .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .background(PaywallPalette.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
     }
 
     // MARK: - Billing Disclosure & Legal Links
@@ -478,7 +703,7 @@ struct PaywallContentView: View {
 
         return Text(note)
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(PaywallPalette.tertiaryText)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -502,8 +727,9 @@ struct PaywallContentView: View {
                 }
             }
         }
-        .font(.caption2.weight(.medium))
-        .foregroundStyle(.secondary)
+        .font(.caption.weight(.medium))
+        .foregroundStyle(PaywallPalette.secondaryText)
+        .tint(PaywallPalette.secondaryText)
     }
 
     private var restoreButton: some View {
@@ -538,7 +764,7 @@ struct PaywallContentView: View {
             VStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 44))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.white)
 
                 Text(languageManager.localized("paywall.success.welcome_title"))
                     .font(.headline.weight(.bold))
@@ -563,18 +789,28 @@ struct PaywallContentView: View {
 // MARK: - Benefit Row
 
 struct PaywallBenefitRow: View {
+    let icon: String
     let title: String
+    let subtitle: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: "checkmark")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.primary)
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(PaywallPalette.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
-            Text(title)
-                .font(.body)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(PaywallPalette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -589,21 +825,38 @@ struct PaywallTrialTimelineView: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            row(languageManager.localized("paywall.timeline.today"), languageManager.localized("paywall.timeline.full_access"))
-            row(languageManager.localized("paywall.timeline.two_days_before"), languageManager.localized("paywall.timeline.reminder"))
-            row(languageManager.localized("paywall.timeline.day_n %lld", trialDays), chargeSummary)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(languageManager.localized("paywall.timeline.title"))
+                .font(.headline)
+                .foregroundStyle(.white)
+                .padding(.bottom, 14)
+
+            step(icon: "lock.open.fill", title: languageManager.localized("paywall.timeline.today"), detail: languageManager.localized("paywall.timeline.full_access"), isLast: false)
+            step(icon: "bell.fill", title: languageManager.localized("paywall.timeline.two_days_before"), detail: languageManager.localized("paywall.timeline.reminder"), isLast: false)
+            step(icon: "creditcard.fill", title: languageManager.localized("paywall.timeline.day_n %lld", trialDays), detail: chargeSummary, isLast: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 28)
+        .padding(.top, 20)
     }
 
-    private func row(_ title: String, _ detail: String) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(Color.primary).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.primary)
-            Text(detail).font(.footnote).foregroundStyle(.secondary)
+    private func step(icon: String, title: String, detail: String, isLast: Bool) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: 0) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 30, height: 30)
+                    .background(Color.white, in: Circle())
+                if !isLast {
+                    Rectangle().fill(Color.white.opacity(0.2)).frame(width: 2, height: 22)
+                }
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Text(detail).font(.footnote).foregroundStyle(PaywallPalette.secondaryText)
+            }
+            .padding(.top, 5)
         }
         .accessibilityElement(children: .combine)
     }
