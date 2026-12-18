@@ -22,7 +22,9 @@ struct HomeView: View {
     @State private var showingDailyReview = false
     @State private var showingPodcastStudio = false
     @State private var showingPodcastEpisodes = false
+    @State private var shouldOpenPodcastEpisodesAfterStudio = false
     @State private var showingSignIn = false
+    @AppStorage("hidePodcastHeroCard") private var hidePodcastHeroCard = false
     @ScaledMetric(relativeTo: .body) private var compactCardIconSize: CGFloat = 36
     
     // MARK: - Time-based Greeting
@@ -62,6 +64,21 @@ struct HomeView: View {
                 if !subscriptionManager.isPro && viewModel.totalCount >= (UsageLimitService.Limits.freeBookmarkLimit - 10) {
                     limitWarningCard
                         .padding(.horizontal, 16)
+                }
+
+                // 0. AI Podcast Hero Kartı
+                if let heroState = homePodcastHeroCardState {
+                    PodcastHeroCard(
+                        state: heroState,
+                        onCreateTap: { showingPodcastStudio = true },
+                        onEpisodesTap: { showingPodcastEpisodes = true },
+                        onHide: {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                hidePodcastHeroCard = true
+                            }
+                        }
+                    )
+                    .padding(.horizontal, 16)
                 }
                 
                 // 1. Kategoriler (tek satır yatay kaydırma)
@@ -141,9 +158,20 @@ struct HomeView: View {
         .sheet(isPresented: $showingDailyReview) {
             DailyReviewView(viewModel: viewModel)
         }
-        .sheet(isPresented: $showingPodcastStudio) {
-            PodcastStudioView(bookmarks: viewModel.bookmarks)
-                .environmentObject(sessionStore)
+        .sheet(isPresented: $showingPodcastStudio, onDismiss: {
+            if shouldOpenPodcastEpisodesAfterStudio {
+                shouldOpenPodcastEpisodesAfterStudio = false
+                showingPodcastEpisodes = true
+            }
+        }) {
+            PodcastStudioView(
+                bookmarks: viewModel.bookmarks,
+                onGoToEpisodes: {
+                    shouldOpenPodcastEpisodesAfterStudio = true
+                }
+            )
+            .environmentObject(sessionStore)
+            .environmentObject(PodcastPlayer.shared)
         }
         .sheet(isPresented: $showingPodcastEpisodes) {
             NavigationStack {
@@ -153,6 +181,7 @@ struct HomeView: View {
                 )
             }
             .environmentObject(sessionStore)
+            .environmentObject(PodcastPlayer.shared)
         }
         .sheet(isPresented: $showingSignIn) {
             SignInView(isPresented: true)
@@ -163,10 +192,17 @@ struct HomeView: View {
             Logger.app.logDebug("🏠 [HomeView] onAppear - loading data")
             viewModel.loadData()
         }
+        .task {
+            await podcastStore.refreshEntitlement(localIsPro: subscriptionManager.isPro)
+        }
+        .onChange(of: subscriptionManager.isPro) { _, isPro in
+            podcastStore.syncLocalProStatus(isPro)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .userDidSignIn)) { _ in
             Logger.app.logDebug("🔐 [HomeView] User signed in - triggering explicit refresh")
             Task {
                 await viewModel.refresh()
+                await podcastStore.refreshEntitlement(localIsPro: subscriptionManager.isPro)
             }
         }
         .alert(LanguageManager.shared.localized("common.error"), isPresented: Binding(
@@ -203,8 +239,19 @@ struct HomeView: View {
         return viewModel.bookmarks.filter { ids.contains($0.id) }
     }
 
+    private var homePodcastHeroCardState: PodcastHeroCardState? {
+        PodcastHeroCardState.resolve(
+            bookmarkCount: viewModel.bookmarks.count,
+            episodes: podcastStore.episodes,
+            isHidden: hidePodcastHeroCard,
+            isPro: podcastStore.entitlement.isPro || subscriptionManager.isPro,
+            trialAvailable: podcastStore.entitlement.trialAvailable
+        )
+    }
+
     private var homePodcastCardState: PodcastHomeCardState? {
-        PodcastHomeCardState.resolve(
+        guard hidePodcastHeroCard else { return nil }
+        return PodcastHomeCardState.resolve(
             bookmarkCount: viewModel.bookmarks.count,
             episodes: podcastStore.episodes
         )
@@ -325,6 +372,15 @@ struct HomeView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(copy.accessibilityLabel)
         .accessibilityHint(copy.accessibilityHint)
+        .contextMenu {
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    hidePodcastHeroCard = false
+                }
+            } label: {
+                Label(languageManager.localized("podcast.hero.show_featured"), systemImage: "rectangle.badge.plus")
+            }
+        }
     }
 
     private var headerSection: some View {

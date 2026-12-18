@@ -4,11 +4,33 @@ import RevenueCat
 import SwiftUI
 import Combine
 
+struct ProEntitlementSnapshot: Equatable, Sendable {
+    let isPro: Bool
+
+    static let proEntitlementIdentifiers: Set<String> = [
+        "pro",
+        "premium",
+        "all_features",
+        "com.unal.Social-Bookmark"
+    ]
+
+    init(isPro: Bool) {
+        self.isPro = isPro
+    }
+
+    init(customerInfo: CustomerInfo) {
+        self.isPro = Self.proEntitlementIdentifiers.contains {
+            customerInfo.entitlements[$0]?.isActive == true
+        }
+    }
+}
+
 /// IAP ve Abonelik durumunu yöneten Singleton
 @MainActor
 final class SubscriptionManager: NSObject, ObservableObject {
     
     static let shared = SubscriptionManager()
+    static let appGroupProKey = "isProUser"
     
     // MARK: - Published Properties
     
@@ -29,36 +51,41 @@ final class SubscriptionManager: NSObject, ObservableObject {
         Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String ?? ""
     }
     private var cancellables = Set<AnyCancellable>()
+    private let defaults: UserDefaults
+    private let isExtensionProvider: () -> Bool
+    private let fetchEntitlement: () async throws -> ProEntitlementSnapshot
 
-    /// Last entitlement state reported by RevenueCat, and by the server profile.
-    /// The user is Pro when either says so, so a stale profile cannot downgrade a paid user.
-    private var revenueCatSaysPro = false
-    private var profileSaysPro = false
+    private(set) var hasReceivedRevenueCatResponse = false
+    private var customerInfoStreamTask: Task<Void, Never>?
     
-    override private init() {
+    convenience override private init() {
+        self.init(
+            defaults: UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard,
+            isExtension: { Bundle.main.bundlePath.hasSuffix(".appex") },
+            fetchEntitlement: {
+                let info = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
+                return ProEntitlementSnapshot(customerInfo: info)
+            }
+        )
+    }
+
+    init(
+        defaults: UserDefaults,
+        isExtension: @escaping () -> Bool = { false },
+        fetchEntitlement: @escaping () async throws -> ProEntitlementSnapshot = {
+            let info = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
+            return ProEntitlementSnapshot(customerInfo: info)
+        }
+    ) {
+        self.defaults = defaults
+        self.isExtensionProvider = isExtension
+        self.fetchEntitlement = fetchEntitlement
         super.init()
-        // Note: Observer will be set up after SessionStore is available or via periodic checks
+        // RevenueCat henüz yanıt vermediyse (ilk açılış / çevrimdışı) son bilinen App Group değerini geçici kullan.
+        self.isPro = defaults.bool(forKey: Self.appGroupProKey)
     }
     
     func setupObservers(sessionStore: SessionStore) {
-        sessionStore.$userProfile
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] profile in
-                guard let self = self else { return }
-                self.profileSaysPro = profile?.isPro ?? false
-                let newProStatus = self.profileSaysPro || self.revenueCatSaysPro
-                if self.isPro != newProStatus {
-                    Logger.app.logDebug("🔄 [IAP] Profile Sync - IS_PRO: \(newProStatus)")
-                    self.isPro = newProStatus
-                    
-                    // Persist to App Group immediately so extensions can see it
-                    if let defaults = UserDefaults(suiteName: APIConstants.appGroupId) {
-                        defaults.set(self.isPro, forKey: "isProUser")
-                    }
-                }
-            }
-            .store(in: &cancellables)
-
         // Identify the RevenueCat customer with the backend user id, so the server can
         // verify a subscription (RevenueCat webhook / REST) instead of trusting the app.
         sessionStore.$userId
@@ -71,13 +98,19 @@ final class SubscriptionManager: NSObject, ObservableObject {
     }
 
     private func identifyRevenueCatUser(_ userId: String?) {
-        guard isConfigured, Bundle.main.bundlePath.hasSuffix(".appex") == false else { return }
+        guard isConfigured, !isExtensionProvider() else { return }
 
         guard let userId, !userId.isEmpty else {
             guard !Purchases.shared.isAnonymous else { return }
-            Purchases.shared.logOut { _, error in
+            Purchases.shared.logOut { [weak self] customerInfo, error in
                 if let error {
                     Logger.app.logError("❌ [IAP] RevenueCat logOut failed: \(error.localizedDescription)")
+                    return
+                }
+                if let customerInfo {
+                    Task { @MainActor [weak self] in
+                        self?.updateProStatus(from: customerInfo)
+                    }
                 }
             }
             return
@@ -91,7 +124,9 @@ final class SubscriptionManager: NSObject, ObservableObject {
                 return
             }
             if let customerInfo {
-                self?.updateProStatus(from: customerInfo)
+                Task { @MainActor [weak self] in
+                    self?.updateProStatus(from: customerInfo)
+                }
             }
         }
     }
@@ -100,10 +135,12 @@ final class SubscriptionManager: NSObject, ObservableObject {
     func reset() {
         Logger.app.logDebug("🧹 [IAP] Resetting subscription status...")
         isPro = false
-        revenueCatSaysPro = false
-        profileSaysPro = false
+        hasReceivedRevenueCatResponse = false
         errorMessage = nil
         isLoading = false
+        if !isExtensionProvider() {
+            defaults.set(false, forKey: Self.appGroupProKey)
+        }
     }
     
     // MARK: - Setup
@@ -116,26 +153,33 @@ final class SubscriptionManager: NSObject, ObservableObject {
         
         Purchases.logLevel = .info
         
-        let userDefaults = UserDefaults(suiteName: "group.com.unal.socialbookmark") ?? .standard
-        
         let configuration = Configuration.Builder(withAPIKey: apiKey)
-            .with(userDefaults: userDefaults)
+            .with(userDefaults: defaults)
             .build()
             
         Purchases.configure(with: configuration)
         if shouldFetch {
             Purchases.shared.delegate = self
+            startCustomerInfoStream()
             checkSubscriptionStatus()
             fetchOfferings()
         } else {
             // Extension modunda cache'den oku
-            if let defaults = UserDefaults(suiteName: APIConstants.appGroupId) {
-                self.isPro = defaults.bool(forKey: "isProUser")
-                Logger.app.logDebug("📱 [IAP] Extension mode: Initial Pro status loaded from App Group: \(self.isPro)")
-            }
+            self.isPro = defaults.bool(forKey: Self.appGroupProKey)
+            Logger.app.logDebug("📱 [IAP] Extension mode: Initial Pro status loaded from App Group: \(self.isPro)")
         }
         
         isConfigured = true
+    }
+
+    private func startCustomerInfoStream() {
+        customerInfoStreamTask?.cancel()
+        customerInfoStreamTask = Task { @MainActor [weak self] in
+            for await customerInfo in Purchases.shared.customerInfoStream {
+                guard !Task.isCancelled else { break }
+                self?.updateProStatus(from: customerInfo)
+            }
+        }
     }
     
     // MARK: - Fetching
@@ -162,13 +206,29 @@ final class SubscriptionManager: NSObject, ObservableObject {
     }
     
     func checkSubscriptionStatus() {
-        Purchases.shared.getCustomerInfo { [weak self] (info, error) in
-            guard let self = self else { return }
-            
-            if let info = info {
-                self.updateProStatus(from: info)
+        Purchases.shared.getCustomerInfo { [weak self] (info, _) in
+            guard let info else { return }
+            Task { @MainActor [weak self] in
+                self?.updateProStatus(from: info)
             }
         }
+    }
+
+    @discardableResult
+    func refreshCustomerInfo() async -> Bool {
+        do {
+            let snapshot = try await fetchEntitlement()
+            applyEntitlement(snapshot)
+            return true
+        } catch {
+            Logger.app.logWarning("⚠️ [IAP] Failed to refresh RevenueCat customerInfo: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    func refreshCustomerInfoIfConfigured() async {
+        guard isConfigured, !isExtensionProvider() else { return }
+        await refreshCustomerInfo()
     }
     
     // MARK: - Actions
@@ -213,50 +273,49 @@ final class SubscriptionManager: NSObject, ObservableObject {
     }
     
     // MARK: - Helpers
+
+    func applyCustomerInfo(_ customerInfo: CustomerInfo) {
+        updateProStatus(from: customerInfo)
+    }
+
+    func applyEntitlement(_ snapshot: ProEntitlementSnapshot) {
+        let proActive = snapshot.isPro
+        let isExtension = isExtensionProvider()
+
+        // Extension modundaysak ve yeni durum FREE ise,
+        // ana uygulamadan gelen PRO durumunu ezmemek için güncellemeyi atla.
+        if isExtension && !proActive && self.isPro {
+            Logger.app.logWarning("⚠️ [IAP] Extension mode: Ignoring FREE update from RevenueCat to keep existing PRO status.")
+            return
+        }
+
+        hasReceivedRevenueCatResponse = true
+        isPro = proActive
+
+        if proActive {
+            Logger.app.logDebug("✅ [IAP] User status updated to: PRO (via RevenueCat)")
+        } else {
+            Logger.app.logDebug("ℹ️ [IAP] User status updated to: FREE (via RevenueCat)")
+        }
+
+        // App Group'a kaydet (Share Extension da hemen görsün)
+        defaults.set(proActive, forKey: Self.appGroupProKey)
+        Logger.app.logDebug("💾 [IAP] Pro status synced to App Group: \(proActive ? "PRO" : "FREE")")
+    }
     
     private func updateProStatus(from customerInfo: CustomerInfo) {
         let activeEntitlements = customerInfo.entitlements.active.keys
         Logger.app.logDebug("📦 [IAP] Active Entitlements: \(activeEntitlements)")
-        
-        let proActive = customerInfo.entitlements["pro"]?.isActive == true || 
-                        customerInfo.entitlements["premium"]?.isActive == true ||
-                        customerInfo.entitlements["all_features"]?.isActive == true ||
-                        customerInfo.entitlements["com.unal.Social-Bookmark"]?.isActive == true
-        
-        DispatchQueue.main.async {
-            // Extension modundaysak ve yeni durum FREE ise,
-            // ana uygulamadan gelen PRO durumunu ezmemek için güncellemeyi atla.
-            let isExtension = Bundle.main.bundlePath.hasSuffix(".appex")
-            if isExtension && !proActive && self.isPro {
-                Logger.app.logWarning("⚠️ [IAP] Extension mode: Ignoring FREE update from RevenueCat to keep existing PRO status.")
-                return
-            }
-            
-            self.revenueCatSaysPro = proActive
-            self.isPro = proActive || self.profileSaysPro
-            
-            if proActive {
-                Logger.app.logDebug("✅ [IAP] User status updated to: PRO (via RevenueCat)")
-                // Transitional: the server should derive is_pro from RevenueCat
-                // (see API_DOCS.md) and ignore this client-sent value once it does.
-                Task { try? await AuthService.shared.updateProStatus(isPro: true) }
-            } else {
-                Logger.app.logDebug("ℹ️ [IAP] User status updated to: FREE")
-            }
-            
-            // App Group'a kaydet (Share Extension için)
-            if let defaults = UserDefaults(suiteName: APIConstants.appGroupId) {
-                defaults.set(self.isPro, forKey: "isProUser")
-                Logger.app.logDebug("💾 [IAP] Pro status synced to App Group: \(self.isPro ? "PRO" : "FREE")")
-            }
-        }
+        applyEntitlement(ProEntitlementSnapshot(customerInfo: customerInfo))
     }
 }
 
 // MARK: - Delegate
 
 extension SubscriptionManager: PurchasesDelegate {
-    func purchases(_ purchases: Purchases, receivedUpdated customerInfo: CustomerInfo) {
-        updateProStatus(from: customerInfo)
+    nonisolated func purchases(_ purchases: Purchases, receivedUpdated customerInfo: CustomerInfo) {
+        Task { @MainActor [weak self] in
+            self?.updateProStatus(from: customerInfo)
+        }
     }
 }

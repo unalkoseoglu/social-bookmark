@@ -210,14 +210,6 @@ final class AuthService: ObservableObject {
             body: try JSONEncoder().encode(["display_name": newName])
         ) as UserProfile?
     }
-    
-    func updateProStatus(isPro: Bool) async throws {
-        _ = try await NetworkManager.shared.request(
-            endpoint: APIConstants.Endpoints.profile,
-            method: "PATCH",
-            body: try JSONEncoder().encode(["is_pro": isPro])
-        ) as UserProfile?
-    }
 
     // MARK: - Sign Out
 

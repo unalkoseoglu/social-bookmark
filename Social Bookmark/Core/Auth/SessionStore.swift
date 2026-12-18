@@ -31,6 +31,7 @@ final class SessionStore: ObservableObject {
     private let clearLocalDataHandler: (() async -> Void)?
     private let clearCachesHandler: (() -> Void)?
     private let notificationCenter: NotificationCenter
+    private let hasTokenProvider: () -> Bool
 
     private var defaults: UserDefaults {
         defaultsStorage ?? UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
@@ -69,7 +70,8 @@ final class SessionStore: ObservableObject {
         defaults: UserDefaults? = nil,
         clearLocalData: (() async -> Void)? = nil,
         clearCaches: (() -> Void)? = nil,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        hasToken: @escaping () -> Bool = { AuthTokenStore.hasToken }
     ) {
         self.authService = authService ?? AuthService.shared
         self.repository = repository
@@ -77,6 +79,7 @@ final class SessionStore: ObservableObject {
         self.clearLocalDataHandler = clearLocalData
         self.clearCachesHandler = clearCaches
         self.notificationCenter = notificationCenter
+        self.hasTokenProvider = hasToken
         
         // Extension'da auth listener gereksiz - sadece initializeOnce() yeterli
         // Bu listener .initialSession event'i ile initialize() tekrar çağırıp
@@ -106,7 +109,7 @@ final class SessionStore: ObservableObject {
         Logger.auth.info("🔄 [SessionStore] Starting initialization...")
         
         let lastId = defaults.string(forKey: lastUserIdKey)
-        let hasToken = AuthTokenStore.hasToken
+        let hasToken = hasTokenProvider()
         let isAnonFromCache = defaults.bool(forKey: isAnonymousKey)
         let cachedName = defaults.string(forKey: displayNameKey)
         
@@ -417,7 +420,7 @@ final class SessionStore: ObservableObject {
     
     func loadUserProfile() async {
         // Guard: Don't attempt to load profile if we don't have a token
-        guard AuthTokenStore.hasToken else {
+        guard hasTokenProvider() else {
             Logger.auth.warning("⚠️ [SessionStore] Skipping profile load - no auth token available")
             return
         }

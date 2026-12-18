@@ -414,7 +414,11 @@ struct PodcastEpisodesListView: View {
     }
 
     private func retry(_ episode: PodcastEpisode) {
-        guard subscriptionManager.isPro else {
+        let entitlement = PodcastEntitlement.resolve(
+            fetched: store.entitlement,
+            localIsPro: subscriptionManager.isPro
+        )
+        guard entitlement.canGenerate || episode.remoteID != nil else {
             paywallReason = languageManager.localized("podcast.pro_required")
             showingPaywall = true
             return
@@ -423,6 +427,12 @@ struct PodcastEpisodesListView: View {
         Task {
             do {
                 try await store.retry(episode, bookmarks: bookmarks)
+            } catch PodcastGenerationError.trialUsed(let message) {
+                let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+                paywallReason = trimmed.isEmpty
+                    ? languageManager.localized("podcast.error.trial_used")
+                    : trimmed
+                showingPaywall = true
             } catch let error as PodcastGenerationError where error.isPaywallError {
                 isPaywallError = true
                 errorMessage = error.localizedDescription

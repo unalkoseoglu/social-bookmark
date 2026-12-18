@@ -31,6 +31,7 @@ enum APIConstants {
         static let aiPodcastScript = "/ai/podcast/script"
         /// Asenkron sesli podcast oluşturma / durum / silme ucu.
         static let aiPodcast = "/ai/podcast"
+        static let aiPodcastEntitlement = "/ai/podcast/entitlement"
         static func aiPodcast(id: UUID) -> String {
             "\(aiPodcast)/\(id.uuidString.lowercased())"
         }

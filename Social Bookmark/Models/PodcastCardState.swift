@@ -178,3 +178,186 @@ struct PodcastLibraryCardState: Equatable, Sendable {
         )
     }
 }
+
+// MARK: - Home Hero Podcast Card State
+
+enum PodcastHeroCardContent: Equatable, Sendable {
+    case empty
+    case preparing(totalCount: Int, pendingCount: Int, stage: PodcastEpisodeStatus)
+    case episodes(totalCount: Int)
+}
+
+struct PodcastHeroCardStrings: Equatable, Sendable {
+    let title: String
+    let subtitle: String
+    let createButtonTitle: String
+    let episodesLinkTitle: String?
+    let freeTrialBadgeTitle: String?
+}
+
+/// Pure presentation state for the prominent Home screen AI Podcast hero card.
+struct PodcastHeroCardState: Equatable, Sendable {
+    let content: PodcastHeroCardContent
+    let showFreeTrialBadge: Bool
+
+    var episodesCount: Int? {
+        switch content {
+        case .empty:
+            return nil
+        case let .preparing(totalCount, _, _), let .episodes(totalCount):
+            return totalCount > 0 ? totalCount : nil
+        }
+    }
+
+    var preparingStage: PodcastEpisodeStatus? {
+        if case let .preparing(_, _, stage) = content {
+            return stage
+        }
+        return nil
+    }
+
+    var isPreparing: Bool {
+        preparingStage != nil
+    }
+
+    var progressFraction: Double? {
+        switch preparingStage {
+        case .queued: return 0.25
+        case .scripting: return 0.55
+        case .voicing: return 0.85
+        case .ready, .failed, .none: return nil
+        }
+    }
+
+    static func resolve(
+        bookmarkCount: Int,
+        episodes: [PodcastEpisode],
+        isHidden: Bool,
+        isPro: Bool,
+        trialAvailable: Bool
+    ) -> PodcastHeroCardState? {
+        guard !isHidden else { return nil }
+        guard let base = PodcastHomeCardState.resolve(bookmarkCount: bookmarkCount, episodes: episodes) else {
+            return nil
+        }
+
+        let showTrial = !isPro && trialAvailable
+
+        switch base.content {
+        case .create:
+            return PodcastHeroCardState(content: .empty, showFreeTrialBadge: showTrial)
+        case let .preparing(totalCount, pendingCount):
+            let activeStage = episodes
+                .filter { $0.status.isPending }
+                .sorted { $0.createdAt > $1.createdAt }
+                .first?.status ?? .queued
+            return PodcastHeroCardState(
+                content: .preparing(totalCount: totalCount, pendingCount: pendingCount, stage: activeStage),
+                showFreeTrialBadge: showTrial
+            )
+        case let .episodes(totalCount, _):
+            return PodcastHeroCardState(
+                content: .episodes(totalCount: totalCount),
+                showFreeTrialBadge: showTrial
+            )
+        }
+    }
+
+    func strings(
+        localized: (String) -> String = { LanguageManager.shared.localized($0) },
+        localizedCount: (String, Int64) -> String = { LanguageManager.shared.localized($0, $1) },
+        localizedStringArg: (String, String) -> String = { LanguageManager.shared.localized($0, $1) }
+    ) -> PodcastHeroCardStrings {
+        let title = localized("podcast.hero.title")
+        let createButtonTitle = localized("podcast.hero.create")
+        let freeTrialBadgeTitle = showFreeTrialBadge ? localized("podcast.hero.free_trial_badge") : nil
+        let episodesLinkTitle = episodesCount.map {
+            localizedCount("podcast.hero.my_podcasts_count %lld", Int64($0))
+        }
+
+        let subtitle: String
+        if let stage = preparingStage {
+            let stageName = localized(stage.stageTitleKey)
+            subtitle = localizedStringArg("podcast.hero.stage_preparing %@", stageName)
+        } else {
+            subtitle = localized("podcast.hero.subtitle")
+        }
+
+        return PodcastHeroCardStrings(
+            title: title,
+            subtitle: subtitle,
+            createButtonTitle: createButtonTitle,
+            episodesLinkTitle: episodesLinkTitle,
+            freeTrialBadgeTitle: freeTrialBadgeTitle
+        )
+    }
+}
+
+// MARK: - Studio Primary CTA & Entitlement State
+
+enum PodcastStudioPrimaryAction: Equatable, Sendable {
+    case generate
+    case openPaywall
+}
+
+struct PodcastStudioActionState: Equatable, Sendable {
+    let action: PodcastStudioPrimaryAction
+    let isButtonDisabled: Bool
+    let buttonTitleKey: String
+    let aboveButtonTrialMinutes: Int?
+    let disabledReasonKey: String?
+
+    static func resolve(
+        selectionCount: Int,
+        entitlement: PodcastEntitlement,
+        isSubmitting: Bool
+    ) -> PodcastStudioActionState {
+        if !entitlement.canGenerate {
+            return PodcastStudioActionState(
+                action: .openPaywall,
+                isButtonDisabled: isSubmitting,
+                buttonTitleKey: "podcast.studio.create_with_pro",
+                aboveButtonTrialMinutes: nil,
+                disabledReasonKey: nil
+            )
+        }
+
+        let trialMinutes: Int? = (!entitlement.isPro && entitlement.trialAvailable)
+            ? entitlement.effectiveTrialMaxDurationMinutes
+            : nil
+
+        let reasonKey: String?
+        if selectionCount < 1 {
+            reasonKey = "podcast.studio.reason.min_one"
+        } else if selectionCount > 5 {
+            reasonKey = "podcast.studio.reason.max_five"
+        } else {
+            reasonKey = nil
+        }
+
+        return PodcastStudioActionState(
+            action: .generate,
+            isButtonDisabled: reasonKey != nil || isSubmitting,
+            buttonTitleKey: "podcast.empty.action",
+            aboveButtonTrialMinutes: trialMinutes,
+            disabledReasonKey: reasonKey
+        )
+    }
+
+    static func isDurationOptionDisabled(
+        _ duration: PodcastDuration,
+        entitlement: PodcastEntitlement
+    ) -> Bool {
+        !entitlement.isPro && entitlement.trialAvailable && !entitlement.isDurationAllowed(duration)
+    }
+
+    static func sanitizedDuration(
+        _ current: PodcastDuration,
+        entitlement: PodcastEntitlement
+    ) -> PodcastDuration {
+        guard isDurationOptionDisabled(current, entitlement: entitlement) else {
+            return current
+        }
+        return PodcastDuration.allCases.last { entitlement.isDurationAllowed($0) } ?? .medium
+    }
+}

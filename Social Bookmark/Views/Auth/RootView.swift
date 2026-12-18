@@ -129,6 +129,8 @@ struct RootView: View {
                 notificationBookmark = homeViewModel.bookmark(with: id)
             case .dailyReview:
                 showingNotificationReview = true
+            case .podcast:
+                break
             }
             notificationManager.consumePendingRoute()
         }

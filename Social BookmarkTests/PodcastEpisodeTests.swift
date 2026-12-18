@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import UIKit
 import XCTest
@@ -1089,6 +1090,351 @@ final class PodcastEpisodeTests: XCTestCase {
         }
     }
 
+    // MARK: - Podcast UX Stage A (Entitlement, Studio, Trial Used, Hero Card)
+
+    func testEntitlementDecodingWithMissingFieldsAndFallback() async throws {
+        let fullJSON = """
+        {
+          "is_pro": false,
+          "trial_available": true,
+          "trial_resets_at": "2026-01-01T00:00:00Z",
+          "max_duration_minutes": 5
+        }
+        """
+        let full = try JSONDecoder().decode(PodcastEntitlement.self, from: Data(fullJSON.utf8))
+        XCTAssertFalse(full.isPro)
+        XCTAssertTrue(full.trialAvailable)
+        XCTAssertNotNil(full.trialResetsAt)
+        XCTAssertEqual(full.maxDurationMinutes, 5)
+        XCTAssertTrue(full.canGenerate)
+
+        // Missing optional fields decode cleanly without failing
+        let partialJSON = """
+        {
+          "trial_available": true
+        }
+        """
+        let partial = try JSONDecoder().decode(PodcastEntitlement.self, from: Data(partialJSON.utf8))
+        XCTAssertFalse(partial.isPro)
+        XCTAssertTrue(partial.trialAvailable)
+        XCTAssertNil(partial.trialResetsAt)
+        XCTAssertNil(partial.maxDurationMinutes)
+        XCTAssertEqual(partial.effectiveTrialMaxDurationMinutes, 5)
+
+        let empty = try JSONDecoder().decode(PodcastEntitlement.self, from: Data("{}".utf8))
+        XCTAssertFalse(empty.isPro)
+        XCTAssertFalse(empty.trialAvailable)
+        XCTAssertFalse(empty.canGenerate)
+
+        // Endpoint error falls back to local isPro
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let failingClient = FakePodcastAPIClient(entitlementResult: .failure(PodcastGenerationError.notFound))
+        let store = PodcastEpisodeStore(directoryURL: tempDir, client: failingClient)
+
+        let fallbackPro = await store.refreshEntitlement(localIsPro: true)
+        XCTAssertTrue(fallbackPro.isPro)
+        XCTAssertFalse(fallbackPro.trialAvailable)
+
+        let fallbackFree = await store.refreshEntitlement(localIsPro: false)
+        XCTAssertFalse(fallbackFree.isPro)
+        XCTAssertFalse(fallbackFree.trialAvailable)
+    }
+
+    func testStudioActionStateAcrossSelectionsAndEntitlements() {
+        let pro = PodcastEntitlement(isPro: true, trialAvailable: false)
+        let trial = PodcastEntitlement(isPro: false, trialAvailable: true, maxDurationMinutes: 5)
+        let noEntitlement = PodcastEntitlement(isPro: false, trialAvailable: false)
+
+        // Pro
+        let proZero = PodcastStudioActionState.resolve(selectionCount: 0, entitlement: pro, isSubmitting: false)
+        XCTAssertTrue(proZero.isButtonDisabled)
+        XCTAssertEqual(proZero.action, .generate)
+        XCTAssertEqual(proZero.disabledReasonKey, "podcast.studio.reason.min_one")
+        XCTAssertNil(proZero.aboveButtonTrialMinutes)
+
+        let proValid = PodcastStudioActionState.resolve(selectionCount: 3, entitlement: pro, isSubmitting: false)
+        XCTAssertFalse(proValid.isButtonDisabled)
+        XCTAssertEqual(proValid.action, .generate)
+        XCTAssertEqual(proValid.buttonTitleKey, "podcast.empty.action")
+        XCTAssertNil(proValid.disabledReasonKey)
+
+        let proTooMany = PodcastStudioActionState.resolve(selectionCount: 6, entitlement: pro, isSubmitting: false)
+        XCTAssertTrue(proTooMany.isButtonDisabled)
+        XCTAssertEqual(proTooMany.disabledReasonKey, "podcast.studio.reason.max_five")
+
+        // Trial
+        let trialZero = PodcastStudioActionState.resolve(selectionCount: 0, entitlement: trial, isSubmitting: false)
+        XCTAssertTrue(trialZero.isButtonDisabled)
+        XCTAssertEqual(trialZero.aboveButtonTrialMinutes, 5)
+        XCTAssertEqual(trialZero.disabledReasonKey, "podcast.studio.reason.min_one")
+
+        let trialValid = PodcastStudioActionState.resolve(selectionCount: 1, entitlement: trial, isSubmitting: false)
+        XCTAssertFalse(trialValid.isButtonDisabled)
+        XCTAssertEqual(trialValid.action, .generate)
+        XCTAssertEqual(trialValid.aboveButtonTrialMinutes, 5)
+        XCTAssertNil(trialValid.disabledReasonKey)
+
+        let trialTooMany = PodcastStudioActionState.resolve(selectionCount: 6, entitlement: trial, isSubmitting: false)
+        XCTAssertTrue(trialTooMany.isButtonDisabled)
+        XCTAssertEqual(trialTooMany.disabledReasonKey, "podcast.studio.reason.max_five")
+
+        // No entitlement
+        for count in [0, 2, 6] {
+            let state = PodcastStudioActionState.resolve(selectionCount: count, entitlement: noEntitlement, isSubmitting: false)
+            XCTAssertFalse(state.isButtonDisabled)
+            XCTAssertEqual(state.action, .openPaywall)
+            XCTAssertEqual(state.buttonTitleKey, "podcast.studio.create_with_pro")
+            XCTAssertNil(state.aboveButtonTrialMinutes)
+            XCTAssertNil(state.disabledReasonKey)
+        }
+    }
+
+    func testTrialModeDisallowsLongDuration() {
+        let pro = PodcastEntitlement(isPro: true, trialAvailable: false)
+        let trial = PodcastEntitlement(isPro: false, trialAvailable: true, maxDurationMinutes: 5)
+
+        XCTAssertFalse(PodcastStudioActionState.isDurationOptionDisabled(.long, entitlement: pro))
+        XCTAssertEqual(PodcastStudioActionState.sanitizedDuration(.long, entitlement: pro), .long)
+
+        XCTAssertFalse(PodcastStudioActionState.isDurationOptionDisabled(.short, entitlement: trial))
+        XCTAssertFalse(PodcastStudioActionState.isDurationOptionDisabled(.medium, entitlement: trial))
+        XCTAssertTrue(PodcastStudioActionState.isDurationOptionDisabled(.long, entitlement: trial))
+        XCTAssertFalse(trial.isDurationAllowed(.long))
+        XCTAssertEqual(PodcastStudioActionState.sanitizedDuration(.long, entitlement: trial), .medium)
+    }
+
+    func testTrialUsed403MapsToPaywallErrorWithServerMessage() async throws {
+        let serverMessage = "Bu ayki ücretsiz deneme hakkın doldu."
+        let json = """
+        {
+          "code": "trial_used",
+          "message": "\(serverMessage)"
+        }
+        """
+
+        let forbiddenError = try XCTUnwrap(NetworkManager.podcastForbiddenError(from: Data(json.utf8)))
+        XCTAssertEqual(forbiddenError.code, "trial_used")
+        XCTAssertEqual(forbiddenError.message, serverMessage)
+
+        let mapped = CloudPodcastService.mapError(forbiddenError) as? PodcastGenerationError
+        XCTAssertEqual(mapped, .trialUsed(serverMessage))
+        XCTAssertTrue(mapped?.isPaywallError == true)
+        XCTAssertEqual(mapped?.errorDescription, serverMessage)
+
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let client = FakePodcastAPIClient(
+            entitlementResult: .success(PodcastEntitlement(isPro: false, trialAvailable: true, maxDurationMinutes: 5)),
+            createError: PodcastGenerationError.trialUsed(serverMessage)
+        )
+        let store = PodcastEpisodeStore(directoryURL: tempDir, client: client)
+        _ = await store.refreshEntitlement(localIsPro: false)
+        XCTAssertTrue(store.entitlement.trialAvailable)
+
+        let bookmark = Bookmark(title: "Test", url: "https://example.com", note: "İçerik")
+        do {
+            _ = try await store.startGeneration(from: [bookmark], style: .deepDive, duration: .medium, language: "tr")
+            XCTFail("Expected trialUsed error")
+        } catch let error as PodcastGenerationError {
+            XCTAssertEqual(error, .trialUsed(serverMessage))
+            XCTAssertTrue(error.isPaywallError)
+            XCTAssertTrue(store.episodes.isEmpty)
+            XCTAssertFalse(store.entitlement.trialAvailable)
+        }
+    }
+
+    func testHeroCardStatesEmptyPreparingEpisodesHiddenAndDynamicType() throws {
+        // 1. Empty (0 episodes, has bookmarks, trial available)
+        let empty = try XCTUnwrap(
+            PodcastHeroCardState.resolve(
+                bookmarkCount: 4,
+                episodes: [],
+                isHidden: false,
+                isPro: false,
+                trialAvailable: true
+            )
+        )
+        XCTAssertEqual(empty.content, .empty)
+        XCTAssertTrue(empty.showFreeTrialBadge)
+        XCTAssertNil(empty.episodesCount)
+
+        let emptyStrings = localizedHeroCardStrings(for: empty, language: "tr")
+        XCTAssertEqual(emptyStrings.title, "Kayıtlarını dinle")
+        XCTAssertEqual(emptyStrings.subtitle, "Seçtiğin içeriklerden sohbet tadında podcast")
+        XCTAssertEqual(emptyStrings.createButtonTitle, "Podcast oluştur")
+        XCTAssertEqual(emptyStrings.freeTrialBadgeTitle, "1 ücretsiz deneme")
+        XCTAssertNil(emptyStrings.episodesLinkTitle)
+
+        // 2. Preparing
+        let scripting = makeTestEpisode(status: .scripting, title: "Taslak", createdAt: Date())
+        let preparing = try XCTUnwrap(
+            PodcastHeroCardState.resolve(
+                bookmarkCount: 4,
+                episodes: [scripting],
+                isHidden: false,
+                isPro: false,
+                trialAvailable: false
+            )
+        )
+        XCTAssertEqual(preparing.content, .preparing(totalCount: 1, pendingCount: 1, stage: .scripting))
+        XCTAssertFalse(preparing.showFreeTrialBadge)
+        XCTAssertEqual(preparing.episodesCount, 1)
+
+        let prepStrings = localizedHeroCardStrings(for: preparing, language: "tr")
+        XCTAssertEqual(prepStrings.subtitle, "Senaryo yazılıyor…")
+        XCTAssertEqual(prepStrings.episodesLinkTitle, "Podcastlerim · 1")
+
+        // 3. Has episodes
+        let ep1 = makeTestEpisode(status: .ready, title: "Bölüm 1", createdAt: Date())
+        let ep2 = makeTestEpisode(status: .ready, title: "Bölüm 2", createdAt: Date().addingTimeInterval(-60))
+        let withEpisodes = try XCTUnwrap(
+            PodcastHeroCardState.resolve(
+                bookmarkCount: 4,
+                episodes: [ep1, ep2],
+                isHidden: false,
+                isPro: true,
+                trialAvailable: false
+            )
+        )
+        XCTAssertEqual(withEpisodes.content, .episodes(totalCount: 2))
+        XCTAssertFalse(withEpisodes.showFreeTrialBadge)
+        let episodeStrings = localizedHeroCardStrings(for: withEpisodes, language: "en")
+        XCTAssertEqual(episodeStrings.title, "Listen to your saves")
+        XCTAssertEqual(episodeStrings.episodesLinkTitle, "My Podcasts · 2")
+
+        // 4. Hidden -> hero nil, compact fallback remains available
+        XCTAssertNil(
+            PodcastHeroCardState.resolve(
+                bookmarkCount: 4,
+                episodes: [ep1, ep2],
+                isHidden: true,
+                isPro: false,
+                trialAvailable: true
+            )
+        )
+        XCTAssertNotNil(PodcastHomeCardState.resolve(bookmarkCount: 4, episodes: [ep1, ep2]))
+
+        // Dynamic Type layout check
+        let cardWidth: CGFloat = 370
+        for typeSize in [DynamicTypeSize.large, .accessibility2, .accessibility5] {
+            for state in [empty, preparing, withEpisodes] {
+                let size = measureView(
+                    PodcastHeroCard(state: state, onCreateTap: {}, onEpisodesTap: {}, onHide: {})
+                        .environment(\.dynamicTypeSize, typeSize),
+                    proposedWidth: cardWidth
+                )
+                XCTAssertGreaterThan(size.height, 0)
+                XCTAssertLessThanOrEqual(size.width, cardWidth + 0.5, "PodcastHeroCard overflowed at \(typeSize)")
+            }
+        }
+    }
+
+    func testBookmarkDetailAndStudioRenderInLightAndDarkModes() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: Bookmark.self, Category.self, configurations: config)
+        let context = container.mainContext
+        let bookmarkRepo = BookmarkRepository(modelContext: context)
+        let categoryRepo = CategoryRepository(modelContext: context)
+        let viewModel = HomeViewModel(bookmarkRepository: bookmarkRepo, categoryRepository: categoryRepo)
+        let sample = Bookmark(
+            title: "SwiftUI Performans Rehberi",
+            url: "https://developer.apple.com/swiftui",
+            note: "LazyVStack ve kimlik kararlılığı üzerine kısa notlar.",
+            source: .article
+        )
+        try bookmarkRepo.create(sample)
+        try context.save()
+        viewModel.loadData()
+
+        let heroState = PodcastHeroCardState(content: .episodes(totalCount: 2), showFreeTrialBadge: true)
+
+        for (style, suffix) in [(UIUserInterfaceStyle.light, "light"), (.dark, "dark")] {
+            let colorScheme: ColorScheme = style == .dark ? .dark : .light
+
+            let heroImage = renderSnapshot(
+                ZStack {
+                    Color(.systemGroupedBackground).ignoresSafeArea()
+                    PodcastHeroCard(state: heroState, onCreateTap: {}, onEpisodesTap: {}, onHide: {})
+                        .padding(16)
+                }
+                .environment(\.colorScheme, colorScheme),
+                interfaceStyle: style
+            )
+            XCTAssertGreaterThan(heroImage.size.width, 0)
+            let heroAttachment = XCTAttachment(image: heroImage)
+            heroAttachment.name = "hero_\(suffix)"
+            heroAttachment.lifetime = .keepAlways
+            add(heroAttachment)
+
+            let detailImage = renderSnapshot(
+                NavigationStack {
+                    BookmarkDetailView(bookmark: sample, viewModel: viewModel)
+                }
+                .modelContainer(container)
+                .environment(\.colorScheme, colorScheme),
+                interfaceStyle: style
+            )
+            XCTAssertGreaterThan(detailImage.size.width, 0)
+            let detailAttachment = XCTAttachment(image: detailImage)
+            detailAttachment.name = "detail_\(suffix)"
+            detailAttachment.lifetime = .keepAlways
+            add(detailAttachment)
+
+            let studioImage = renderSnapshot(
+                PodcastStudioView(bookmarks: [sample], initialSelection: [sample.id])
+                    .modelContainer(container)
+                    .environmentObject(SessionStore.shared)
+                    .environmentObject(PodcastPlayer.shared)
+                    .environment(\.colorScheme, colorScheme),
+                interfaceStyle: style
+            )
+            XCTAssertGreaterThan(studioImage.size.width, 0)
+            let studioAttachment = XCTAttachment(image: studioImage)
+            studioAttachment.name = "studio_\(suffix)"
+            studioAttachment.lifetime = .keepAlways
+            add(studioAttachment)
+        }
+    }
+
+    private func renderSnapshot<V: View>(_ view: V, interfaceStyle: UIUserInterfaceStyle) -> UIImage {
+        let size = CGSize(width: 402, height: 874)
+        let controller = UIHostingController(rootView: view)
+        controller.overrideUserInterfaceStyle = interfaceStyle
+        controller.view.frame = CGRect(origin: .zero, size: size)
+
+        let windowScene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first
+        let window: UIWindow
+        if let windowScene {
+            window = UIWindow(windowScene: windowScene)
+        } else {
+            window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        }
+        window.frame = CGRect(origin: .zero, size: size)
+        window.overrideUserInterfaceStyle = interfaceStyle
+        window.rootViewController = controller
+        window.isHidden = false
+
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+
+        // Tear down SwiftUI hierarchy and cancel .task/.query work before ModelContainer leaves scope.
+        window.rootViewController = nil
+        window.isHidden = true
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        return image
+    }
+
     private func makeTestEpisode(
         status: PodcastEpisodeStatus,
         title: String,
@@ -1112,6 +1458,22 @@ final class PodcastEpisodeTests: XCTestCase {
             localAudioFileName: localAudioFileName,
             errorMessage: errorMessage,
             createdAt: createdAt
+        )
+    }
+
+    private func localizedHeroCardStrings(
+        for state: PodcastHeroCardState,
+        language: String
+    ) -> PodcastHeroCardStrings {
+        let bundle = lprojBundle(language)
+        return state.strings(
+            localized: { bundle.localizedString(forKey: $0, value: nil, table: nil) },
+            localizedCount: { key, count in
+                String(format: bundle.localizedString(forKey: key, value: nil, table: nil), count)
+            },
+            localizedStringArg: { key, arg in
+                String(format: bundle.localizedString(forKey: key, value: nil, table: nil), arg)
+            }
         )
     }
 
@@ -1168,6 +1530,8 @@ private final class FakePodcastAPIClient: PodcastAPIClient, @unchecked Sendable 
     private let repeatLastResponse: Bool
     private var downloadResults: [Result<PodcastDownloadedAudio, Error>]
     private let deleteError: Error?
+    private let entitlementResult: Result<PodcastEntitlement, Error>
+    private let createError: Error?
     private(set) var downloadURLs: [URL] = []
     private(set) var deletedIDs: [UUID] = []
 
@@ -1177,16 +1541,27 @@ private final class FakePodcastAPIClient: PodcastAPIClient, @unchecked Sendable 
         statusResponses: [PodcastStatusResponse] = [],
         repeatLastResponse: Bool = false,
         downloadResults: [Result<PodcastDownloadedAudio, Error>] = [],
-        deleteError: Error? = nil
+        deleteError: Error? = nil,
+        entitlementResult: Result<PodcastEntitlement, Error> = .success(.fallback(isPro: true)),
+        createError: Error? = nil
     ) {
         self.statusResponses = statusResponses
         self.repeatLastResponse = repeatLastResponse
         self.downloadResults = downloadResults
         self.deleteError = deleteError
+        self.entitlementResult = entitlementResult
+        self.createError = createError
+    }
+
+    func entitlement() async throws -> PodcastEntitlement {
+        try entitlementResult.get()
     }
 
     func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse {
-        PodcastCreateResponse(id: UUID(), status: .queued)
+        if let createError {
+            throw createError
+        }
+        return PodcastCreateResponse(id: UUID(), status: .queued)
     }
 
     func status(id: UUID) async throws -> PodcastStatusResponse {

@@ -35,16 +35,32 @@ final class NetworkManager {
     
     private let session: URLSession
     private let decoder: JSONDecoder
+    private let onProForbidden: @Sendable () async -> Void
 
     private let sessionExpiredLock = NSLock()
     private var lastSessionExpiredNotice: Date?
     private static let sessionExpiredNoticeInterval: TimeInterval = 600
     
-    private init() {
+    convenience private init() {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 30
-        self.session = URLSession(configuration: configuration)
-        
+        self.init(
+            session: URLSession(configuration: configuration),
+            onProForbidden: {
+                await SubscriptionManager.shared.refreshCustomerInfoIfConfigured()
+            }
+        )
+    }
+
+    init(
+        session: URLSession,
+        onProForbidden: @escaping @Sendable () async -> Void = {
+            await SubscriptionManager.shared.refreshCustomerInfoIfConfigured()
+        }
+    ) {
+        self.session = session
+        self.onProForbidden = onProForbidden
+
         self.decoder = JSONDecoder()
         self.decoder.keyDecodingStrategy = .useDefaultKeys
         self.decoder.dateDecodingStrategy = .iso8601
@@ -130,7 +146,11 @@ final class NetworkManager {
                 reportSessionExpired(sentToken: sentToken)
                 throw NetworkError.unauthorized
             case 403:
+                await onProForbidden()
                 if let limitError = Self.planLimitError(from: data) { throw limitError }
+                if let codedError = Self.podcastForbiddenError(from: data), codedError.code == "trial_used" {
+                    throw codedError
+                }
                 throw NetworkError.forbidden
             default:
                 if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
@@ -230,8 +250,15 @@ final class NetworkManager {
             } else if httpResponse.statusCode == 401 {
                 reportSessionExpired(sentToken: sentToken)
                 throw NetworkError.unauthorized
-            } else if httpResponse.statusCode == 403, let limitError = Self.planLimitError(from: data) {
-                throw limitError
+            } else if httpResponse.statusCode == 403 {
+                await onProForbidden()
+                if let limitError = Self.planLimitError(from: data) {
+                    throw limitError
+                }
+                if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
+                    throw NetworkError.serverError(serverError.message)
+                }
+                throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
             } else {
                 if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
                     throw NetworkError.serverError(serverError.message)
@@ -296,6 +323,25 @@ extension NetworkManager {
         case "bookmarks": return .bookmarkLimitReached
         default: return .proFeatureRequired
         }
+    }
+
+    static func podcastForbiddenError(from data: Data) -> ServerForbiddenError? {
+        guard let response = try? JSONDecoder().decode(ServerErrorResponse.self, from: data),
+              let code = response.code?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !code.isEmpty else { return nil }
+        return ServerForbiddenError(
+            code: code,
+            message: response.message.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+    }
+}
+
+struct ServerForbiddenError: LocalizedError, Equatable, Sendable {
+    let code: String
+    let message: String
+
+    var errorDescription: String? {
+        message.isEmpty ? NetworkError.forbidden.errorDescription : message
     }
 }
 

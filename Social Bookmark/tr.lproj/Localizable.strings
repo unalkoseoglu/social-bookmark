@@ -1144,3 +1144,28 @@
 "podcast.player.auto_next.off" = "Kapalı";
 "podcast.player.previous_episode" = "Önceki bölüm";
 "podcast.player.next_episode" = "Sonraki bölüm";
+
+/* Podcast hero card, studio UX, trial entitlement & confirmation */
+"podcast.hero.title" = "Kayıtlarını dinle";
+"podcast.hero.subtitle" = "Seçtiğin içeriklerden sohbet tadında podcast";
+"podcast.hero.create" = "Podcast oluştur";
+"podcast.hero.my_podcasts_count %lld" = "Podcastlerim · %lld";
+"podcast.hero.free_trial_badge" = "1 ücretsiz deneme";
+"podcast.hero.stage_preparing %@" = "%@…";
+"podcast.hero.hide" = "Gizle";
+"podcast.hero.show_featured" = "Öne çıkan kartı göster";
+"podcast.hero.create_hint" = "Podcast stüdyosunu açar";
+"podcast.hero.my_podcasts_hint" = "Podcast bölümlerini açar";
+"bookmarkDetail.make_podcast" = "Podcast yap";
+"bookmarkDetail.make_podcast_hint" = "Bu içerik seçili olarak podcast stüdyosunu açar";
+"podcast.studio.create_with_pro" = "Pro ile oluştur";
+"podcast.studio.trial_note %lld" = "Ücretsiz deneme · en fazla %lld dk";
+"podcast.studio.reason.min_one" = "En az 1 içerik seç";
+"podcast.studio.reason.max_five" = "En fazla 5 içerik seçebilirsin";
+"podcast.studio.duration_pro_only" = "10 dakika yalnızca Pro ile kullanılabilir";
+"podcast.minutes_short %lld" = "%lld dk";
+"podcast.error.trial_used" = "Bu ayki ücretsiz deneme hakkını kullandın. Sınırsız podcast için Pro'ya geç.";
+"podcast.confirmation.title" = "Podcast'in hazırlanıyor";
+"podcast.confirmation.subtitle" = "Genelde 2–4 dakika sürer. Hazır olunca haber vereceğiz.";
+"podcast.confirmation.go_to_episodes" = "Podcastlerim'e git";
+"podcast.confirmation.done" = "Tamam";

@@ -15,6 +15,7 @@ import Combine
 enum NotificationRoute: Equatable {
     case bookmark(UUID)
     case dailyReview
+    case podcast(UUID)
 }
 
 class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
@@ -41,12 +42,84 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
     
     /// Bildirim izni ister
     func requestAuthorization(completion: ((Bool) -> Void)? = nil) {
-        OneSignal.Notifications.requestPermission { [weak self] accepted in
-            DispatchQueue.main.async {
-                self?.isAuthorized = accepted
-                completion?(accepted)
+        if (try? AppConfig.onesignalAppID) != nil {
+            OneSignal.Notifications.requestPermission { [weak self] accepted in
+                DispatchQueue.main.async {
+                    self?.isAuthorized = accepted
+                    completion?(accepted)
+                }
+            }
+        } else {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] accepted, _ in
+                DispatchQueue.main.async {
+                    self?.isAuthorized = accepted
+                    completion?(accepted)
+                }
             }
         }
+    }
+
+    private static let podcastPermissionRequestedKey = "podcast_notification_permission_requested"
+
+    /// İlk podcast gönderiminde bildirim izni ister; reddedilirse sessizce devam eder.
+    func requestPodcastNotificationPermissionOnFirstSubmit(
+        defaults: UserDefaults = .standard,
+        completion: ((Bool) -> Void)? = nil
+    ) {
+        guard !defaults.bool(forKey: Self.podcastPermissionRequestedKey) else {
+            completion?(isAuthorized)
+            return
+        }
+        defaults.set(true, forKey: Self.podcastPermissionRequestedKey)
+
+        Task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                await MainActor.run {
+                    self.isAuthorized = true
+                    completion?(true)
+                }
+            case .notDetermined:
+                await MainActor.run {
+                    self.requestAuthorization(completion: completion)
+                }
+            case .denied:
+                await MainActor.run {
+                    self.isAuthorized = false
+                    completion?(false)
+                }
+            @unknown default:
+                await MainActor.run {
+                    completion?(false)
+                }
+            }
+        }
+    }
+
+    /// Yerel "podcast hazır" bildirimi zamanlar (izin verilmişse).
+    func schedulePodcastReadyLocalNotificationIfAuthorized(
+        episodeID: UUID,
+        title: String,
+        body: String
+    ) async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+            return
+        }
+
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["podcastEpisodeID": episodeID.uuidString]
+
+        let request = UNNotificationRequest(
+            identifier: "podcast-ready-\(episodeID.uuidString)",
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        )
+        try? await UNUserNotificationCenter.current().add(request)
     }
     
     /// External User ID set eder (Böylece kullanıcıyı Supabase ID'si ile eşleştirebilirsiniz)
@@ -90,6 +163,8 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
         let route: NotificationRoute?
         if let rawID = userInfo["bookmarkID"] as? String, let id = UUID(uuidString: rawID) {
             route = .bookmark(id)
+        } else if let rawPodcastID = userInfo["podcastEpisodeID"] as? String, let podcastID = UUID(uuidString: rawPodcastID) {
+            route = .podcast(podcastID)
         } else if userInfo["dailyReview"] as? Bool == true {
             route = .dailyReview
         } else {

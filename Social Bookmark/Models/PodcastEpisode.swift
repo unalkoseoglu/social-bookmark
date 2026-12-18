@@ -217,3 +217,76 @@ struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
         PodcastSegment.activeIndex(in: segments, at: time)
     }
 }
+
+struct PodcastEntitlement: Decodable, Equatable, Sendable {
+    let isPro: Bool
+    let trialAvailable: Bool
+    let trialResetsAt: Date?
+    let maxDurationMinutes: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case isPro = "is_pro"
+        case trialAvailable = "trial_available"
+        case trialResetsAt = "trial_resets_at"
+        case maxDurationMinutes = "max_duration_minutes"
+    }
+
+    init(
+        isPro: Bool,
+        trialAvailable: Bool,
+        trialResetsAt: Date? = nil,
+        maxDurationMinutes: Int? = nil
+    ) {
+        self.isPro = isPro
+        self.trialAvailable = trialAvailable
+        self.trialResetsAt = trialResetsAt
+        self.maxDurationMinutes = maxDurationMinutes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.isPro = try container.decodeIfPresent(Bool.self, forKey: .isPro) ?? false
+        self.trialAvailable = try container.decodeIfPresent(Bool.self, forKey: .trialAvailable) ?? false
+        let rawResetsAt = try container.decodeIfPresent(String.self, forKey: .trialResetsAt)
+        self.trialResetsAt = PodcastStatusResponse.parseISO8601(rawResetsAt)
+        self.maxDurationMinutes = try container.decodeIfPresent(Int.self, forKey: .maxDurationMinutes)
+    }
+
+    static func fallback(isPro: Bool) -> PodcastEntitlement {
+        PodcastEntitlement(
+            isPro: isPro,
+            trialAvailable: false,
+            trialResetsAt: nil,
+            maxDurationMinutes: isPro ? nil : PodcastDuration.medium.rawValue
+        )
+    }
+
+    var canGenerate: Bool {
+        isPro || trialAvailable
+    }
+
+    var effectiveTrialMaxDurationMinutes: Int {
+        max(1, maxDurationMinutes ?? PodcastDuration.medium.rawValue)
+    }
+
+    func isDurationAllowed(_ duration: PodcastDuration) -> Bool {
+        if isPro { return true }
+        guard trialAvailable else { return false }
+        return duration.rawValue <= effectiveTrialMaxDurationMinutes
+    }
+
+    static func resolve(fetched: PodcastEntitlement?, localIsPro: Bool) -> PodcastEntitlement {
+        guard let fetched else {
+            return .fallback(isPro: localIsPro)
+        }
+        if localIsPro && !fetched.isPro {
+            return PodcastEntitlement(
+                isPro: true,
+                trialAvailable: fetched.trialAvailable,
+                trialResetsAt: fetched.trialResetsAt,
+                maxDurationMinutes: nil
+            )
+        }
+        return fetched
+    }
+}

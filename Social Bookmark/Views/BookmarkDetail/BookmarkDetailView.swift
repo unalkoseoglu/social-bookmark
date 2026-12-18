@@ -56,6 +56,9 @@ struct BookmarkDetailView: View {
     @State private var isSummarizing = false
     @State private var summaryError: String? = nil
     @State private var showingPaywall = false
+    @State private var showingPodcastStudio = false
+    @State private var showingPodcastEpisodes = false
+    @State private var openEpisodesAfterStudioDismiss = false
     @State private var showingReminderSheet = false
     @StateObject private var reminderService = ReminderService.shared
     
@@ -382,6 +385,32 @@ struct BookmarkDetailView: View {
         .sheet(isPresented: $showingReminderSheet) {
             BookmarkReminderSheet(bookmarkID: bookmark.id)
         }
+        .sheet(isPresented: $showingPodcastStudio, onDismiss: {
+            if openEpisodesAfterStudioDismiss {
+                openEpisodesAfterStudioDismiss = false
+                showingPodcastEpisodes = true
+            }
+        }) {
+            PodcastStudioView(
+                bookmarks: studioBookmarks,
+                initialSelection: [bookmark.id],
+                onGoToEpisodes: {
+                    openEpisodesAfterStudioDismiss = true
+                }
+            )
+            .environmentObject(SessionStore.shared)
+            .environmentObject(PodcastPlayer.shared)
+        }
+        .sheet(isPresented: $showingPodcastEpisodes) {
+            NavigationStack {
+                PodcastEpisodesListView(
+                    bookmarks: studioBookmarks,
+                    isPresentedInSheet: true
+                )
+            }
+            .environmentObject(SessionStore.shared)
+            .environmentObject(PodcastPlayer.shared)
+        }
         .fullScreenCover(isPresented: $showingFullScreenImage) {
             FullScreenImageGalleryView(
                 images: allImages,
@@ -531,14 +560,29 @@ struct BookmarkDetailView: View {
         }
     }
     
+    private var studioBookmarks: [Bookmark] {
+        if viewModel.bookmarks.contains(where: { $0.id == bookmark.id }) {
+            return viewModel.bookmarks
+        }
+        return [bookmark] + viewModel.bookmarks
+    }
+
     private var aiSummarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             if bookmark.hasAISummary {
                 aiSummaryResultCard
+                makePodcastButton
             } else if isSummarizing {
                 aiSummaryLoadingCard
+                makePodcastButton
+            } else if AISummaryProvider.isAvailable {
+                FlowLayout(spacing: 10) {
+                    aiSummaryTriggerButton
+                    makePodcastButton
+                }
             } else {
                 aiSummaryTriggerButton
+                makePodcastButton
             }
 
             if let err = summaryError, !isSummarizing {
@@ -551,6 +595,26 @@ struct BookmarkDetailView: View {
         .sheet(isPresented: $showingPaywall) {
             PaywallView()
         }
+    }
+
+    private var makePodcastButton: some View {
+        Button {
+            showingPodcastStudio = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "waveform")
+                    .accessibilityHidden(true)
+                Text(LanguageManager.shared.localized("bookmarkDetail.make_podcast"))
+            }
+            .font(.subheadline)
+            .fontWeight(.bold)
+            .foregroundStyle(.purple)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 20)
+            .background(Color.purple.opacity(0.1))
+            .clipShape(Capsule())
+        }
+        .accessibilityHint(LanguageManager.shared.localized("bookmarkDetail.make_podcast_hint"))
     }
 
     /// Üretilmiş özet kartı: özet + kilit noktalar + önerilen etiketler.

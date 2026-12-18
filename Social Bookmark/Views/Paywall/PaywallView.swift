@@ -17,11 +17,13 @@ struct PaywallView: View {
                 .onPurchaseCompleted { customerInfo in
                     Logger.app.logDebug("✅ Satın alma tamamlandı: \(customerInfo.entitlements.active.keys)")
                     // 🔄 Hemen SubscriptionManager'ı güncelle
+                    SubscriptionManager.shared.applyCustomerInfo(customerInfo)
                     SubscriptionManager.shared.checkSubscriptionStatus()
                     dismiss()
                 }
                 .onRestoreCompleted { customerInfo in
                     // 🔄 Hemen SubscriptionManager'ı güncelle
+                    SubscriptionManager.shared.applyCustomerInfo(customerInfo)
                     SubscriptionManager.shared.checkSubscriptionStatus()
                     if SubscriptionManager.shared.isPro {
                         dismiss()

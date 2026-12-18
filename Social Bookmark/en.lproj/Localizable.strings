@@ -1188,3 +1188,28 @@
 "podcast.player.auto_next.off" = "Off";
 "podcast.player.previous_episode" = "Previous episode";
 "podcast.player.next_episode" = "Next episode";
+
+/* Podcast hero card, studio UX, trial entitlement & confirmation */
+"podcast.hero.title" = "Listen to your saves";
+"podcast.hero.subtitle" = "A chat-style podcast from your saved content";
+"podcast.hero.create" = "Create podcast";
+"podcast.hero.my_podcasts_count %lld" = "My Podcasts · %lld";
+"podcast.hero.free_trial_badge" = "1 free trial";
+"podcast.hero.stage_preparing %@" = "%@…";
+"podcast.hero.hide" = "Hide";
+"podcast.hero.show_featured" = "Show featured card";
+"podcast.hero.create_hint" = "Opens the podcast studio";
+"podcast.hero.my_podcasts_hint" = "Opens your podcast episodes";
+"bookmarkDetail.make_podcast" = "Make podcast";
+"bookmarkDetail.make_podcast_hint" = "Opens the podcast studio with this item selected";
+"podcast.studio.create_with_pro" = "Create with Pro";
+"podcast.studio.trial_note %lld" = "Free trial · up to %lld min";
+"podcast.studio.reason.min_one" = "Select at least 1 item";
+"podcast.studio.reason.max_five" = "You can select up to 5 items";
+"podcast.studio.duration_pro_only" = "10 minutes is available with Pro";
+"podcast.minutes_short %lld" = "%lld min";
+"podcast.error.trial_used" = "You've used your free trial for this month. Upgrade to Pro for unlimited podcasts.";
+"podcast.confirmation.title" = "Your podcast is being prepared";
+"podcast.confirmation.subtitle" = "Usually takes 2–4 minutes. We'll notify you when it's ready.";
+"podcast.confirmation.go_to_episodes" = "Go to My Podcasts";
+"podcast.confirmation.done" = "Done";

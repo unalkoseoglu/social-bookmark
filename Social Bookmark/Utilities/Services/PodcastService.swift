@@ -12,13 +12,19 @@ enum PodcastGenerationError: LocalizedError, Equatable, Sendable {
     case invalidResponse
     case proRequired
     case quotaExceeded
+    case trialUsed(String)
     case notFound
     case timedOut
     case audioDownloadFailed
     case generationFailed(String)
 
     var isPaywallError: Bool {
-        self == .proRequired || self == .quotaExceeded
+        switch self {
+        case .proRequired, .quotaExceeded, .trialUsed:
+            return true
+        default:
+            return false
+        }
     }
 
     var errorDescription: String? {
@@ -35,6 +41,11 @@ enum PodcastGenerationError: LocalizedError, Equatable, Sendable {
             return LanguageManager.shared.localized("podcast.pro_required")
         case .quotaExceeded:
             return LanguageManager.shared.localized("podcast.error.quota")
+        case .trialUsed(let message):
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty
+                ? LanguageManager.shared.localized("podcast.error.trial_used")
+                : trimmed
         case .notFound:
             return LanguageManager.shared.localized("podcast.error.not_found")
         case .timedOut:
@@ -188,7 +199,7 @@ struct PodcastStatusResponse: Decodable, Equatable, Sendable {
         }
     }
 
-    private static func parseISO8601(_ raw: String?) -> Date? {
+    static func parseISO8601(_ raw: String?) -> Date? {
         guard let raw, !raw.isEmpty else { return nil }
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -210,6 +221,7 @@ struct PodcastDownloadedAudio: Equatable, Sendable {
 
 protocol PodcastAPIClient: Sendable {
     var isAvailable: Bool { get }
+    func entitlement() async throws -> PodcastEntitlement
     func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse
     func status(id: UUID) async throws -> PodcastStatusResponse
     func delete(id: UUID) async throws
@@ -231,6 +243,19 @@ struct CloudPodcastService: PodcastAPIClient {
     }
 
     var isAvailable: Bool { AuthTokenStore.hasToken }
+
+    func entitlement() async throws -> PodcastEntitlement {
+        guard isAvailable else { throw PodcastGenerationError.unavailable }
+
+        do {
+            return try await NetworkManager.shared.request(
+                endpoint: APIConstants.Endpoints.aiPodcastEntitlement,
+                method: "GET"
+            )
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
 
     func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse {
         guard !request.sources.isEmpty else { throw PodcastGenerationError.noSources }
@@ -374,6 +399,9 @@ struct CloudPodcastService: PodcastAPIClient {
                 return PodcastGenerationError.quotaExceeded
             }
         }
+        if let codedForbidden = error as? ServerForbiddenError, codedForbidden.code == "trial_used" {
+            return PodcastGenerationError.trialUsed(codedForbidden.message)
+        }
         if let networkError = error as? NetworkError {
             switch networkError {
             case .unauthorized:
@@ -479,6 +507,7 @@ final class PodcastEpisodeStore: ObservableObject {
     nonisolated static let deletedEpisodeIDUserInfoKey = "episodeID"
 
     @Published private(set) var episodes: [PodcastEpisode] = []
+    @Published private(set) var entitlement: PodcastEntitlement = .fallback(isPro: false)
     @Published var readyBannerEpisode: PodcastEpisode?
     @Published var isStudioPresented: Bool = false
     @Published var isEpisodesSheetPresented: Bool = false
@@ -739,6 +768,45 @@ final class PodcastEpisodeStore: ObservableObject {
         readyBannerEpisode = nil
     }
 
+    @discardableResult
+    func refreshEntitlement(localIsPro: Bool) async -> PodcastEntitlement {
+        guard client.isAvailable else {
+            let fallback = PodcastEntitlement.fallback(isPro: localIsPro)
+            entitlement = fallback
+            return fallback
+        }
+
+        do {
+            let fetched = try await client.entitlement()
+            let resolved = PodcastEntitlement.resolve(fetched: fetched, localIsPro: localIsPro)
+            entitlement = resolved
+            return resolved
+        } catch {
+            Logger.network.logWarning("Failed to fetch podcast entitlement; falling back to isPro=\(localIsPro): \(error.localizedDescription)")
+            let fallback = PodcastEntitlement.fallback(isPro: localIsPro)
+            entitlement = fallback
+            return fallback
+        }
+    }
+
+    func syncLocalProStatus(_ isPro: Bool) {
+        if isPro {
+            entitlement = PodcastEntitlement.resolve(fetched: entitlement, localIsPro: true)
+        } else if entitlement.isPro && !entitlement.trialAvailable {
+            entitlement = .fallback(isPro: false)
+        }
+    }
+
+    func markTrialUsedLocally(localIsPro: Bool) {
+        guard !localIsPro else { return }
+        entitlement = PodcastEntitlement(
+            isPro: false,
+            trialAvailable: false,
+            trialResetsAt: entitlement.trialResetsAt,
+            maxDurationMinutes: entitlement.maxDurationMinutes
+        )
+    }
+
     // MARK: - Internal Helpers
 
     private func submitAndStartPolling(
@@ -754,6 +822,9 @@ final class PodcastEpisodeStore: ObservableObject {
                 current.errorMessage = nil
             }
             startPolling(localID: episodeID, remoteID: createResponse.id)
+            if !entitlement.isPro && entitlement.trialAvailable {
+                markTrialUsedLocally(localIsPro: false)
+            }
             return episodes.first(where: { $0.id == episodeID }) ?? PodcastEpisode(
                 id: episodeID,
                 remoteID: createResponse.id,
@@ -768,6 +839,9 @@ final class PodcastEpisodeStore: ObservableObject {
                 createdAt: Date()
             )
         } catch let error as PodcastGenerationError where error.isPaywallError {
+            if case .trialUsed = error {
+                markTrialUsedLocally(localIsPro: false)
+            }
             if removeOnPaywallError {
                 episodes.removeAll { $0.id == episodeID }
                 persist()
