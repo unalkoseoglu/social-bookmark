@@ -86,6 +86,7 @@ struct RootView: View {
                     .sheet(isPresented: $showingNotificationReview) {
                         DailyReviewView(viewModel: homeViewModel)
                     }
+                    .podcastReadyBanner(onlyWhenStudioHidden: true)
             }
         }
         .task {
@@ -236,6 +237,7 @@ struct RootView: View {
             
             // Mevcut kullanıcılar için (Splash sonrası)
             requestNotificationPermissionIfNeeded()
+            PodcastEpisodeStore.shared.resumePendingEpisodes()
         } else {
             Logger.sync.warning("⚠️ [RootView] User not authenticated - skipping sync")
         }
@@ -259,6 +261,9 @@ struct RootView: View {
                     await performInitialSync()
                 }
             }
+            if sessionStore.isAuthenticated {
+                PodcastEpisodeStore.shared.resumePendingEpisodes()
+            }
             
         case .inactive:
             Logger.app.debug("Scene became inactive")
@@ -266,6 +271,7 @@ struct RootView: View {
         case .background:
             // Arka plana geçerken son değişiklikleri kaydet
             Logger.app.debug("Scene went to background")
+            PodcastEpisodeStore.shared.pausePollingForBackground()
             
         @unknown default:
             break

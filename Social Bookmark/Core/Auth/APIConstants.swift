@@ -27,8 +27,13 @@ enum APIConstants {
         /// AI özet (bulut) — uzun içerik için Claude backend'i.
         /// Backend sözleşmesi: POST body { text, url?, language? } → { summary, key_points[], tags[] }
         static let aiSummarize = "/ai/summarize"
-        /// Kaynaklara bağlı, iki sunuculu podcast senaryosu üretimi.
+        /// Kaynaklara bağlı, iki sunuculu podcast senaryosu üretimi (geriye dönük uyumluluk).
         static let aiPodcastScript = "/ai/podcast/script"
+        /// Asenkron sesli podcast oluşturma / durum / silme ucu.
+        static let aiPodcast = "/ai/podcast"
+        static func aiPodcast(id: UUID) -> String {
+            "\(aiPodcast)/\(id.uuidString.lowercased())"
+        }
     }
     
     enum Keys {

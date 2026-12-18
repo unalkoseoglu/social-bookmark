@@ -140,6 +140,7 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showingPodcastStudio) {
             PodcastStudioView(bookmarks: viewModel.bookmarks)
+                .environmentObject(sessionStore)
         }
         .sheet(isPresented: $showingSignIn) {
             SignInView(isPresented: true)

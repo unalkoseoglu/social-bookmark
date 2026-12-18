@@ -1078,3 +1078,31 @@
 "error.limit.bookmark_reached" = "已達到書籤上限。升級至 Pro 即可無限儲存。";
 "error.limit.category_reached" = "已達到分類上限。升級至 Pro 即可建立更多。";
 "error.limit.pro_required" = "這是 Pro 功能。請升級以繼續。";
+
+/* Podcast audio player & async generation */
+"podcast.preparing" = "正在準備…";
+"podcast.status.queued" = "已排隊";
+"podcast.status.scripting" = "正在撰寫腳本";
+"podcast.status.voicing" = "正在產生語音";
+"podcast.status.ready" = "已就緒";
+"podcast.status.failed" = "失敗";
+"podcast.retry" = "重試";
+"podcast.upgrade_pro" = "升級至 Pro";
+"podcast.text_only" = "僅文字";
+"podcast.ready_toast" = "Podcast 已就緒";
+"podcast.ready_toast.hint" = "點一下開啟播放器";
+"podcast.share" = "分享";
+"podcast.player.play" = "播放";
+"podcast.player.pause" = "暫停";
+"podcast.player.skip_backward" = "倒轉 15 秒";
+"podcast.player.skip_forward" = "快轉 30 秒";
+"podcast.player.speed" = "播放速度";
+"podcast.player.progress" = "播放進度";
+"podcast.player.progress_value %@ %@" = "%@ / %@";
+"podcast.player.elapsed %@" = "已播放 %@";
+"podcast.player.remaining %@" = "剩餘 %@";
+"podcast.player.file_missing" = "無法在此裝置上找到音訊檔案。";
+"podcast.segment.jump_hint" = "點一下跳至此時間點";
+"podcast.error.not_found" = "找不到該 Podcast 單集。";
+"podcast.error.timeout" = "Podcast 產生逾時，請再試一次。";
+"podcast.error.audio_download" = "無法下載 Podcast 音訊，請再試一次。";

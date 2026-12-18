@@ -1,121 +1,62 @@
 import Combine
 import Foundation
+import OSLog
+import UIKit
 
-enum PodcastGenerationError: LocalizedError {
+// MARK: - Errors
+
+enum PodcastGenerationError: LocalizedError, Equatable, Sendable {
     case noSources
     case tooManySources
     case unavailable
     case invalidResponse
+    case proRequired
     case quotaExceeded
+    case notFound
+    case timedOut
+    case audioDownloadFailed
     case generationFailed(String)
+
+    var isPaywallError: Bool {
+        self == .proRequired || self == .quotaExceeded
+    }
 
     var errorDescription: String? {
         switch self {
-        case .noSources: String(localized: "podcast.error.no_sources")
-        case .tooManySources: String(localized: "podcast.error.too_many_sources")
-        case .unavailable: String(localized: "podcast.error.unavailable")
-        case .invalidResponse: String(localized: "podcast.error.invalid_response")
-        case .quotaExceeded: String(localized: "podcast.error.quota")
-        case .generationFailed: String(localized: "podcast.error.failed")
+        case .noSources:
+            return LanguageManager.shared.localized("podcast.error.no_sources")
+        case .tooManySources:
+            return LanguageManager.shared.localized("podcast.error.too_many_sources")
+        case .unavailable:
+            return LanguageManager.shared.localized("podcast.error.unavailable")
+        case .invalidResponse:
+            return LanguageManager.shared.localized("podcast.error.invalid_response")
+        case .proRequired:
+            return LanguageManager.shared.localized("podcast.pro_required")
+        case .quotaExceeded:
+            return LanguageManager.shared.localized("podcast.error.quota")
+        case .notFound:
+            return LanguageManager.shared.localized("podcast.error.not_found")
+        case .timedOut:
+            return LanguageManager.shared.localized("podcast.error.timeout")
+        case .audioDownloadFailed:
+            return LanguageManager.shared.localized("podcast.error.audio_download")
+        case .generationFailed(let message):
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty
+                ? LanguageManager.shared.localized("podcast.error.failed")
+                : trimmed
         }
     }
 }
 
-@MainActor
-protocol PodcastScriptGenerating {
-    var isAvailable: Bool { get }
-    func generate(
-        from bookmarks: [Bookmark],
-        style: PodcastStyle,
-        duration: PodcastDuration,
-        language: String
-    ) async throws -> PodcastEpisode
-}
+// MARK: - API DTOs
 
-struct CloudPodcastScriptGenerator: PodcastScriptGenerating {
-    var isAvailable: Bool { AuthTokenStore.hasToken }
-
-    func generate(
-        from bookmarks: [Bookmark],
-        style: PodcastStyle,
-        duration: PodcastDuration,
-        language: String
-    ) async throws -> PodcastEpisode {
-        guard !bookmarks.isEmpty else { throw PodcastGenerationError.noSources }
-        guard bookmarks.count <= 5 else { throw PodcastGenerationError.tooManySources }
-        guard isAvailable else { throw PodcastGenerationError.unavailable }
-
-        let sources = bookmarks.map { bookmark in
-            PodcastScriptRequest.Source(
-                id: bookmark.id,
-                title: bookmark.title,
-                text: sourceText(for: bookmark),
-                url: bookmark.url
-            )
-        }
-        let request = PodcastScriptRequest(
-            sources: sources,
-            style: style.rawValue,
-            durationMinutes: duration.rawValue,
-            language: language
-        )
-
-        do {
-            let body = try JSONEncoder().encode(request)
-            let response: PodcastScriptResponse = try await NetworkManager.shared.request(
-                endpoint: APIConstants.Endpoints.aiPodcastScript,
-                method: "POST",
-                body: body
-            )
-            let segments = response.segments.compactMap { segment -> PodcastSegment? in
-                let text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { return nil }
-                return PodcastSegment(
-                    speaker: segment.speaker,
-                    text: text,
-                    sourceIDs: segment.sourceIDs
-                )
-            }
-            guard !segments.isEmpty else { throw PodcastGenerationError.invalidResponse }
-
-            return PodcastEpisode(
-                id: UUID(),
-                title: response.title,
-                summary: response.summary,
-                language: language,
-                style: style,
-                targetDurationMinutes: duration.rawValue,
-                sources: bookmarks.map { PodcastSource(id: $0.id, title: $0.title, url: $0.url) },
-                segments: segments,
-                createdAt: Date()
-            )
-        } catch let error as PodcastGenerationError {
-            throw error
-        } catch let error as NetworkError {
-            switch error {
-            case .unauthorized: throw PodcastGenerationError.unavailable
-            case .forbidden: throw PodcastGenerationError.quotaExceeded
-            case .decodingError: throw PodcastGenerationError.invalidResponse
-            default: throw PodcastGenerationError.generationFailed(error.localizedDescription)
-            }
-        } catch {
-            throw PodcastGenerationError.generationFailed(error.localizedDescription)
-        }
-    }
-
-    private func sourceText(for bookmark: Bookmark) -> String {
-        [bookmark.aiSummary, bookmark.contentForSummary]
-            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n\n")
-    }
-}
-
-private struct PodcastScriptRequest: Encodable {
-    struct Source: Encodable {
+struct PodcastCreateRequest: Encodable, Equatable, Sendable {
+    struct Source: Encodable, Equatable, Sendable {
         let id: UUID
         let title: String
-        let text: String
+        let text: String?
         let url: String?
     }
 
@@ -130,46 +71,842 @@ private struct PodcastScriptRequest: Encodable {
     }
 }
 
-private struct PodcastScriptResponse: Decodable {
-    struct Segment: Decodable {
+struct PodcastCreateResponse: Decodable, Equatable, Sendable {
+    let id: UUID
+    let status: PodcastEpisodeStatus
+}
+
+struct PodcastStatusResponse: Decodable, Equatable, Sendable {
+    struct Segment: Decodable, Equatable, Sendable {
         let speaker: Int
         let text: String
         let sourceIDs: [UUID]
+        let startSeconds: Double?
 
-        enum CodingKeys: String, CodingKey {
-            case speaker, text
+        private enum CodingKeys: String, CodingKey {
+            case speaker
+            case text
             case sourceIDs = "source_ids"
+            case startSeconds = "start_seconds"
+        }
+
+        init(speaker: Int, text: String, sourceIDs: [UUID] = [], startSeconds: Double? = nil) {
+            self.speaker = speaker
+            self.text = text
+            self.sourceIDs = sourceIDs
+            self.startSeconds = startSeconds
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.speaker = try container.decode(Int.self, forKey: .speaker)
+            self.text = try container.decode(String.self, forKey: .text)
+            let rawSourceIDs = try container.decodeIfPresent([String].self, forKey: .sourceIDs) ?? []
+            self.sourceIDs = rawSourceIDs.compactMap(UUID.init(uuidString:))
+            self.startSeconds = try container.decodeIfPresent(Double.self, forKey: .startSeconds)
         }
     }
 
-    let title: String
-    let summary: String
-    let segments: [Segment]
+    let id: UUID
+    let status: PodcastEpisodeStatus
+    let title: String?
+    let summary: String?
+    let segments: [Segment]?
+    let durationSeconds: Double?
+    let audioURLString: String?
+    let audioURLExpiresAtRaw: String?
+    let error: String?
+    let createdAtRaw: String?
+    let updatedAtRaw: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case status
+        case title
+        case summary
+        case segments
+        case durationSeconds = "duration_seconds"
+        case audioURLString = "audio_url"
+        case audioURLExpiresAtRaw = "audio_url_expires_at"
+        case error
+        case createdAtRaw = "created_at"
+        case updatedAtRaw = "updated_at"
+    }
+
+    init(
+        id: UUID,
+        status: PodcastEpisodeStatus,
+        title: String? = nil,
+        summary: String? = nil,
+        segments: [Segment]? = nil,
+        durationSeconds: Double? = nil,
+        audioURLString: String? = nil,
+        audioURLExpiresAtRaw: String? = nil,
+        error: String? = nil,
+        createdAtRaw: String? = nil,
+        updatedAtRaw: String? = nil
+    ) {
+        self.id = id
+        self.status = status
+        self.title = title
+        self.summary = summary
+        self.segments = segments
+        self.durationSeconds = durationSeconds
+        self.audioURLString = audioURLString
+        self.audioURLExpiresAtRaw = audioURLExpiresAtRaw
+        self.error = error
+        self.createdAtRaw = createdAtRaw
+        self.updatedAtRaw = updatedAtRaw
+    }
+
+    var audioURL: URL? {
+        audioURLString.flatMap(URL.init(string:))
+    }
+
+    var audioURLExpiresAt: Date? {
+        Self.parseISO8601(audioURLExpiresAtRaw)
+    }
+
+    var createdAt: Date? {
+        Self.parseISO8601(createdAtRaw)
+    }
+
+    var updatedAt: Date? {
+        Self.parseISO8601(updatedAtRaw)
+    }
+
+    func toSegments() -> [PodcastSegment] {
+        (segments ?? []).compactMap { segment in
+            let trimmed = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            return PodcastSegment(
+                speaker: segment.speaker,
+                text: trimmed,
+                sourceIDs: segment.sourceIDs,
+                startSeconds: segment.startSeconds
+            )
+        }
+    }
+
+    private static func parseISO8601(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: raw) {
+            return date
+        }
+        let standard = ISO8601DateFormatter()
+        standard.formatOptions = [.withInternetDateTime]
+        return standard.date(from: raw)
+    }
 }
+
+struct PodcastDownloadedAudio: Equatable, Sendable {
+    let data: Data
+    let contentType: String?
+}
+
+// MARK: - API Client Protocol & Implementation
+
+protocol PodcastAPIClient: Sendable {
+    var isAvailable: Bool { get }
+    func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse
+    func status(id: UUID) async throws -> PodcastStatusResponse
+    func delete(id: UUID) async throws
+    func downloadAudio(from url: URL) async throws -> PodcastDownloadedAudio
+}
+
+struct CloudPodcastService: PodcastAPIClient {
+    private let audioSession: URLSession
+
+    init(audioSession: URLSession? = nil) {
+        if let audioSession {
+            self.audioSession = audioSession
+        } else {
+            let configuration = URLSessionConfiguration.default
+            configuration.timeoutIntervalForRequest = 60
+            configuration.timeoutIntervalForResource = 180
+            self.audioSession = URLSession(configuration: configuration)
+        }
+    }
+
+    var isAvailable: Bool { AuthTokenStore.hasToken }
+
+    func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse {
+        guard !request.sources.isEmpty else { throw PodcastGenerationError.noSources }
+        guard request.sources.count <= 5 else { throw PodcastGenerationError.tooManySources }
+        guard isAvailable else { throw PodcastGenerationError.unavailable }
+
+        do {
+            let body = try JSONEncoder().encode(request)
+            return try await NetworkManager.shared.request(
+                endpoint: APIConstants.Endpoints.aiPodcast,
+                method: "POST",
+                body: body
+            )
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    func status(id: UUID) async throws -> PodcastStatusResponse {
+        guard isAvailable else { throw PodcastGenerationError.unavailable }
+
+        do {
+            return try await NetworkManager.shared.request(
+                endpoint: APIConstants.Endpoints.aiPodcast(id: id),
+                method: "GET"
+            )
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    func delete(id: UUID) async throws {
+        guard isAvailable else { throw PodcastGenerationError.unavailable }
+
+        do {
+            let _: EmptyResponse = try await NetworkManager.shared.request(
+                endpoint: APIConstants.Endpoints.aiPodcast(id: id),
+                method: "DELETE"
+            )
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    /// Downloads audio from the temporary signed URL (no Bearer token required).
+    func downloadAudio(from url: URL) async throws -> PodcastDownloadedAudio {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("audio/*", forHTTPHeaderField: "Accept")
+
+        let (data, response) = try await audioSession.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse,
+              (200...299).contains(httpResponse.statusCode),
+              !data.isEmpty else {
+            throw PodcastGenerationError.audioDownloadFailed
+        }
+
+        return PodcastDownloadedAudio(
+            data: data,
+            contentType: httpResponse.value(forHTTPHeaderField: "Content-Type")
+        )
+    }
+
+    // MARK: - Source Building
+
+    static func makeSources(from bookmarks: [Bookmark]) -> [PodcastCreateRequest.Source] {
+        bookmarks.compactMap { bookmark in
+            let text = sourceText(for: bookmark)
+            let url = trimmedNonEmpty(bookmark.url)
+            guard text != nil || url != nil else { return nil }
+            let title = trimmedNonEmpty(bookmark.title) ?? url ?? ""
+            return PodcastCreateRequest.Source(
+                id: bookmark.id,
+                title: title,
+                text: text,
+                url: url
+            )
+        }
+    }
+
+    static func makeSources(
+        from episodeSources: [PodcastSource],
+        bookmarks: [Bookmark]
+    ) -> [PodcastCreateRequest.Source] {
+        let bookmarksByID = Dictionary(uniqueKeysWithValues: bookmarks.map { ($0.id, $0) })
+        return episodeSources.compactMap { source in
+            if let bookmark = bookmarksByID[source.id] {
+                let text = sourceText(for: bookmark)
+                let url = trimmedNonEmpty(bookmark.url) ?? trimmedNonEmpty(source.url)
+                guard text != nil || url != nil else { return nil }
+                let title = trimmedNonEmpty(bookmark.title) ?? source.title
+                return PodcastCreateRequest.Source(
+                    id: source.id,
+                    title: title,
+                    text: text,
+                    url: url
+                )
+            } else {
+                let url = trimmedNonEmpty(source.url)
+                let fallbackText = url == nil ? trimmedNonEmpty(source.title) : nil
+                guard fallbackText != nil || url != nil else { return nil }
+                return PodcastCreateRequest.Source(
+                    id: source.id,
+                    title: source.title,
+                    text: fallbackText,
+                    url: url
+                )
+            }
+        }
+    }
+
+    static func sourceText(for bookmark: Bookmark) -> String? {
+        let combined = [bookmark.aiSummary, bookmark.contentForSummary]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+        guard !combined.isEmpty else { return nil }
+        return String(combined.prefix(20_000))
+    }
+
+    private static func trimmedNonEmpty(_ value: String?) -> String? {
+        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else { return nil }
+        return trimmed
+    }
+
+    // MARK: - Error Mapping
+
+    static func mapError(_ error: Error, isProUser: Bool? = nil) -> Error {
+        if error is CancellationError {
+            return error
+        }
+        if let podcastError = error as? PodcastGenerationError {
+            return podcastError
+        }
+        if let limitError = error as? UsageLimitError {
+            switch limitError {
+            case .proFeatureRequired:
+                return PodcastGenerationError.proRequired
+            case .bookmarkLimitReached, .categoryLimitReached:
+                return PodcastGenerationError.quotaExceeded
+            }
+        }
+        if let networkError = error as? NetworkError {
+            switch networkError {
+            case .unauthorized:
+                return PodcastGenerationError.unavailable
+            case .forbidden:
+                let pro = isProUser ?? cachedIsProUser()
+                return pro ? PodcastGenerationError.quotaExceeded : PodcastGenerationError.proRequired
+            case .decodingError:
+                return PodcastGenerationError.invalidResponse
+            case .unexpectedStatusCode(404):
+                return PodcastGenerationError.notFound
+            case .unexpectedStatusCode(503):
+                return PodcastGenerationError.unavailable
+            case .serverError(let message):
+                if message.localizedCaseInsensitiveContains("not configured") {
+                    return PodcastGenerationError.unavailable
+                }
+                return PodcastGenerationError.generationFailed(message)
+            default:
+                return PodcastGenerationError.generationFailed(networkError.localizedDescription)
+            }
+        }
+        return PodcastGenerationError.generationFailed(error.localizedDescription)
+    }
+
+    private static func cachedIsProUser() -> Bool {
+        let defaults = UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
+        return defaults.bool(forKey: "isProUser")
+    }
+}
+
+// MARK: - Polling State Machine
+
+struct PodcastPoller: Sendable {
+    let initialInterval: TimeInterval
+    let maxInterval: TimeInterval
+    let backoffMultiplier: Double
+    let maxDuration: TimeInterval
+    private let sleep: @Sendable (TimeInterval) async throws -> Void
+    private let now: @Sendable () -> Date
+
+    init(
+        initialInterval: TimeInterval = 2.0,
+        maxInterval: TimeInterval = 10.0,
+        backoffMultiplier: Double = 1.5,
+        maxDuration: TimeInterval = 360.0,
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { seconds in
+            guard seconds > 0 else { return }
+            let nanoseconds = UInt64(seconds * 1_000_000_000)
+            try await Task.sleep(nanoseconds: nanoseconds)
+        },
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        self.initialInterval = initialInterval
+        self.maxInterval = maxInterval
+        self.backoffMultiplier = backoffMultiplier
+        self.maxDuration = maxDuration
+        self.sleep = sleep
+        self.now = now
+    }
+
+    func poll(
+        id: UUID,
+        client: any PodcastAPIClient,
+        onUpdate: (@Sendable (PodcastStatusResponse) async -> Void)? = nil
+    ) async throws -> PodcastStatusResponse {
+        let startedAt = now()
+        var currentInterval = initialInterval
+
+        while true {
+            try Task.checkCancellation()
+
+            let response = try await client.status(id: id)
+            try Task.checkCancellation()
+
+            if let onUpdate {
+                await onUpdate(response)
+            }
+
+            switch response.status {
+            case .ready, .failed:
+                return response
+            case .queued, .scripting, .voicing:
+                let elapsed = now().timeIntervalSince(startedAt)
+                guard elapsed < maxDuration else {
+                    throw PodcastGenerationError.timedOut
+                }
+                let remaining = maxDuration - elapsed
+                let waitDuration = min(currentInterval, remaining)
+                try await sleep(waitDuration)
+                currentInterval = min(currentInterval * backoffMultiplier, maxInterval)
+            }
+        }
+    }
+}
+
+// MARK: - Episode Store & Lifecycle Coordinator
 
 @MainActor
 final class PodcastEpisodeStore: ObservableObject {
     static let shared = PodcastEpisodeStore()
 
     @Published private(set) var episodes: [PodcastEpisode] = []
-    private let fileURL: URL
+    @Published var readyBannerEpisode: PodcastEpisode?
+    @Published var isStudioPresented: Bool = false
 
-    private init(fileManager: FileManager = .default) {
-        let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let directory = base.appendingPathComponent("PodcastEpisodes", isDirectory: true)
-        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        fileURL = directory.appendingPathComponent("episodes.json")
+    private let directoryURL: URL
+    private let fileURL: URL
+    private let fileManager: FileManager
+    private let client: any PodcastAPIClient
+    private let poller: PodcastPoller
+
+    private var activePollTasks: [UUID: Task<Void, Never>] = [:]
+    private var bannerDismissTask: Task<Void, Never>?
+
+    init(
+        directoryURL: URL? = nil,
+        fileManager: FileManager = .default,
+        client: any PodcastAPIClient = CloudPodcastService(),
+        poller: PodcastPoller = PodcastPoller()
+    ) {
+        self.fileManager = fileManager
+        self.client = client
+        self.poller = poller
+
+        if let directoryURL {
+            self.directoryURL = directoryURL
+        } else {
+            let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            self.directoryURL = base.appendingPathComponent("PodcastEpisodes", isDirectory: true)
+        }
+        try? fileManager.createDirectory(at: self.directoryURL, withIntermediateDirectories: true)
+        self.fileURL = self.directoryURL.appendingPathComponent("episodes.json")
         load()
     }
 
+    // MARK: - Audio File Path
+
+    func audioFileURL(for episode: PodcastEpisode) -> URL? {
+        guard let fileName = episode.localAudioFileName, !fileName.isEmpty else { return nil }
+        let url = directoryURL.appendingPathComponent(fileName)
+        return fileManager.fileExists(atPath: url.path) ? url : nil
+    }
+
+    // MARK: - CRUD
+
     func save(_ episode: PodcastEpisode) {
-        episodes.removeAll { $0.id == episode.id }
-        episodes.insert(episode, at: 0)
+        if let index = episodes.firstIndex(where: { $0.id == episode.id }) {
+            episodes[index] = episode
+        } else {
+            episodes.insert(episode, at: 0)
+        }
+        episodes.sort { $0.createdAt > $1.createdAt }
         persist()
     }
 
     func delete(_ episode: PodcastEpisode) {
+        activePollTasks[episode.id]?.cancel()
+        activePollTasks.removeValue(forKey: episode.id)
+
+        if readyBannerEpisode?.id == episode.id {
+            dismissReadyBanner()
+        }
+
+        if let fileName = episode.localAudioFileName {
+            let audioURL = directoryURL.appendingPathComponent(fileName)
+            try? fileManager.removeItem(at: audioURL)
+        }
+
         episodes.removeAll { $0.id == episode.id }
+        persist()
+
+        if let remoteID = episode.remoteID {
+            let apiClient = client
+            Task {
+                do {
+                    try await apiClient.delete(id: remoteID)
+                } catch {
+                    Logger.network.logWarning("Failed to delete remote podcast \(remoteID): \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    // MARK: - Generation & Polling
+
+    /// Inserts a placeholder episode immediately so the user sees it in the list right away,
+    /// submits `POST /ai/podcast`, persists the `remoteID`, and polls asynchronously in the background.
+    @discardableResult
+    func startGeneration(
+        from bookmarks: [Bookmark],
+        style: PodcastStyle,
+        duration: PodcastDuration,
+        language: String
+    ) async throws -> PodcastEpisode {
+        guard !bookmarks.isEmpty else { throw PodcastGenerationError.noSources }
+        guard bookmarks.count <= 5 else { throw PodcastGenerationError.tooManySources }
+
+        let requestSources = CloudPodcastService.makeSources(from: bookmarks)
+        guard !requestSources.isEmpty else { throw PodcastGenerationError.noSources }
+        guard client.isAvailable else { throw PodcastGenerationError.unavailable }
+
+        let episodeSources = bookmarks.map {
+            PodcastSource(id: $0.id, title: $0.title, url: $0.url)
+        }
+        let placeholderTitle = bookmarks.first?.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let initialTitle = (placeholderTitle?.isEmpty == false)
+            ? placeholderTitle!
+            : LanguageManager.shared.localized("podcast.preparing")
+
+        let placeholder = PodcastEpisode(
+            id: UUID(),
+            remoteID: nil,
+            status: .queued,
+            title: initialTitle,
+            summary: "",
+            language: language,
+            style: style,
+            targetDurationMinutes: duration.rawValue,
+            sources: episodeSources,
+            segments: [],
+            durationSeconds: nil,
+            localAudioFileName: nil,
+            errorMessage: nil,
+            createdAt: Date()
+        )
+        save(placeholder)
+
+        let request = PodcastCreateRequest(
+            sources: requestSources,
+            style: style.rawValue,
+            durationMinutes: duration.rawValue,
+            language: language
+        )
+
+        return try await submitAndStartPolling(episodeID: placeholder.id, request: request, removeOnPaywallError: true)
+    }
+
+    func retry(_ episode: PodcastEpisode, bookmarks: [Bookmark]) async throws {
+        guard client.isAvailable else { throw PodcastGenerationError.unavailable }
+
+        activePollTasks[episode.id]?.cancel()
+        activePollTasks.removeValue(forKey: episode.id)
+
+        updateEpisode(id: episode.id) { current in
+            current.status = .queued
+            current.errorMessage = nil
+        }
+
+        // If the episode already has a remote ID (e.g., failed during audio download or timeout),
+        // check server status first so we do not spend extra monthly quota unnecessarily.
+        if let remoteID = episode.remoteID {
+            do {
+                let statusResponse = try await client.status(id: remoteID)
+                switch statusResponse.status {
+                case .ready:
+                    await finalizeReadyEpisode(localID: episode.id, remoteID: remoteID, response: statusResponse)
+                    return
+                case .queued, .scripting, .voicing:
+                    applyProgress(response: statusResponse, to: episode.id)
+                    startPolling(localID: episode.id, remoteID: remoteID)
+                    return
+                case .failed:
+                    break
+                }
+            } catch let error as PodcastGenerationError where error == .notFound {
+                // Server no longer has this record; create a fresh generation below.
+            } catch {
+                // Fall through to creating a new request only if needed; otherwise surface failure.
+                updateEpisode(id: episode.id) { current in
+                    current.status = .failed
+                    current.errorMessage = error.localizedDescription
+                }
+                return
+            }
+        }
+
+        let requestSources = CloudPodcastService.makeSources(from: episode.sources, bookmarks: bookmarks)
+        guard !requestSources.isEmpty else {
+            updateEpisode(id: episode.id) { current in
+                current.status = .failed
+                current.errorMessage = PodcastGenerationError.noSources.localizedDescription
+            }
+            throw PodcastGenerationError.noSources
+        }
+
+        let request = PodcastCreateRequest(
+            sources: requestSources,
+            style: episode.style.rawValue,
+            durationMinutes: episode.targetDurationMinutes,
+            language: episode.language
+        )
+
+        _ = try await submitAndStartPolling(episodeID: episode.id, request: request, removeOnPaywallError: false)
+    }
+
+    func resumePendingEpisodes() {
+        guard client.isAvailable else { return }
+        for episode in episodes where episode.status.isPending {
+            guard let remoteID = episode.remoteID else { continue }
+            guard activePollTasks[episode.id] == nil else { continue }
+            startPolling(localID: episode.id, remoteID: remoteID)
+        }
+    }
+
+    func pausePollingForBackground() {
+        for task in activePollTasks.values {
+            task.cancel()
+        }
+        activePollTasks.removeAll()
+    }
+
+    func dismissReadyBanner() {
+        bannerDismissTask?.cancel()
+        bannerDismissTask = nil
+        readyBannerEpisode = nil
+    }
+
+    // MARK: - Internal Helpers
+
+    private func submitAndStartPolling(
+        episodeID: UUID,
+        request: PodcastCreateRequest,
+        removeOnPaywallError: Bool
+    ) async throws -> PodcastEpisode {
+        do {
+            let createResponse = try await client.create(request)
+            updateEpisode(id: episodeID) { current in
+                current.remoteID = createResponse.id
+                current.status = createResponse.status
+                current.errorMessage = nil
+            }
+            startPolling(localID: episodeID, remoteID: createResponse.id)
+            return episodes.first(where: { $0.id == episodeID }) ?? PodcastEpisode(
+                id: episodeID,
+                remoteID: createResponse.id,
+                status: createResponse.status,
+                title: "",
+                summary: "",
+                language: request.language,
+                style: PodcastStyle(rawValue: request.style) ?? .deepDive,
+                targetDurationMinutes: request.durationMinutes,
+                sources: [],
+                segments: [],
+                createdAt: Date()
+            )
+        } catch let error as PodcastGenerationError where error.isPaywallError {
+            if removeOnPaywallError {
+                episodes.removeAll { $0.id == episodeID }
+                persist()
+            } else {
+                updateEpisode(id: episodeID) { current in
+                    current.status = .failed
+                    current.errorMessage = error.localizedDescription
+                }
+            }
+            throw error
+        } catch {
+            updateEpisode(id: episodeID) { current in
+                current.status = .failed
+                current.errorMessage = error.localizedDescription
+            }
+            throw error
+        }
+    }
+
+    private func startPolling(localID: UUID, remoteID: UUID) {
+        activePollTasks[localID]?.cancel()
+
+        let apiClient = client
+        let pollRunner = poller
+
+        activePollTasks[localID] = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.activePollTasks.removeValue(forKey: localID)
+            }
+
+            do {
+                let finalResponse = try await pollRunner.poll(id: remoteID, client: apiClient) { [weak self] update in
+                    await MainActor.run {
+                        self?.applyProgress(response: update, to: localID)
+                    }
+                }
+
+                guard !Task.isCancelled else { return }
+
+                switch finalResponse.status {
+                case .ready:
+                    await self.finalizeReadyEpisode(localID: localID, remoteID: remoteID, response: finalResponse)
+                case .failed:
+                    let serverError = finalResponse.error?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let message = (serverError?.isEmpty == false)
+                        ? serverError!
+                        : LanguageManager.shared.localized("podcast.error.failed")
+                    self.updateEpisode(id: localID) { current in
+                        current.status = .failed
+                        current.errorMessage = message
+                    }
+                case .queued, .scripting, .voicing:
+                    break
+                }
+            } catch is CancellationError {
+                // Keep pending status intact when cancelled (e.g., entering background).
+                return
+            } catch {
+                self.updateEpisode(id: localID) { current in
+                    current.status = .failed
+                    current.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    private func applyProgress(response: PodcastStatusResponse, to localID: UUID) {
+        updateEpisode(id: localID) { current in
+            current.status = response.status
+            if let title = response.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+                current.title = title
+            }
+            if let summary = response.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
+                current.summary = summary
+            }
+        }
+    }
+
+    private func finalizeReadyEpisode(
+        localID: UUID,
+        remoteID: UUID,
+        response: PodcastStatusResponse
+    ) async {
+        do {
+            let (fileName, finalResponse) = try await downloadAndStoreAudio(
+                episodeID: localID,
+                remoteID: remoteID,
+                initialResponse: response
+            )
+
+            let segments = finalResponse.toSegments()
+            updateEpisode(id: localID) { current in
+                current.remoteID = remoteID
+                current.status = .ready
+                if let title = finalResponse.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+                    current.title = title
+                }
+                if let summary = finalResponse.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
+                    current.summary = summary
+                }
+                if !segments.isEmpty {
+                    current.segments = segments
+                }
+                current.durationSeconds = finalResponse.durationSeconds
+                current.localAudioFileName = fileName
+                current.errorMessage = nil
+            }
+
+            if let completed = episodes.first(where: { $0.id == localID }) {
+                presentReadyBannerIfForeground(for: completed)
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            updateEpisode(id: localID) { current in
+                current.remoteID = remoteID
+                current.status = .failed
+                current.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Downloads the audio file for a ready episode. On failure, re-fetches episode status once
+    /// to get a fresh signed `audio_url` and retries the download once.
+    func downloadAndStoreAudio(
+        episodeID: UUID,
+        remoteID: UUID,
+        initialResponse: PodcastStatusResponse
+    ) async throws -> (fileName: String, response: PodcastStatusResponse) {
+        var latestResponse = initialResponse
+        let downloaded: PodcastDownloadedAudio
+
+        do {
+            guard let firstURL = initialResponse.audioURL else {
+                throw PodcastGenerationError.audioDownloadFailed
+            }
+            downloaded = try await client.downloadAudio(from: firstURL)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            Logger.network.logWarning("Initial podcast audio download failed; refreshing signed URL once: \(error.localizedDescription)")
+            let refreshed = try await client.status(id: remoteID)
+            guard refreshed.status == .ready, let refreshedURL = refreshed.audioURL else {
+                throw PodcastGenerationError.audioDownloadFailed
+            }
+            latestResponse = refreshed
+            downloaded = try await client.downloadAudio(from: refreshedURL)
+        }
+
+        let ext = Self.fileExtension(contentType: downloaded.contentType, url: latestResponse.audioURL)
+        let fileName = "\(episodeID.uuidString.lowercased()).\(ext)"
+        let destinationURL = directoryURL.appendingPathComponent(fileName)
+        try downloaded.data.write(to: destinationURL, options: .atomic)
+        return (fileName, latestResponse)
+    }
+
+    static func fileExtension(contentType: String?, url: URL?) -> String {
+        if let mime = contentType?.lowercased() {
+            if mime.contains("wav") {
+                return "wav"
+            }
+            if mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac") {
+                return "m4a"
+            }
+        }
+        if let pathExt = url?.pathExtension.lowercased(), pathExt == "wav" || pathExt == "m4a" {
+            return pathExt
+        }
+        return "m4a"
+    }
+
+    private func presentReadyBannerIfForeground(for episode: PodcastEpisode) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        bannerDismissTask?.cancel()
+        readyBannerEpisode = episode
+        bannerDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.readyBannerEpisode = nil
+        }
+    }
+
+    private func updateEpisode(id: UUID, mutate: (inout PodcastEpisode) -> Void) {
+        guard let index = episodes.firstIndex(where: { $0.id == id }) else { return }
+        mutate(&episodes[index])
         persist()
     }
 

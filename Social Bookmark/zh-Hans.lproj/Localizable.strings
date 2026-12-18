@@ -1078,3 +1078,31 @@
 "error.limit.bookmark_reached" = "已达到书签上限。升级到 Pro 即可无限保存。";
 "error.limit.category_reached" = "已达到分类上限。升级到 Pro 即可创建更多。";
 "error.limit.pro_required" = "这是 Pro 功能。请升级以继续。";
+
+/* Podcast audio player & async generation */
+"podcast.preparing" = "正在准备…";
+"podcast.status.queued" = "已排队";
+"podcast.status.scripting" = "正在编写脚本";
+"podcast.status.voicing" = "正在生成语音";
+"podcast.status.ready" = "已就绪";
+"podcast.status.failed" = "失败";
+"podcast.retry" = "重试";
+"podcast.upgrade_pro" = "升级到 Pro";
+"podcast.text_only" = "仅文字";
+"podcast.ready_toast" = "播客已就绪";
+"podcast.ready_toast.hint" = "轻点打开播放器";
+"podcast.share" = "分享";
+"podcast.player.play" = "播放";
+"podcast.player.pause" = "暂停";
+"podcast.player.skip_backward" = "后退 15 秒";
+"podcast.player.skip_forward" = "前进 30 秒";
+"podcast.player.speed" = "播放速度";
+"podcast.player.progress" = "播放进度";
+"podcast.player.progress_value %@ %@" = "%@ / %@";
+"podcast.player.elapsed %@" = "已播放 %@";
+"podcast.player.remaining %@" = "剩余 %@";
+"podcast.player.file_missing" = "无法在此设备上找到音频文件。";
+"podcast.segment.jump_hint" = "轻点跳转至此时间点";
+"podcast.error.not_found" = "未找到该播客单集。";
+"podcast.error.timeout" = "播客生成超时，请重试。";
+"podcast.error.audio_download" = "无法下载播客音频，请重试。";

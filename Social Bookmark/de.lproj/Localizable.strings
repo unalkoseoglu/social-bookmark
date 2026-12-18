@@ -1076,3 +1076,31 @@
 "error.limit.bookmark_reached" = "Lesezeichen-Limit erreicht. Mit Pro speicherst du unbegrenzt.";
 "error.limit.category_reached" = "Kategorie-Limit erreicht. Mit Pro kannst du mehr erstellen.";
 "error.limit.pro_required" = "Dies ist eine Pro-Funktion. Bitte upgrade, um fortzufahren.";
+
+/* Podcast audio player & async generation */
+"podcast.preparing" = "Wird vorbereitet…";
+"podcast.status.queued" = "In Warteschlange";
+"podcast.status.scripting" = "Skript wird erstellt";
+"podcast.status.voicing" = "Audio wird erzeugt";
+"podcast.status.ready" = "Bereit";
+"podcast.status.failed" = "Fehlgeschlagen";
+"podcast.retry" = "Erneut versuchen";
+"podcast.upgrade_pro" = "Auf Pro upgraden";
+"podcast.text_only" = "Nur Text";
+"podcast.ready_toast" = "Podcast bereit";
+"podcast.ready_toast.hint" = "Tippen, um den Player zu öffnen";
+"podcast.share" = "Teilen";
+"podcast.player.play" = "Abspielen";
+"podcast.player.pause" = "Pause";
+"podcast.player.skip_backward" = "15 Sekunden zurück";
+"podcast.player.skip_forward" = "30 Sekunden vor";
+"podcast.player.speed" = "Wiedergabegeschwindigkeit";
+"podcast.player.progress" = "Wiedergabeposition";
+"podcast.player.progress_value %@ %@" = "%@ von %@";
+"podcast.player.elapsed %@" = "Vergangen %@";
+"podcast.player.remaining %@" = "Verbleibend %@";
+"podcast.player.file_missing" = "Die Audiodatei wurde auf diesem Gerät nicht gefunden.";
+"podcast.segment.jump_hint" = "Tippen, um zu dieser Stelle zu springen";
+"podcast.error.not_found" = "Die Podcast-Folge wurde nicht gefunden.";
+"podcast.error.timeout" = "Zeitüberschreitung bei der Podcast-Erstellung. Bitte versuche es erneut.";
+"podcast.error.audio_download" = "Die Podcast-Audiodatei konnte nicht heruntergeladen werden. Bitte versuche es erneut.";

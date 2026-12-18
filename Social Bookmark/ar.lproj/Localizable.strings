@@ -1076,3 +1076,31 @@
 "error.limit.bookmark_reached" = "وصلت إلى حد الإشارات المرجعية. قم بالترقية إلى Pro لحفظ غير محدود.";
 "error.limit.category_reached" = "وصلت إلى حد الفئات. قم بالترقية إلى Pro لإنشاء المزيد.";
 "error.limit.pro_required" = "هذه ميزة Pro. يرجى الترقية للمتابعة.";
+
+/* Podcast audio player & async generation */
+"podcast.preparing" = "جارٍ التحضير…";
+"podcast.status.queued" = "في قائمة الانتظار";
+"podcast.status.scripting" = "جارٍ كتابة النص";
+"podcast.status.voicing" = "جارٍ تسجيل الصوت";
+"podcast.status.ready" = "جاهز";
+"podcast.status.failed" = "فشل";
+"podcast.retry" = "إعادة المحاولة";
+"podcast.upgrade_pro" = "الترقية إلى Pro";
+"podcast.text_only" = "نص فقط";
+"podcast.ready_toast" = "البودكاست جاهز";
+"podcast.ready_toast.hint" = "اضغط لفتح المشغّل";
+"podcast.share" = "مشاركة";
+"podcast.player.play" = "تشغيل";
+"podcast.player.pause" = "إيقاف مؤقت";
+"podcast.player.skip_backward" = "رجوع 15 ثانية";
+"podcast.player.skip_forward" = "تقديم 30 ثانية";
+"podcast.player.speed" = "سرعة التشغيل";
+"podcast.player.progress" = "موضع التشغيل";
+"podcast.player.progress_value %@ %@" = "%@ من %@";
+"podcast.player.elapsed %@" = "المنقضي %@";
+"podcast.player.remaining %@" = "المتبقي %@";
+"podcast.player.file_missing" = "تعذّر العثور على ملف الصوت على هذا الجهاز.";
+"podcast.segment.jump_hint" = "اضغط للانتقال إلى هذا التوقيت";
+"podcast.error.not_found" = "تعذّر العثور على حلقة البودكاست.";
+"podcast.error.timeout" = "انتهت مهلة تحضير البودكاست. يُرجى المحاولة مرة أخرى.";
+"podcast.error.audio_download" = "تعذّر تنزيل صوت البودكاست. يُرجى المحاولة مرة أخرى.";

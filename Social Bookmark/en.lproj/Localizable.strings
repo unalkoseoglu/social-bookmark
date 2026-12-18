@@ -1120,3 +1120,31 @@
 "error.limit.bookmark_reached" = "Bookmark limit reached. Upgrade to Pro for unlimited saves.";
 "error.limit.category_reached" = "Category limit reached. Upgrade to Pro to create more.";
 "error.limit.pro_required" = "This is a Pro feature. Please upgrade to continue.";
+
+/* Podcast audio player & async generation */
+"podcast.preparing" = "Preparing…";
+"podcast.status.queued" = "Queued";
+"podcast.status.scripting" = "Writing script";
+"podcast.status.voicing" = "Generating audio";
+"podcast.status.ready" = "Ready";
+"podcast.status.failed" = "Failed";
+"podcast.retry" = "Try again";
+"podcast.upgrade_pro" = "Upgrade to Pro";
+"podcast.text_only" = "Text only";
+"podcast.ready_toast" = "Podcast ready";
+"podcast.ready_toast.hint" = "Tap to open player";
+"podcast.share" = "Share";
+"podcast.player.play" = "Play";
+"podcast.player.pause" = "Pause";
+"podcast.player.skip_backward" = "Skip back 15 seconds";
+"podcast.player.skip_forward" = "Skip forward 30 seconds";
+"podcast.player.speed" = "Playback speed";
+"podcast.player.progress" = "Playback position";
+"podcast.player.progress_value %@ %@" = "%@ of %@";
+"podcast.player.elapsed %@" = "Elapsed %@";
+"podcast.player.remaining %@" = "Remaining %@";
+"podcast.player.file_missing" = "Audio file could not be found on this device.";
+"podcast.segment.jump_hint" = "Tap to jump to this timestamp";
+"podcast.error.not_found" = "The podcast episode could not be found.";
+"podcast.error.timeout" = "Podcast generation timed out. Please try again.";
+"podcast.error.audio_download" = "Could not download the podcast audio. Please try again.";

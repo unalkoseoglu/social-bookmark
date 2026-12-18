@@ -1076,3 +1076,31 @@
 "error.limit.bookmark_reached" = "Yer işareti sınırına ulaştın. Sınırsız kayıt için Pro'ya geç.";
 "error.limit.category_reached" = "Kategori sınırına ulaştın. Daha fazlası için Pro'ya geç.";
 "error.limit.pro_required" = "Bu bir Pro özelliği. Devam etmek için Pro'ya geç.";
+
+/* Podcast audio player & async generation */
+"podcast.preparing" = "Hazırlanıyor…";
+"podcast.status.queued" = "Sıraya alındı";
+"podcast.status.scripting" = "Senaryo yazılıyor";
+"podcast.status.voicing" = "Seslendiriliyor";
+"podcast.status.ready" = "Hazır";
+"podcast.status.failed" = "Başarısız";
+"podcast.retry" = "Tekrar dene";
+"podcast.upgrade_pro" = "Pro'ya geç";
+"podcast.text_only" = "Yalnızca metin";
+"podcast.ready_toast" = "Podcast hazır";
+"podcast.ready_toast.hint" = "Oynatıcıyı açmak için dokun";
+"podcast.share" = "Paylaş";
+"podcast.player.play" = "Oynat";
+"podcast.player.pause" = "Duraklat";
+"podcast.player.skip_backward" = "15 saniye geri";
+"podcast.player.skip_forward" = "30 saniye ileri";
+"podcast.player.speed" = "Oynatma hızı";
+"podcast.player.progress" = "Oynatma konumu";
+"podcast.player.progress_value %@ %@" = "%@ / %@";
+"podcast.player.elapsed %@" = "Geçen süre %@";
+"podcast.player.remaining %@" = "Kalan süre %@";
+"podcast.player.file_missing" = "Ses dosyası cihazda bulunamadı.";
+"podcast.segment.jump_hint" = "Bu saniyeye atlamak için dokun";
+"podcast.error.not_found" = "Podcast bölümü bulunamadı.";
+"podcast.error.timeout" = "Podcast hazırlığı zaman aşımına uğradı. Lütfen tekrar dene.";
+"podcast.error.audio_download" = "Podcast ses dosyası indirilemedi. Lütfen tekrar dene.";

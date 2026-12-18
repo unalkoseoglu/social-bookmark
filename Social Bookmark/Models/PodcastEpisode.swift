@@ -1,6 +1,6 @@
 import Foundation
 
-enum PodcastStyle: String, Codable, CaseIterable, Identifiable {
+enum PodcastStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     case brief
     case deepDive
     case critical
@@ -16,7 +16,7 @@ enum PodcastStyle: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum PodcastDuration: Int, Codable, CaseIterable, Identifiable {
+enum PodcastDuration: Int, Codable, CaseIterable, Identifiable, Sendable {
     case short = 3
     case medium = 5
     case long = 10
@@ -24,35 +24,186 @@ enum PodcastDuration: Int, Codable, CaseIterable, Identifiable {
     var id: Int { rawValue }
 }
 
-struct PodcastSegment: Codable, Identifiable, Equatable {
+enum PodcastEpisodeStatus: String, Codable, Equatable, Sendable {
+    case queued
+    case scripting
+    case voicing
+    case ready
+    case failed
+
+    var isPending: Bool {
+        switch self {
+        case .queued, .scripting, .voicing:
+            return true
+        case .ready, .failed:
+            return false
+        }
+    }
+
+    var stageTitleKey: String {
+        switch self {
+        case .queued: "podcast.status.queued"
+        case .scripting: "podcast.status.scripting"
+        case .voicing: "podcast.status.voicing"
+        case .ready: "podcast.status.ready"
+        case .failed: "podcast.status.failed"
+        }
+    }
+}
+
+struct PodcastSegment: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let speaker: Int
     let text: String
     let sourceIDs: [UUID]
+    let startSeconds: Double?
 
-    init(id: UUID = UUID(), speaker: Int, text: String, sourceIDs: [UUID] = []) {
+    init(
+        id: UUID = UUID(),
+        speaker: Int,
+        text: String,
+        sourceIDs: [UUID] = [],
+        startSeconds: Double? = nil
+    ) {
         self.id = id
         self.speaker = speaker == 2 ? 2 : 1
         self.text = text
         self.sourceIDs = sourceIDs
+        self.startSeconds = startSeconds
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case speaker
+        case text
+        case sourceIDs
+        case startSeconds
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        let rawSpeaker = try container.decode(Int.self, forKey: .speaker)
+        self.speaker = rawSpeaker == 2 ? 2 : 1
+        self.text = try container.decode(String.self, forKey: .text)
+        self.sourceIDs = try container.decodeIfPresent([UUID].self, forKey: .sourceIDs) ?? []
+        self.startSeconds = try container.decodeIfPresent(Double.self, forKey: .startSeconds)
+    }
+
+    /// Computes the active segment index for a given playback time in seconds.
+    /// Returns the last segment whose `startSeconds` is `<= max(0, time)`.
+    static func activeIndex(in segments: [PodcastSegment], at time: Double) -> Int? {
+        guard !segments.isEmpty, time.isFinite else { return nil }
+        let effectiveTime = max(0, time)
+        var matchedIndex: Int?
+        for (index, segment) in segments.enumerated() {
+            guard let start = segment.startSeconds, start.isFinite else { continue }
+            if start <= effectiveTime {
+                matchedIndex = index
+            }
+        }
+        return matchedIndex
     }
 }
 
-struct PodcastSource: Codable, Identifiable, Equatable {
+struct PodcastSource: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let title: String
     let url: String?
 }
 
-struct PodcastEpisode: Codable, Identifiable, Equatable {
+struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
-    let title: String
-    let summary: String
+    var remoteID: UUID?
+    var status: PodcastEpisodeStatus
+    var title: String
+    var summary: String
     let language: String
     let style: PodcastStyle
     let targetDurationMinutes: Int
     let sources: [PodcastSource]
-    let segments: [PodcastSegment]
+    var segments: [PodcastSegment]
+    var durationSeconds: Double?
+    var localAudioFileName: String?
+    var errorMessage: String?
     let createdAt: Date
-}
 
+    init(
+        id: UUID,
+        remoteID: UUID? = nil,
+        status: PodcastEpisodeStatus = .ready,
+        title: String,
+        summary: String,
+        language: String,
+        style: PodcastStyle,
+        targetDurationMinutes: Int,
+        sources: [PodcastSource],
+        segments: [PodcastSegment],
+        durationSeconds: Double? = nil,
+        localAudioFileName: String? = nil,
+        errorMessage: String? = nil,
+        createdAt: Date
+    ) {
+        self.id = id
+        self.remoteID = remoteID
+        self.status = status
+        self.title = title
+        self.summary = summary
+        self.language = language
+        self.style = style
+        self.targetDurationMinutes = targetDurationMinutes
+        self.sources = sources
+        self.segments = segments
+        self.durationSeconds = durationSeconds
+        self.localAudioFileName = localAudioFileName
+        self.errorMessage = errorMessage
+        self.createdAt = createdAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case remoteID
+        case status
+        case title
+        case summary
+        case language
+        case style
+        case targetDurationMinutes
+        case sources
+        case segments
+        case durationSeconds
+        case localAudioFileName
+        case errorMessage
+        case createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.remoteID = try container.decodeIfPresent(UUID.self, forKey: .remoteID)
+        self.status = try container.decodeIfPresent(PodcastEpisodeStatus.self, forKey: .status) ?? .ready
+        self.title = try container.decode(String.self, forKey: .title)
+        self.summary = try container.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        self.language = try container.decode(String.self, forKey: .language)
+        self.style = try container.decode(PodcastStyle.self, forKey: .style)
+        self.targetDurationMinutes = try container.decode(Int.self, forKey: .targetDurationMinutes)
+        self.sources = try container.decodeIfPresent([PodcastSource].self, forKey: .sources) ?? []
+        self.segments = try container.decodeIfPresent([PodcastSegment].self, forKey: .segments) ?? []
+        self.durationSeconds = try container.decodeIfPresent(Double.self, forKey: .durationSeconds)
+        self.localAudioFileName = try container.decodeIfPresent(String.self, forKey: .localAudioFileName)
+        self.errorMessage = try container.decodeIfPresent(String.self, forKey: .errorMessage)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
+
+    var hasAudio: Bool {
+        localAudioFileName != nil
+    }
+
+    var isLegacyTextOnly: Bool {
+        status == .ready && localAudioFileName == nil && remoteID == nil
+    }
+
+    func activeSegmentIndex(at time: Double) -> Int? {
+        PodcastSegment.activeIndex(in: segments, at: time)
+    }
+}
