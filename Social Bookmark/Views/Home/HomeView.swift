@@ -340,7 +340,7 @@ struct HomeView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: iconSize, height: iconSize)
-                    .background(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .background(Color.black)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .accessibilityHidden(true)
 
@@ -354,7 +354,7 @@ struct HomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text(copy.subtitle)
                         .font(.caption)
-                        .foregroundStyle(isPreparing ? .indigo : .secondary)
+                        .foregroundStyle(isPreparing ? .primary : .secondary)
                         .multilineTextAlignment(.leading)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)

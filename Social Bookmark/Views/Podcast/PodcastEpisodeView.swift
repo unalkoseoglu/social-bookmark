@@ -116,7 +116,7 @@ struct PodcastEpisodeView: View {
         return VStack(alignment: displayedEpisode.hasAudio ? .center : .leading, spacing: 14) {
             if displayedEpisode.hasAudio {
                 PodcastArtworkView(size: artworkSize, cornerRadius: 24)
-                    .shadow(color: Color.purple.opacity(0.28), radius: 16, y: 8)
+                    .shadow(color: Color.black.opacity(0.18), radius: 16, y: 8)
                     .padding(.top, 4)
             }
 
@@ -198,7 +198,7 @@ struct PodcastEpisodeView: View {
                     }
                 }
             )
-            .tint(.indigo)
+            .tint(.primary)
             .accessibilityLabel(languageManager.localized("podcast.player.progress"))
             .accessibilityValue(progressAccessibilityValue)
             .accessibilityAdjustableAction { direction in
@@ -263,10 +263,10 @@ struct PodcastEpisodeView: View {
                     Text(badgeText)
                         .font(.caption.weight(.semibold).monospacedDigit())
                 }
-                .foregroundStyle(.indigo)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Color.indigo.opacity(0.12), in: Capsule())
+                .background(Color.primary.opacity(0.12), in: Capsule())
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(languageManager.localized("podcast.sleep.active %@", badgeText))
             }
@@ -318,11 +318,11 @@ struct PodcastEpisodeView: View {
                 systemImage: player.autoPlayNextEnabled ? "text.line.first.and.arrowtriangle.forward" : "stop.circle"
             )
             .font(.caption.weight(.medium))
-            .foregroundStyle(player.autoPlayNextEnabled ? .indigo : .secondary)
+            .foregroundStyle(player.autoPlayNextEnabled ? .primary : .secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(
-                (player.autoPlayNextEnabled ? Color.indigo.opacity(0.12) : Color(.tertiarySystemGroupedBackground)),
+                (player.autoPlayNextEnabled ? Color.primary.opacity(0.12) : Color(.tertiarySystemGroupedBackground)),
                 in: Capsule()
             )
         }
@@ -385,7 +385,7 @@ struct PodcastEpisodeView: View {
 
     @ViewBuilder
     private func segmentRow(segment: PodcastSegment, isActive: Bool) -> some View {
-        let speakerColor: Color = segment.speaker == 1 ? .indigo : .teal
+        let speakerColor: Color = segment.speaker == 1 ? .primary : .secondary
         let speakerLabel = languageManager.localized("podcast.host %lld", segment.speaker)
 
         let rowContent = VStack(alignment: .leading, spacing: 6) {
@@ -578,7 +578,7 @@ struct PodcastPlayerControlsRow: View {
             Button(action: onTogglePlayPause) {
                 Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
                     .font(.largeTitle)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(.primary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
@@ -634,11 +634,11 @@ struct PodcastPlayerControlsRow: View {
         } label: {
             Image(systemName: sleepTimerState.isActive ? "moon.zzz.fill" : "moon.zzz")
                 .font(.title3)
-                .foregroundStyle(sleepTimerState.isActive ? .indigo : .primary)
+                .foregroundStyle(sleepTimerState.isActive ? .primary : .primary)
                 .padding(8)
                 .background(
                     sleepTimerState.isActive
-                        ? Color.indigo.opacity(0.12)
+                        ? Color.primary.opacity(0.12)
                         : Color.clear,
                     in: Circle()
                 )

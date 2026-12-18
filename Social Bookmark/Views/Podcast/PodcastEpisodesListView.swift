@@ -45,7 +45,7 @@ struct PodcastEpisodeRow: View {
 
                 Text(stageTitle)
                     .font(.caption)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -61,7 +61,7 @@ struct PodcastEpisodeRow: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(episode.title)
-                        .foregroundStyle(isCurrentEpisode ? .indigo : .primary)
+                        .foregroundStyle(isCurrentEpisode ? .primary : .primary)
                         .fontWeight(isCurrentEpisode ? .semibold : .regular)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -80,7 +80,7 @@ struct PodcastEpisodeRow: View {
                 if isCurrentEpisode {
                     Image(systemName: isPlaying ? "waveform" : "pause.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(.primary)
                         .accessibilityHidden(true)
                 }
             }
@@ -110,13 +110,7 @@ struct PodcastEpisodeRow: View {
                 Capsule()
                     .fill(Color.primary.opacity(0.12))
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.purple, .pink],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(Color.primary)
                     .frame(width: max(0, geometry.size.width * min(max(fraction, 0), 1)))
             }
         }
@@ -149,7 +143,7 @@ struct PodcastEpisodeRow: View {
             let remainingLabel = Text(
                 languageManager.localized("podcast.progress.remaining_minutes %lld", Int64(remainingMinutes))
             )
-            .foregroundStyle(.indigo)
+            .foregroundStyle(.primary)
             .fontWeight(.medium)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
@@ -244,7 +238,7 @@ struct PodcastEpisodeRow: View {
                     .font(.footnote.weight(.semibold))
             }
             .buttonStyle(.bordered)
-            .tint(.indigo)
+            .tint(.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 2)
@@ -410,7 +404,8 @@ struct PodcastEpisodesListView: View {
                 Text(languageManager.localized("podcast.empty.action"))
             }
             .buttonStyle(.borderedProminent)
-            .tint(.indigo)
+            .foregroundStyle(Color(.systemBackground))
+            .tint(.primary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))

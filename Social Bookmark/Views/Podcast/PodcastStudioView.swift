@@ -179,7 +179,7 @@ struct PodcastStudioView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
 
                     Text(toastMessage)
@@ -339,7 +339,7 @@ struct PodcastStudioView: View {
                     .font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.bordered)
-            .tint(.indigo)
+            .tint(.primary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -370,7 +370,7 @@ struct PodcastStudioView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "slider.horizontal.3")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(.primary)
                             .accessibilityHidden(true)
 
                         Text(languageManager.localized("podcast.settings"))
@@ -456,12 +456,12 @@ struct PodcastStudioView: View {
                 } label: {
                     Text(languageManager.localized(option.titleKey))
                         .font(.caption.weight(isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(
                             isSelected
-                                ? Color.indigo
+                                ? Color.primary
                                 : Color(.tertiarySystemGroupedBackground),
                             in: Capsule()
                         )
@@ -513,14 +513,14 @@ struct PodcastStudioView: View {
                     }
                     .foregroundStyle(
                         isSelected
-                            ? Color.white
+                            ? Color(.systemBackground)
                             : (isOptionDisabled ? Color.secondary : Color.primary)
                     )
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(
                         isSelected
-                            ? Color.indigo
+                            ? Color.primary
                             : Color(.tertiarySystemGroupedBackground),
                         in: Capsule()
                     )
@@ -566,12 +566,12 @@ struct PodcastStudioView: View {
                 } label: {
                     Text(title)
                         .font(.caption.weight(isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(
                             isSelected
-                                ? Color.indigo
+                                ? Color.primary
                                 : Color(.tertiarySystemGroupedBackground),
                             in: Capsule()
                         )
@@ -597,7 +597,7 @@ struct PodcastStudioView: View {
                 HStack(spacing: 8) {
                     if isSubmitting {
                         ProgressView()
-                            .tint(.white)
+                            .tint(Color(.systemBackground))
                     }
                     Text(languageManager.localized(actionState.buttonTitleKey))
                         .fontWeight(.semibold)
@@ -605,8 +605,9 @@ struct PodcastStudioView: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color(.systemBackground))
             .controlSize(.large)
-            .tint(.indigo)
+            .tint(.primary)
             .disabled(actionState.isButtonDisabled)
 
             if let reasonKey = actionState.disabledReasonKey {
@@ -663,8 +664,9 @@ struct PodcastStudioView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color(.systemBackground))
                     .controlSize(.large)
-                    .tint(.indigo)
+                    .tint(.primary)
 
                     Button {
                         dismiss()

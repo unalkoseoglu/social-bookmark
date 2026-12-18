@@ -27,20 +27,7 @@ struct PaywallView: View {
     }
 }
 
-// MARK: - Shared Paywall Brand & Header Components
-
-enum PaywallBrandStyle {
-    static let purple = Color(hex: "#7C3AED") ?? .purple
-    static let pink = Color(hex: "#DB2777") ?? .pink
-
-    static var gradient: LinearGradient {
-        LinearGradient(
-            colors: [purple, pink],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-}
+// MARK: - Shared Paywall Components (monochrome brand: black & white)
 
 struct PaywallCloseButton: View {
     let isDisabled: Bool
@@ -51,11 +38,10 @@ struct PaywallCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
                 .frame(width: 30, height: 30)
-                .background(Color.black.opacity(0.28), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.5))
+                .background(Color(.tertiarySystemFill), in: Circle())
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -64,82 +50,17 @@ struct PaywallCloseButton: View {
     }
 }
 
+/// App mark: black rounded square with white layers (inverted in dark mode).
 struct PaywallHeroHeader: View {
     let reason: PaywallReason
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        ZStack {
-            PaywallBrandStyle.gradient
-            RadialGradient(
-                colors: [Color.white.opacity(0.24), .clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 220
-            )
-
-            heroSymbolComposition
-                .padding(.top, 8)
-        }
-        .frame(height: dynamicTypeSize.isAccessibilitySize ? 88 : 104)
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .accessibilityHidden(true)
-    }
-
-    private var heroSymbolComposition: some View {
-        HStack(spacing: -8) {
-            floatingBadge(
-                symbol: "bookmark.fill",
-                size: 38,
-                symbolFont: .subheadline.weight(.semibold),
-                rotation: -10,
-                opacity: 0.18
-            )
-            .offset(y: 6)
-
-            floatingBadge(
-                symbol: reason.heroCenterSymbol,
-                size: 54,
-                symbolFont: .title2.weight(.bold),
-                rotation: 0,
-                opacity: 0.26
-            )
-            .zIndex(1)
-
-            floatingBadge(
-                symbol: reason == .podcast ? "sparkles" : "headphones",
-                size: 38,
-                symbolFont: .subheadline.weight(.semibold),
-                rotation: 10,
-                opacity: 0.18
-            )
-            .offset(y: 6)
-        }
-    }
-
-    private func floatingBadge(
-        symbol: String,
-        size: CGFloat,
-        symbolFont: Font,
-        rotation: Double,
-        opacity: Double
-    ) -> some View {
-        Image(systemName: symbol)
-            .font(symbolFont)
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(
-                Color.white.opacity(opacity),
-                in: RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
-                    .stroke(Color.white.opacity(0.32), lineWidth: 1)
-            )
-            .rotationEffect(.degrees(rotation))
-            .shadow(color: Color.black.opacity(0.14), radius: 8, x: 0, y: 4)
+        Image(systemName: "square.stack.3d.up.fill")
+            .font(.system(size: 28, weight: .semibold))
+            .foregroundStyle(Color(.systemBackground))
+            .frame(width: 64, height: 64)
+            .background(Color.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -150,20 +71,19 @@ struct PaywallHeadlineSection: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text(languageManager.localized(reason.headlineKey))
-                .font(.title3.weight(.bold))
+        VStack(spacing: 6) {
+            Text("Link Bookmark Pro")
+                .font(.title2.weight(.bold))
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
 
             Text(customSubtitle ?? languageManager.localized(reason.subtitleKey))
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 24)
     }
 }
 
@@ -173,18 +93,14 @@ struct PaywallBenefitsSection: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(benefits) { benefit in
-                PaywallBenefitRow(
-                    benefit: benefit,
-                    title: languageManager.localized(benefit.titleKey),
-                    subtitle: languageManager.localized(benefit.subtitleKey),
-                    brandPurple: PaywallBrandStyle.purple,
-                    brandPink: PaywallBrandStyle.pink
-                )
+                PaywallBenefitRow(title: languageManager.localized(benefit.titleKey))
             }
         }
-        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 40)
+        .padding(.top, 8)
     }
 }
 
@@ -198,13 +114,6 @@ struct PaywallContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let onDismiss: () -> Void
-
-    private static let brandPurple = PaywallBrandStyle.purple
-    private static let brandPink = PaywallBrandStyle.pink
-
-    private var brandGradient: LinearGradient {
-        PaywallBrandStyle.gradient
-    }
 
     init(
         reason: PaywallReason = .general,
@@ -222,24 +131,28 @@ struct PaywallContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 12) {
-                    PaywallHeroHeader(reason: viewModel.reason)
-                    PaywallHeadlineSection(
-                        reason: viewModel.reason,
-                        customSubtitle: viewModel.customSubtitle
-                    )
-                    PaywallBenefitsSection(benefits: viewModel.orderedBenefits)
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 12) {
+                        PaywallHeroHeader(reason: viewModel.reason)
+                        PaywallHeadlineSection(
+                            reason: viewModel.reason,
+                            customSubtitle: viewModel.customSubtitle
+                        )
+                        PaywallBenefitsSection(benefits: viewModel.orderedBenefits)
+                    }
+                    .padding(.top, 44)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                .padding(.bottom, 12)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             .accessibilityIdentifier("paywall.benefits_scroll")
 
             bottomPinnedSection
                 .accessibilityIdentifier("paywall.bottom_pinned")
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color(.systemBackground))
         .overlay(alignment: .topTrailing) {
             PaywallCloseButton(isDisabled: viewModel.isProcessingPurchase) {
                 onDismiss()
@@ -292,7 +205,7 @@ struct PaywallContentView: View {
     // MARK: - Bottom Pinned Section
 
     private var bottomPinnedSection: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             if viewModel.isLoadingOfferings {
                 skeletonPlansSection
             } else if viewModel.plans.isEmpty {
@@ -303,9 +216,7 @@ struct PaywallContentView: View {
                 if let trialDays = viewModel.selectedPlan?.trialDays {
                     PaywallTrialTimelineView(
                         trialDays: trialDays,
-                        chargeSummary: trialChargeSummary(for: viewModel.selectedPlan),
-                        brandPurple: Self.brandPurple,
-                        brandPink: Self.brandPink
+                        chargeSummary: trialChargeSummary(for: viewModel.selectedPlan)
                     )
                 }
             }
@@ -317,289 +228,161 @@ struct PaywallContentView: View {
         .padding(.top, 10)
         .padding(.bottom, 10)
         .background(Color(.systemBackground))
-        .overlay(alignment: .top) {
-            Divider()
-        }
+
     }
 
     // MARK: - Plan Selector
 
-    @ViewBuilder
     private var plansSelectorSection: some View {
-        let annualPlan = viewModel.plans.first(where: { $0.kind == .annual })
-        let monthlyPlan = viewModel.plans.first(where: { $0.kind == .monthly })
-        let lifetimePlan = viewModel.plans.first(where: { $0.kind == .lifetime })
-        let otherPlans = viewModel.plans.filter {
-            $0.kind != .annual && $0.kind != .monthly && $0.kind != .lifetime
-        }
-
-        VStack(spacing: 8) {
-            if let annualPlan {
-                annualPlanCard(plan: annualPlan)
-            }
-
-            if let monthlyPlan, let lifetimePlan {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(spacing: 8) {
-                        monthlyPlanCard(plan: monthlyPlan, fillHeight: false)
-                        lifetimePlanCard(plan: lifetimePlan, fillHeight: false)
-                    }
-                } else {
-                    HStack(spacing: 8) {
-                        monthlyPlanCard(plan: monthlyPlan, fillHeight: true)
-                        lifetimePlanCard(plan: lifetimePlan, fillHeight: true)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            } else {
-                if let monthlyPlan {
-                    monthlyPlanCard(plan: monthlyPlan, fillHeight: false)
-                }
-                if let lifetimePlan {
-                    lifetimePlanCard(plan: lifetimePlan, fillHeight: false)
-                }
-            }
-
-            ForEach(otherPlans) { plan in
-                genericPlanCard(plan: plan)
+        VStack(spacing: 6) {
+            ForEach(viewModel.plans) { plan in
+                planRow(plan: plan)
             }
         }
         .disabled(viewModel.isProcessingPurchase)
     }
 
-    private func annualPlanCard(plan: PaywallPlan) -> some View {
+    private func planRow(plan: PaywallPlan) -> some View {
         let isSelected = viewModel.selectedPlan?.id == plan.id
         return Button {
             viewModel.selectPlan(plan.id)
         } label: {
-            HStack(spacing: 10) {
-                selectionIndicator(isSelected: isSelected)
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? Color.primary : Color(.tertiaryLabel))
+                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            annualTitleText
-                            annualBadgesRow(for: plan)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        planTitle(plan)
+                        planBadges(plan)
+                        if let detail = planDetail(plan) {
+                            Text(detail).font(.footnote).foregroundStyle(.secondary)
                         }
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            annualTitleText
-                            annualBadgesRow(for: plan)
+                        Text(planPrice(plan)).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                    }
+                    .padding(.vertical, 10)
+                    Spacer(minLength: 0)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                planTitle(plan)
+                                planBadges(plan)
+                            }
+                            VStack(alignment: .leading, spacing: 3) {
+                                planTitle(plan)
+                                planBadges(plan)
+                            }
+                        }
+                        if let detail = planDetail(plan) {
+                            Text(detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
+                    .padding(.vertical, 8)
 
-                    if let perMonth = plan.localizedPricePerMonth {
-                        Text(languageManager.localized("paywall.plan.per_month %@", perMonth))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
+                    Spacer(minLength: 8)
 
-                Spacer(minLength: 6)
-
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(plan.localizedPriceString)
-                        .font(.subheadline.weight(.bold))
+                    Text(planPrice(plan))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                    Text("/\(languageManager.localized("paywall.period.year_short"))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .fixedSize()
                 }
-                .fixedSize(horizontal: true, vertical: false)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(planCardBackground(isSelected: isSelected))
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color(.systemBackground))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(isSelected ? Color.primary : Color(.separator), lineWidth: isSelected ? 2 : 0.5)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("paywall.plan.annual")
+        .accessibilityIdentifier("paywall.plan.\(plan.kind)")
     }
 
-    private var annualTitleText: some View {
-        Text(languageManager.localized("paywall.plan.annual"))
-            .font(.subheadline.weight(.bold))
+    private func planTitle(_ plan: PaywallPlan) -> some View {
+        Text(languageManager.localized(planTitleKey(plan)))
+            .font(.body.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(1)
     }
 
     @ViewBuilder
-    private func annualBadgesRow(for plan: PaywallPlan) -> some View {
-        if viewModel.annualBadge != nil || plan.trialDays != nil {
-            HStack(spacing: 5) {
-                if let badge = viewModel.annualBadge {
-                    annualBadgePill(badge)
+    private func planBadges(_ plan: PaywallPlan) -> some View {
+        let badge = plan.kind == .annual ? viewModel.annualBadge : nil
+        let texts = [
+            badge.map { badgeText($0) },
+            plan.trialDays.map { languageManager.localized("paywall.badge.trial_days %lld", $0) }
+        ].compactMap { $0 }
+        if !texts.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    ForEach(texts, id: \.self) { badgePill($0) }
                 }
-                if let trialDays = plan.trialDays {
-                    trialBadgePill(days: trialDays)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(texts, id: \.self) { badgePill($0) }
                 }
             }
         }
     }
 
-    private func monthlyPlanCard(plan: PaywallPlan, fillHeight: Bool) -> some View {
-        let isSelected = viewModel.selectedPlan?.id == plan.id
-        return Button {
-            viewModel.selectPlan(plan.id)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    selectionIndicator(isSelected: isSelected)
-                    Text(languageManager.localized("paywall.plan.monthly"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-
-                if let trialDays = plan.trialDays {
-                    trialBadgePill(days: trialDays)
-                }
-
-                if fillHeight {
-                    Spacer(minLength: 0)
-                }
-
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(plan.localizedPriceString)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Text("/\(languageManager.localized("paywall.period.month_short"))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
-            .background(planCardBackground(isSelected: isSelected))
+    private func planTitleKey(_ plan: PaywallPlan) -> String {
+        switch plan.kind {
+        case .annual: return "paywall.plan.annual"
+        case .monthly: return "paywall.plan.monthly"
+        case .lifetime: return "paywall.plan.lifetime"
+        case .other: return "paywall.plan.pro"
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("paywall.plan.monthly")
     }
 
-    private func lifetimePlanCard(plan: PaywallPlan, fillHeight: Bool) -> some View {
-        let isSelected = viewModel.selectedPlan?.id == plan.id
-        return Button {
-            viewModel.selectPlan(plan.id)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    selectionIndicator(isSelected: isSelected)
-                    Text(languageManager.localized("paywall.plan.lifetime"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-
-                Text(languageManager.localized("paywall.plan.lifetime_subtitle"))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if fillHeight {
-                    Spacer(minLength: 0)
-                }
-
-                Text(plan.localizedPriceString)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary)
-            }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
-            .background(planCardBackground(isSelected: isSelected))
+    private func planDetail(_ plan: PaywallPlan) -> String? {
+        switch plan.kind {
+        case .annual:
+            return plan.localizedPricePerMonth.map { languageManager.localized("paywall.plan.per_month %@", $0) }
+        case .lifetime:
+            return languageManager.localized("paywall.plan.lifetime_subtitle")
+        case .monthly, .other:
+            return nil
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("paywall.plan.lifetime")
     }
 
-    private func genericPlanCard(plan: PaywallPlan) -> some View {
-        let isSelected = viewModel.selectedPlan?.id == plan.id
-        return Button {
-            viewModel.selectPlan(plan.id)
-        } label: {
-            HStack(spacing: 10) {
-                selectionIndicator(isSelected: isSelected)
-                Text(languageManager.localized("paywall.plan.pro"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                if let trialDays = plan.trialDays {
-                    trialBadgePill(days: trialDays)
-                }
-                Spacer(minLength: 6)
-                Text(plan.localizedPriceString)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(planCardBackground(isSelected: isSelected))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    private func planPrice(_ plan: PaywallPlan) -> String {
+        guard plan.kind != .lifetime, plan.periodUnit != nil else { return plan.localizedPriceString }
+        let period = languageManager.localized(PaywallViewModel.periodShortKey(for: plan))
+        return "\(plan.localizedPriceString)/\(period)"
     }
 
-    private func selectionIndicator(isSelected: Bool) -> some View {
-        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-            .font(.body.weight(.semibold))
-            .foregroundStyle(isSelected ? AnyShapeStyle(brandGradient) : AnyShapeStyle(Color.secondary.opacity(0.6)))
-            .accessibilityHidden(true)
-    }
-
-    private func annualBadgePill(_ badge: PaywallAnnualBadge) -> some View {
-        let text: String
+    private func badgeText(_ badge: PaywallAnnualBadge) -> String {
         switch badge {
         case .savingsPercent(let percent):
-            text = languageManager.localized("paywall.badge.save_percent %lld", percent)
+            return languageManager.localized("paywall.badge.save_percent %lld", percent)
         case .bestValue:
-            text = languageManager.localized("paywall.badge.best_value")
+            return languageManager.localized("paywall.badge.best_value")
         }
+    }
 
-        return Text(text)
+    private func badgePill(_ text: String) -> some View {
+        Text(text)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color(.systemBackground))
             .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(brandGradient, in: Capsule())
-    }
-
-    private func trialBadgePill(days: Int) -> some View {
-        Text(languageManager.localized("paywall.badge.trial_days %lld", days))
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(Color.green)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(Color.green.opacity(colorScheme == .dark ? 0.22 : 0.14), in: Capsule())
-    }
-
-    private func planCardBackground(isSelected: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 13, style: .continuous)
-            .fill(
-                isSelected
-                    ? Self.brandPurple.opacity(colorScheme == .dark ? 0.18 : 0.08)
-                    : Color(.secondarySystemGroupedBackground)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .stroke(
-                        isSelected ? AnyShapeStyle(brandGradient) : AnyShapeStyle(Color(.separator).opacity(0.55)),
-                        lineWidth: isSelected ? 1.8 : 0.8
-                    )
-            )
+            .padding(.vertical, 3)
+            .background(Color.primary, in: Capsule())
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 
     // MARK: - CTA Button
@@ -613,22 +396,18 @@ struct PaywallContentView: View {
             ZStack {
                 if viewModel.isProcessingPurchase {
                     ProgressView()
-                        .tint(.white)
+                        .tint(Color(.systemBackground))
                 } else {
                     Text(languageManager.localized(viewModel.ctaTitleKey))
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(.white)
+                        .font(.headline)
+                        .foregroundStyle(Color(.systemBackground))
                         .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 50)
             .padding(.horizontal, 12)
-            .background(
-                brandGradient,
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-            .shadow(color: Self.brandPurple.opacity(0.28), radius: 10, x: 0, y: 4)
+            .background(Color.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .disabled(viewModel.isProcessingPurchase || viewModel.selectedPlan == nil)
         .accessibilityIdentifier("paywall.cta")
@@ -642,14 +421,12 @@ struct PaywallContentView: View {
                 .fill(Color(.tertiarySystemFill))
                 .frame(height: 54)
 
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(Color(.tertiarySystemFill))
-                    .frame(height: 58)
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(Color(.tertiarySystemFill))
-                    .frame(height: 58)
-            }
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(.tertiarySystemFill))
+                .frame(height: 60)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(.tertiarySystemFill))
+                .frame(height: 60)
 
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color(.tertiarySystemFill))
@@ -663,7 +440,7 @@ struct PaywallContentView: View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.secondary)
                 Text(viewModel.offeringsErrorMessage ?? languageManager.localized("paywall.error.no_plans"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -676,11 +453,11 @@ struct PaywallContentView: View {
                 viewModel.retryLoadOfferings()
             } label: {
                 Text(languageManager.localized("paywall.action.retry"))
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(.systemBackground))
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 46)
-                    .background(brandGradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.primary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .disabled(viewModel.isProcessingPurchase)
         }
@@ -761,9 +538,7 @@ struct PaywallContentView: View {
             VStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 44))
-                    .foregroundStyle(.white)
-                    .frame(width: 72, height: 72)
-                    .background(brandGradient, in: Circle())
+                    .foregroundStyle(.primary)
 
                 Text(languageManager.localized("paywall.success.welcome_title"))
                     .font(.headline.weight(.bold))
@@ -788,72 +563,20 @@ struct PaywallContentView: View {
 // MARK: - Benefit Row
 
 struct PaywallBenefitRow: View {
-    let benefit: PaywallBenefit
     let title: String
-    let subtitle: String
-    let brandPurple: Color
-    let brandPink: Color
-
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: benefit.iconName)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(benefit.isHighlighted ? .white : brandPurple)
-                .frame(width: 28, height: 28)
-                .background(iconBackgroundStyle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: "checkmark")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.primary)
                 .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
+            Text(title)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(rowBackground)
         .accessibilityElement(children: .combine)
-    }
-
-    private var iconBackgroundStyle: AnyShapeStyle {
-        if benefit.isHighlighted {
-            return AnyShapeStyle(
-                LinearGradient(
-                    colors: [brandPurple, brandPink],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-        } else {
-            return AnyShapeStyle(brandPurple.opacity(colorScheme == .dark ? 0.22 : 0.12))
-        }
-    }
-
-    @ViewBuilder
-    private var rowBackground: some View {
-        if benefit.isHighlighted {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(brandPurple.opacity(colorScheme == .dark ? 0.16 : 0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke(brandPurple.opacity(0.35), lineWidth: 0.8)
-                )
-        } else {
-            Color.clear
-        }
     }
 }
 
@@ -862,128 +585,27 @@ struct PaywallBenefitRow: View {
 struct PaywallTrialTimelineView: View {
     let trialDays: Int
     let chargeSummary: String
-    let brandPurple: Color
-    let brandPink: Color
 
     @ObservedObject private var languageManager = LanguageManager.shared
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 6) {
-                    stepRow(
-                        icon: "lock.open.fill",
-                        title: languageManager.localized("paywall.timeline.today"),
-                        detail: languageManager.localized("paywall.timeline.full_access")
-                    )
-                    stepRow(
-                        icon: "bell.fill",
-                        title: reminderDayText,
-                        detail: languageManager.localized("paywall.timeline.reminder")
-                    )
-                    stepRow(
-                        icon: "creditcard.fill",
-                        title: languageManager.localized("paywall.timeline.day_n %lld", trialDays),
-                        detail: chargeSummary
-                    )
-                }
-            } else {
-                HStack(spacing: 4) {
-                    stepColumn(
-                        icon: "lock.open.fill",
-                        title: languageManager.localized("paywall.timeline.today"),
-                        detail: languageManager.localized("paywall.timeline.full_access"),
-                        isFirst: true,
-                        isLast: false
-                    )
-                    stepColumn(
-                        icon: "bell.fill",
-                        title: reminderDayText,
-                        detail: languageManager.localized("paywall.timeline.reminder"),
-                        isFirst: false,
-                        isLast: false
-                    )
-                    stepColumn(
-                        icon: "creditcard.fill",
-                        title: languageManager.localized("paywall.timeline.day_n %lld", trialDays),
-                        detail: chargeSummary,
-                        isFirst: false,
-                        isLast: true
-                    )
-                }
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            row(languageManager.localized("paywall.timeline.today"), languageManager.localized("paywall.timeline.full_access"))
+            row(languageManager.localized("paywall.timeline.two_days_before"), languageManager.localized("paywall.timeline.reminder"))
+            row(languageManager.localized("paywall.timeline.day_n %lld", trialDays), chargeSummary)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
-    private var reminderDayText: String {
-        languageManager.localized("paywall.timeline.two_days_before")
-    }
-
-    private func stepColumn(
-        icon: String,
-        title: String,
-        detail: String,
-        isFirst: Bool,
-        isLast: Bool
-    ) -> some View {
-        VStack(spacing: 3) {
-            HStack(spacing: 0) {
-                Rectangle()
-                    .fill(isFirst ? Color.clear : brandPurple.opacity(0.35))
-                    .frame(height: 1.5)
-
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 20, height: 20)
-                    .background(
-                        LinearGradient(colors: [brandPurple, brandPink], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Circle()
-                    )
-
-                Rectangle()
-                    .fill(isLast ? Color.clear : brandPurple.opacity(0.35))
-                    .frame(height: 1.5)
-            }
-            .accessibilityHidden(true)
-
-            Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-
-            Text(detail)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func stepRow(icon: String, title: String, detail: String) -> some View {
+    private func row(_ title: String, _ detail: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(
-                    LinearGradient(colors: [brandPurple, brandPink], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: Circle()
-                )
-                .accessibilityHidden(true)
-
-            Text("\(title): \(detail)")
-                .font(.caption2)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
+            Circle().fill(Color.primary).frame(width: 6, height: 6).accessibilityHidden(true)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.primary)
+            Text(detail).font(.footnote).foregroundStyle(.secondary)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

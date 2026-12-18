@@ -7,6 +7,7 @@ struct PodcastHeroCard: View {
     let onHide: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var languageManager = LanguageManager.shared
     @ScaledMetric(relativeTo: .body) private var iconContainerSize: CGFloat = 38
 
@@ -33,7 +34,6 @@ struct PodcastHeroCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .shadow(color: Color.purple.opacity(0.22), radius: 12, x: 0, y: 6)
         .contextMenu {
             Button(action: onHide) {
                 Label(languageManager.localized("podcast.hero.hide"), systemImage: "eye.slash")
@@ -41,20 +41,9 @@ struct PodcastHeroCard: View {
         }
     }
 
-    private var cardBackground: some View {
-        ZStack {
-            LinearGradient(
-                colors: [.purple, .pink],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            RadialGradient(
-                colors: [Color.white.opacity(0.22), Color.clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 240
-            )
-        }
+    /// Brand is black & white: a black card in light mode, a dark gray surface in dark mode.
+    private var cardBackground: Color {
+        colorScheme == .dark ? Color(.secondarySystemBackground) : Color.black
     }
 
     @ViewBuilder
@@ -83,7 +72,7 @@ struct PodcastHeroCard: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: badgeSize, height: badgeSize)
-                .background(Color.white.opacity(0.20), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .accessibilityHidden(true)
 
             Text(copy.title)
@@ -172,7 +161,7 @@ struct PodcastHeroCard: View {
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Color(red: 0.42, green: 0.14, blue: 0.62))
+            .foregroundStyle(Color.black)
             .padding(.horizontal, 13)
             .padding(.vertical, 8)
             .background(Color.white, in: Capsule())

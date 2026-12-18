@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Branded podcast square artwork (purple-pink gradient + waveform), shared across
+/// Branded podcast square artwork (black square + white waveform, brand colors), shared across
 /// the full-screen player, mini player, episode list rows, and Lock Screen / Control Center.
 struct PodcastArtworkView: View {
     var size: CGFloat = 44
@@ -9,18 +9,7 @@ struct PodcastArtworkView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [.purple, .pink],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            RadialGradient(
-                colors: [Color.white.opacity(0.22), Color.clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: size * 0.9
-            )
+            Color.black
 
             Image(systemName: "waveform")
                 .font(.system(size: max(12, size * 0.44), weight: .semibold))

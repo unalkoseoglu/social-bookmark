@@ -1263,7 +1263,7 @@ final class PodcastEpisodeTests: XCTestCase {
 
         let emptyStrings = localizedHeroCardStrings(for: empty, language: "tr")
         XCTAssertEqual(emptyStrings.title, "Kayıtlarını dinle")
-        XCTAssertEqual(emptyStrings.subtitle, "Seçtiğin içeriklerden sohbet tadında podcast")
+        XCTAssertEqual(emptyStrings.subtitle, "Seçtiğin içeriklerden kısa bir podcast oluştur.")
         XCTAssertEqual(emptyStrings.createButtonTitle, "Podcast oluştur")
         XCTAssertEqual(emptyStrings.freeTrialBadgeTitle, "1 ücretsiz deneme")
         XCTAssertNil(emptyStrings.episodesLinkTitle)

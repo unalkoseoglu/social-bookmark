@@ -70,13 +70,13 @@ struct PodcastReadyBannerOverlay: ViewModifier {
                 HStack(spacing: 10) {
                     Image(systemName: "waveform.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(.primary)
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(LanguageManager.shared.localized("podcast.ready_toast"))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(.primary)
                         Text(episode.title)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.primary)

@@ -58,24 +58,28 @@ struct SignInView: View {
 
     private var paywallSignInContent: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 12) {
-                    PaywallHeroHeader(reason: paywallReason)
-                    PaywallHeadlineSection(
-                        reason: paywallReason,
-                        customSubtitle: customSubtitle
-                    )
-                    PaywallBenefitsSection(
-                        benefits: PaywallViewModel.orderedBenefits(for: paywallReason)
-                    )
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 16 : 12) {
+                        PaywallHeroHeader(reason: paywallReason)
+                        PaywallHeadlineSection(
+                            reason: paywallReason,
+                            customSubtitle: customSubtitle
+                        )
+                        PaywallBenefitsSection(
+                            benefits: PaywallViewModel.orderedBenefits(for: paywallReason)
+                        )
+                    }
+                    .padding(.top, 44)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                .padding(.bottom, 12)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
 
             paywallSignInBottomSection
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color(.systemBackground))
         .overlay(alignment: .topTrailing) {
             PaywallCloseButton(isDisabled: isSigningIn) {
                 dismiss()
@@ -107,9 +111,6 @@ struct SignInView: View {
         .padding(.top, 12)
         .padding(.bottom, 12)
         .background(Color(.systemBackground))
-        .overlay(alignment: .top) {
-            Divider()
-        }
     }
 
     private var legalLinksFooter: some View {

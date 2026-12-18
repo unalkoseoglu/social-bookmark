@@ -20,13 +20,13 @@ struct PodcastSelectedSourcesStrip: View {
 
                 Text("\(selectedItems.count)/\(maxCount)")
                     .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(selectedItems.isEmpty ? Color.secondary : Color.indigo)
+                    .foregroundStyle(selectedItems.isEmpty ? Color.secondary : Color.primary)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
                     .background(
                         selectedItems.isEmpty
                             ? Color(.tertiarySystemFill)
-                            : Color.indigo.opacity(0.14),
+                            : Color.primary.opacity(0.14),
                         in: Capsule()
                     )
                     .accessibilityLabel(
@@ -114,7 +114,7 @@ private struct PodcastSelectedSourceChip: View {
         .background(Color(.secondarySystemGroupedBackground), in: Capsule())
         .overlay(
             Capsule()
-                .stroke(Color.indigo.opacity(0.35), lineWidth: 1)
+                .stroke(Color.primary.opacity(0.35), lineWidth: 1)
         )
     }
 }
@@ -176,7 +176,7 @@ struct PodcastSourceFilterBar: View {
                 PodcastSourceFilterChip(
                     title: languageManager.localized("podcast.sources.filter.all"),
                     icon: nil,
-                    tint: .indigo,
+                    tint: .primary,
                     isSelected: selectedFilter == .all
                 ) {
                     onSelectFilter(.all)
@@ -185,7 +185,7 @@ struct PodcastSourceFilterBar: View {
                 PodcastSourceFilterChip(
                     title: languageManager.localized("smart.recent.title"),
                     icon: "clock",
-                    tint: .indigo,
+                    tint: .primary,
                     isSelected: selectedFilter == .recent
                 ) {
                     onSelectFilter(.recent)
@@ -203,7 +203,7 @@ struct PodcastSourceFilterBar: View {
                 PodcastSourceFilterChip(
                     title: languageManager.localized("smart.unread.title"),
                     icon: "book.closed",
-                    tint: .indigo,
+                    tint: .primary,
                     isSelected: selectedFilter == .unread
                 ) {
                     onSelectFilter(.unread)
@@ -260,26 +260,24 @@ private struct PodcastSourceFilterChip: View {
                 if let icon {
                     Image(systemName: icon)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(tint)
+                        .foregroundStyle(isSelected ? Color(.systemBackground) : tint)
                         .accessibilityHidden(true)
                 }
 
                 Text(title)
                     .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(
-                isSelected
-                    ? tint.opacity(0.18)
-                    : Color(.secondarySystemGroupedBackground),
+                isSelected ? Color.primary : Color(.secondarySystemGroupedBackground),
                 in: Capsule()
             )
             .overlay(
                 Capsule()
-                    .stroke(isSelected ? tint : Color(.separator).opacity(0.45), lineWidth: isSelected ? 1.5 : 0.5)
+                    .stroke(isSelected ? Color.clear : Color(.separator).opacity(0.45), lineWidth: 0.5)
             )
         }
         .buttonStyle(.plain)
@@ -323,7 +321,7 @@ struct PodcastSourceSectionCard: View {
     private var sectionColor: Color {
         switch section.kind {
         case .category(_, _, _, let colorHex):
-            return Color(hex: colorHex) ?? .indigo
+            return Color(hex: colorHex) ?? .primary
         case .uncategorized:
             return .secondary
         }
@@ -365,7 +363,7 @@ struct PodcastSourceSectionCard: View {
                                 .font(.caption.weight(.semibold))
                                 .accessibilityHidden(true)
                         }
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
                         .contentShape(Rectangle())
@@ -422,10 +420,10 @@ struct PodcastSourceSectionCard: View {
         Button(action: onSelectLatestFive) {
             Text(languageManager.localized("podcast.sources.select_latest_five"))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.indigo)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Color.indigo.opacity(0.12), in: Capsule())
+                .background(Color.primary.opacity(0.12), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityHint(languageManager.localized("podcast.sources.context_add_latest_five"))
@@ -477,7 +475,7 @@ struct PodcastSourceRow: View {
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isSelected ? Color.indigo : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                     .frame(width: 44, height: 44)
                     .accessibilityHidden(true)
             }
@@ -533,9 +531,9 @@ struct PodcastSourceRow: View {
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(.orange)
+        .foregroundStyle(.secondary)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .background(Color.orange.opacity(0.12), in: Capsule())
+        .background(Color(.tertiarySystemFill), in: Capsule())
     }
 }

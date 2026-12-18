@@ -150,13 +150,7 @@ struct PodcastMiniPlayerBar: View {
                     .fill(Color.primary.opacity(0.14))
 
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.purple, .pink],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                    .fill(Color.primary)
                     .frame(width: max(0, geometry.size.width * clampedProgress))
             }
         }
