@@ -1164,3 +1164,13 @@
 "browser_pair.error.expired" = "انتهت صلاحية هذا الرمز أو استُخدم من قبل. أنشئ رمزًا جديدًا في المتصفح وامسحه مجددًا.";
 "browser_pair.error.mismatch" = "هذا الرمز لا يطابق الجلسة. امسحه مجددًا.";
 "browser_pair.error.not_signed_in" = "سجّل الدخول إلى التطبيق أولًا لربط متصفح.";
+
+/* Connected browsers */
+"browser_pair.connected.title" = "المتصفحات المتصلة";
+"browser_pair.connected.empty" = "لا توجد متصفحات متصلة.";
+"browser_pair.connected.footer" = "يتم تسجيل خروج المتصفح المحذوف فورًا. امسح رمز QR مرة أخرى لإعادة توصيله.";
+"browser_pair.connected.remove" = "إزالة";
+"browser_pair.connected.remove_title" = "إزالة المتصفح";
+"browser_pair.connected.remove_message %@" = "سيتم تسجيل خروجك على %@.";
+"browser_pair.connected.last_used %@" = "آخر استخدام %@";
+"browser_pair.connected.connected_at %@" = "متصل %@";

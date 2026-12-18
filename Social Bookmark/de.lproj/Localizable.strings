@@ -1164,3 +1164,13 @@
 "browser_pair.error.expired" = "Dieser Code ist abgelaufen oder wurde bereits verwendet. Erstelle im Browser einen neuen Code und scanne erneut.";
 "browser_pair.error.mismatch" = "Dieser Code passt nicht zur Sitzung. Bitte erneut scannen.";
 "browser_pair.error.not_signed_in" = "Melde dich zuerst in der App an, um einen Browser zu verbinden.";
+
+/* Connected browsers */
+"browser_pair.connected.title" = "Verbundene Browser";
+"browser_pair.connected.empty" = "Keine Browser verbunden.";
+"browser_pair.connected.footer" = "Ein entfernter Browser wird sofort abgemeldet. Scanne den QR-Code erneut, um ihn wieder zu verbinden.";
+"browser_pair.connected.remove" = "Entfernen";
+"browser_pair.connected.remove_title" = "Browser entfernen";
+"browser_pair.connected.remove_message %@" = "Du wirst auf %@ abgemeldet.";
+"browser_pair.connected.last_used %@" = "Zuletzt verwendet %@";
+"browser_pair.connected.connected_at %@" = "Verbunden %@";

@@ -1166,3 +1166,13 @@
 "browser_pair.error.expired" = "此二维码已过期或已被使用。请在浏览器中生成新码后重新扫描。";
 "browser_pair.error.mismatch" = "此二维码与会话不匹配。请重新扫描。";
 "browser_pair.error.not_signed_in" = "请先在应用中登录，再连接浏览器。";
+
+/* Connected browsers */
+"browser_pair.connected.title" = "已连接的浏览器";
+"browser_pair.connected.empty" = "没有已连接的浏览器。";
+"browser_pair.connected.footer" = "移除的浏览器会立即退出登录。重新扫描二维码即可再次连接。";
+"browser_pair.connected.remove" = "移除";
+"browser_pair.connected.remove_title" = "移除浏览器";
+"browser_pair.connected.remove_message %@" = "你将在 %@ 上退出登录。";
+"browser_pair.connected.last_used %@" = "上次使用 %@";
+"browser_pair.connected.connected_at %@" = "已连接 %@";

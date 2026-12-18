@@ -1290,3 +1290,13 @@
 "browser_pair.error.expired" = "Kodun süresi dolmuş ya da kullanılmış. Tarayıcıda yeni kod oluşturup tekrar tara.";
 "browser_pair.error.mismatch" = "Bu kod bu oturumla eşleşmiyor. Tekrar tara.";
 "browser_pair.error.not_signed_in" = "Tarayıcıyı bağlamak için önce uygulamada giriş yap.";
+
+/* Connected browsers */
+"browser_pair.connected.title" = "Bağlı tarayıcılar";
+"browser_pair.connected.empty" = "Bağlı tarayıcı yok.";
+"browser_pair.connected.footer" = "Çıkardığın tarayıcıdaki oturum hemen kapanır. Tekrar bağlanmak için QR kodu yeniden tarayabilirsin.";
+"browser_pair.connected.remove" = "Çıkar";
+"browser_pair.connected.remove_title" = "Tarayıcıyı çıkar";
+"browser_pair.connected.remove_message %@" = "%@ tarayıcısındaki oturum kapatılacak.";
+"browser_pair.connected.last_used %@" = "Son kullanım %@";
+"browser_pair.connected.connected_at %@" = "Bağlandı %@";
