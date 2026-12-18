@@ -1072,3 +1072,20 @@
 "error.limit.bookmark_reached" = "وصلت إلى حد الإشارات المرجعية. قم بالترقية إلى Pro لحفظ غير محدود.";
 "error.limit.category_reached" = "وصلت إلى حد الفئات. قم بالترقية إلى Pro لإنشاء المزيد.";
 "error.limit.pro_required" = "هذه ميزة Pro. يرجى الترقية للمتابعة.";
+
+/* Browser extension QR pairing */
+"browser_pair.title" = "ربط المتصفح";
+"browser_pair.scan_hint" = "امسح رمز QR الظاهر في إضافة Social Bookmark على حاسوبك.";
+"browser_pair.invalid_qr" = "هذا ليس رمز ربط خاصًا بـ Social Bookmark.";
+"browser_pair.camera_denied" = "الوصول إلى الكاميرا متوقف. اسمح به من الإعدادات لمسح رمز QR.";
+"browser_pair.open_settings" = "فتح الإعدادات";
+"browser_pair.confirm_message" = "إذا وافقت، فسيسجّل هذا المتصفح الدخول إلى حسابك. لا توافق على رمز لم تفتحه بنفسك على حاسوبك.";
+"browser_pair.include_key" = "إرسال مفتاح التشفير أيضًا";
+"browser_pair.include_key_footer" = "يُشفَّر المفتاح بحيث لا يفتحه إلا هذا المتصفح؛ ولا يستطيع الخادم قراءته. بدونه لا يمكن قراءة العناصر المشفرة في المتصفح.";
+"browser_pair.approve" = "ربط";
+"browser_pair.done_title" = "تم الربط";
+"browser_pair.done_message" = "يمكنك العودة إلى المتصفح.";
+"browser_pair.scan_again" = "المسح مجددًا";
+"browser_pair.error.expired" = "انتهت صلاحية هذا الرمز أو استُخدم من قبل. أنشئ رمزًا جديدًا في المتصفح وامسحه مجددًا.";
+"browser_pair.error.mismatch" = "هذا الرمز لا يطابق الجلسة. امسحه مجددًا.";
+"browser_pair.error.not_signed_in" = "سجّل الدخول إلى التطبيق أولًا لربط متصفح.";

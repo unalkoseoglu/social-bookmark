@@ -1074,3 +1074,20 @@
 "error.limit.bookmark_reached" = "已達到書籤上限。升級至 Pro 即可無限儲存。";
 "error.limit.category_reached" = "已達到分類上限。升級至 Pro 即可建立更多。";
 "error.limit.pro_required" = "這是 Pro 功能。請升級以繼續。";
+
+/* Browser extension QR pairing */
+"browser_pair.title" = "連接瀏覽器";
+"browser_pair.scan_hint" = "掃描電腦上 Social Bookmark 擴充功能顯示的 QR 碼。";
+"browser_pair.invalid_qr" = "這不是 Social Bookmark 配對碼。";
+"browser_pair.camera_denied" = "相機權限已關閉。請在「設定」中允許以掃描 QR 碼。";
+"browser_pair.open_settings" = "打開設定";
+"browser_pair.confirm_message" = "批准後，此瀏覽器將登入你的帳號。不要批准不是你在自己電腦上開啟的 QR 碼。";
+"browser_pair.include_key" = "同時傳送加密金鑰";
+"browser_pair.include_key_footer" = "金鑰經過加密，只有此瀏覽器能開啟，伺服器無法讀取。不傳送的話，瀏覽器中無法查看加密內容。";
+"browser_pair.approve" = "連接";
+"browser_pair.done_title" = "已連接";
+"browser_pair.done_message" = "你可以回到瀏覽器了。";
+"browser_pair.scan_again" = "重新掃描";
+"browser_pair.error.expired" = "此 QR 碼已過期或已被使用。請在瀏覽器中產生新碼後重新掃描。";
+"browser_pair.error.mismatch" = "此 QR 碼與工作階段不符。請重新掃描。";
+"browser_pair.error.not_signed_in" = "請先在 App 中登入，再連接瀏覽器。";

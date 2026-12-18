@@ -1072,3 +1072,20 @@
 "error.limit.bookmark_reached" = "Lesezeichen-Limit erreicht. Mit Pro speicherst du unbegrenzt.";
 "error.limit.category_reached" = "Kategorie-Limit erreicht. Mit Pro kannst du mehr erstellen.";
 "error.limit.pro_required" = "Dies ist eine Pro-Funktion. Bitte upgrade, um fortzufahren.";
+
+/* Browser extension QR pairing */
+"browser_pair.title" = "Browser verbinden";
+"browser_pair.scan_hint" = "Scanne den QR-Code, den die Social-Bookmark-Erweiterung auf deinem Computer anzeigt.";
+"browser_pair.invalid_qr" = "Das ist kein Social-Bookmark-Kopplungscode.";
+"browser_pair.camera_denied" = "Kamerazugriff ist deaktiviert. Erlaube ihn in den Einstellungen, um den QR-Code zu scannen.";
+"browser_pair.open_settings" = "Einstellungen öffnen";
+"browser_pair.confirm_message" = "Wenn du zustimmst, meldet sich dieser Browser mit deinem Konto an. Bestätige keinen Code, den du nicht selbst auf deinem Computer geöffnet hast.";
+"browser_pair.include_key" = "Auch Verschlüsselungsschlüssel senden";
+"browser_pair.include_key_footer" = "Der Schlüssel wird so verschlüsselt, dass nur dieser Browser ihn öffnen kann; der Server kann ihn nicht lesen. Ohne ihn sind verschlüsselte Einträge im Browser nicht lesbar.";
+"browser_pair.approve" = "Verbinden";
+"browser_pair.done_title" = "Verbunden";
+"browser_pair.done_message" = "Du kannst zum Browser zurückkehren.";
+"browser_pair.scan_again" = "Erneut scannen";
+"browser_pair.error.expired" = "Dieser Code ist abgelaufen oder wurde bereits verwendet. Erstelle im Browser einen neuen Code und scanne erneut.";
+"browser_pair.error.mismatch" = "Dieser Code passt nicht zur Sitzung. Bitte erneut scannen.";
+"browser_pair.error.not_signed_in" = "Melde dich zuerst in der App an, um einen Browser zu verbinden.";

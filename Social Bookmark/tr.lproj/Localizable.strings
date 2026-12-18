@@ -1072,3 +1072,20 @@
 "error.limit.bookmark_reached" = "Yer işareti sınırına ulaştın. Sınırsız kayıt için Pro'ya geç.";
 "error.limit.category_reached" = "Kategori sınırına ulaştın. Daha fazlası için Pro'ya geç.";
 "error.limit.pro_required" = "Bu bir Pro özelliği. Devam etmek için Pro'ya geç.";
+
+/* Browser extension QR pairing */
+"browser_pair.title" = "Tarayıcıya Bağlan";
+"browser_pair.scan_hint" = "Bilgisayarındaki Social Bookmark eklentisinde görünen QR kodu tara.";
+"browser_pair.invalid_qr" = "Bu bir Social Bookmark eşleştirme kodu değil.";
+"browser_pair.camera_denied" = "Kamera izni kapalı. QR kodu taramak için Ayarlar'dan izin ver.";
+"browser_pair.open_settings" = "Ayarları Aç";
+"browser_pair.confirm_message" = "Onaylarsan bu tarayıcı senin hesabınla giriş yapar. Kendi bilgisayarında açmadığın bir kodu onaylama.";
+"browser_pair.include_key" = "Şifreleme anahtarını da gönder";
+"browser_pair.include_key_footer" = "Anahtar yalnızca bu tarayıcının açabileceği şekilde şifrelenir; sunucu göremez. Göndermezsen şifreli kayıtlar tarayıcıda okunamaz.";
+"browser_pair.approve" = "Bağlan";
+"browser_pair.done_title" = "Bağlandı";
+"browser_pair.done_message" = "Tarayıcıya dönebilirsin.";
+"browser_pair.scan_again" = "Tekrar Tara";
+"browser_pair.error.expired" = "Kodun süresi dolmuş ya da kullanılmış. Tarayıcıda yeni kod oluşturup tekrar tara.";
+"browser_pair.error.mismatch" = "Bu kod bu oturumla eşleşmiyor. Tekrar tara.";
+"browser_pair.error.not_signed_in" = "Tarayıcıyı bağlamak için önce uygulamada giriş yap.";

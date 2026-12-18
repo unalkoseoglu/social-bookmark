@@ -44,6 +44,7 @@ struct Social_BookmarkApp: App {
     @State private var startupState: StartupState
     
     @ObservedObject private var languageManager = LanguageManager.shared
+    @ObservedObject private var browserPairing = BrowserPairingCoordinator.shared
     
     // MARK: - Initialization
     
@@ -74,6 +75,9 @@ struct Social_BookmarkApp: App {
             }
                 .environment(\.locale, languageManager.currentLanguage.locale)
                 .id(languageManager.refreshID)
+                // socialbookmark://pair?... (browser extension QR scanned with the Camera app)
+                .onOpenURL { browserPairing.handle($0) }
+                .sheet(item: $browserPairing.pending) { BrowserPairingSheet(request: $0) }
         }
     }
 
