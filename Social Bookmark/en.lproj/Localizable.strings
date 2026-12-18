@@ -1317,3 +1317,20 @@
 "onboarding.v2.podcast.title" = "Listen to your saves on the go";
 "onboarding.v2.podcast.subtitle" = "Your picks become a short two-host podcast episode.";
 "onboarding.progress %lld %lld" = "Step %lld of %lld";
+
+/* Browser extension QR pairing */
+"browser_pair.title" = "Connect Browser";
+"browser_pair.scan_hint" = "Scan the QR code shown in the Social Bookmark extension on your computer.";
+"browser_pair.invalid_qr" = "This isn't a Social Bookmark pairing code.";
+"browser_pair.camera_denied" = "Camera access is off. Allow it in Settings to scan the QR code.";
+"browser_pair.open_settings" = "Open Settings";
+"browser_pair.confirm_message" = "If you approve, this browser signs in to your account. Don't approve a code you didn't open on your own computer.";
+"browser_pair.include_key" = "Also send encryption key";
+"browser_pair.include_key_footer" = "The key is encrypted so only this browser can open it; the server can't read it. Without it, encrypted items can't be read in the browser.";
+"browser_pair.approve" = "Connect";
+"browser_pair.done_title" = "Connected";
+"browser_pair.done_message" = "You can go back to your browser.";
+"browser_pair.scan_again" = "Scan Again";
+"browser_pair.error.expired" = "This code expired or was already used. Create a new code in the browser and scan again.";
+"browser_pair.error.mismatch" = "This code doesn't match the session. Scan again.";
+"browser_pair.error.not_signed_in" = "Sign in to the app first to connect a browser.";

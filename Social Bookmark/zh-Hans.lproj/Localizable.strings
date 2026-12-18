@@ -1149,3 +1149,20 @@
 "paywall.legal.terms" = "使用条款";
 "paywall.legal.privacy" = "隐私";
 "settings.privacy_policy" = "隐私政策";
+
+/* Browser extension QR pairing */
+"browser_pair.title" = "连接浏览器";
+"browser_pair.scan_hint" = "扫描电脑上 Social Bookmark 扩展显示的二维码。";
+"browser_pair.invalid_qr" = "这不是 Social Bookmark 配对码。";
+"browser_pair.camera_denied" = "相机权限已关闭。请在“设置”中允许以扫描二维码。";
+"browser_pair.open_settings" = "打开设置";
+"browser_pair.confirm_message" = "批准后，此浏览器将登录你的账户。不要批准不是你在自己电脑上打开的二维码。";
+"browser_pair.include_key" = "同时发送加密密钥";
+"browser_pair.include_key_footer" = "密钥经过加密，只有此浏览器能打开，服务器无法读取。不发送的话，浏览器中无法查看加密内容。";
+"browser_pair.approve" = "连接";
+"browser_pair.done_title" = "已连接";
+"browser_pair.done_message" = "你可以回到浏览器了。";
+"browser_pair.scan_again" = "重新扫描";
+"browser_pair.error.expired" = "此二维码已过期或已被使用。请在浏览器中生成新码后重新扫描。";
+"browser_pair.error.mismatch" = "此二维码与会话不匹配。请重新扫描。";
+"browser_pair.error.not_signed_in" = "请先在应用中登录，再连接浏览器。";

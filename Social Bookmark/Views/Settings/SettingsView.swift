@@ -194,8 +194,14 @@ struct SettingsView: View {
                     }
                 }
             }
-            
-          
+
+            if sessionStore.isAuthenticated {
+                NavigationLink {
+                    ConnectBrowserView()
+                } label: {
+                    Label(languageManager.localized("browser_pair.title"), systemImage: "qrcode.viewfinder")
+                }
+            }
         } header: {
             Text(languageManager.localized("settings.sync_section"))
         } footer: {
