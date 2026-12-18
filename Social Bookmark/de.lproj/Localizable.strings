@@ -847,7 +847,7 @@
 "analytics.category_analysis" = "Kategorien-Analyse";
 "analytics.no_categories" = "Keine Kategoriedaten";
 "analytics.bookmark_not_found" = "Lesezeichen nicht gefunden";
-"analytics.highlights" = "🌟 Highlights";
+"analytics.highlights" = "Highlights";
 "analytics.most_favorited" = "Meist favorisiert";
 "analytics.oldest_unread" = "Ältestes ungelesenes";
 "analytics.current_streak" = "Aktuelle Serie";
@@ -858,8 +858,18 @@
 "analytics.productivity_hours" = "Produktivitäts-Stunden";
 "analytics.peak_time_template %@" = "Du liest am liebsten am **%@**.";
 "analytics.last_30_days_activity" = "Aktivität letzte 30 Tage";
+"analytics.last_n_days_activity %lld" = "Aktivität letzte %lld Tage";
 "analytics.most_active_day_template %@" = "Dein aktivster Tag: %@";
 "analytics.overview.title" = "Statistik";
+"analytics.empty.title" = "Noch keine Lesezeichen zum Analysieren";
+"analytics.empty.description" = "Deine Statistiken erscheinen hier, sobald du Lesezeichen speicherst.";
+"analytics.refresh" = "Aktualisieren";
+"analytics.chart.date" = "Datum";
+"analytics.chart.bookmarks" = "Lesezeichen";
+"analytics.filtered.stale.empty.title" = "Keine alten Lesezeichen";
+"analytics.filtered.stale.empty.description" = "Lesezeichen, die vor mehr als 6 Monaten gespeichert wurden, erscheinen hier.";
+"analytics.filtered.uncategorized.empty.title" = "Keine unkategorisierten Lesezeichen";
+"analytics.filtered.uncategorized.empty.description" = "Alle deine Lesezeichen sind einer Kategorie zugeordnet.";
 
 // MARK: - Developer
 "settings.developer.title" = "Entwickler-Optionen";
@@ -1104,3 +1114,15 @@
 "podcast.error.not_found" = "Die Podcast-Folge wurde nicht gefunden.";
 "podcast.error.timeout" = "Zeitüberschreitung bei der Podcast-Erstellung. Bitte versuche es erneut.";
 "podcast.error.audio_download" = "Die Podcast-Audiodatei konnte nicht heruntergeladen werden. Bitte versuche es erneut.";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "Meine Podcasts";
+"podcast.library.hint" = "Öffnet deine Podcast-Folgen";
+"podcast.library.empty_subtitle" = "Noch keine Folgen";
+"podcast.episode_count %lld" = "%lld Folgen";
+"podcast.card.preparing %lld" = "%lld wird vorbereitet…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld Folgen · zuletzt: %@";
+"podcast.new_episode" = "Neue Folge";
+"podcast.empty.title" = "Noch keine Podcasts";
+"podcast.empty.subtitle" = "Erstelle ein Gespräch mit zwei Hosts aus deinen gespeicherten Inhalten.";
+"podcast.empty.action" = "Podcast erstellen";

@@ -859,7 +859,7 @@
 "analytics.category_analysis" = "카테고리 분석";
 "analytics.no_categories" = "카테고리 데이터 없음";
 "analytics.bookmark_not_found" = "북마크를 찾을 수 없음";
-"analytics.highlights" = "🌟 주요 통계";
+"analytics.highlights" = "주요 통계";
 "analytics.most_favorited" = "최다 즐겨찾기";
 "analytics.oldest_unread" = "가장 오래된 읽지 않은 항목";
 "analytics.current_streak" = "현재 연속 기록";
@@ -870,8 +870,18 @@
 "analytics.productivity_hours" = "생산적인 시간대";
 "analytics.peak_time_template %@" = "당신은 주로 **%@** 시간에 독서를 즐깁니다.";
 "analytics.last_30_days_activity" = "최근 30일 활동";
+"analytics.last_n_days_activity %lld" = "최근 %lld일 활동";
 "analytics.most_active_day_template %@" = "가장 활발한 요일: %@";
 "analytics.overview.title" = "통계";
+"analytics.empty.title" = "아직 분석할 북마크가 없습니다";
+"analytics.empty.description" = "북마크를 저장하면 통계가 여기에 표시됩니다.";
+"analytics.refresh" = "새로고침";
+"analytics.chart.date" = "날짜";
+"analytics.chart.bookmarks" = "북마크";
+"analytics.filtered.stale.empty.title" = "오래된 북마크가 없습니다";
+"analytics.filtered.stale.empty.description" = "6개월 이상 전에 저장된 북마크가 여기에 표시됩니다.";
+"analytics.filtered.uncategorized.empty.title" = "미분류 북마크가 없습니다";
+"analytics.filtered.uncategorized.empty.description" = "모든 북마크가 카테고리에 지정되어 있습니다.";
 
 // MARK: - Developer
 "settings.developer.title" = "개발자 설정";
@@ -1106,3 +1116,15 @@
 "podcast.error.not_found" = "팟캐스트 에피소드를 찾을 수 없습니다.";
 "podcast.error.timeout" = "팟캐스트 생성 시간이 초과되었습니다. 다시 시도해 주세요.";
 "podcast.error.audio_download" = "팟캐스트 오디오를 다운로드할 수 없습니다. 다시 시도해 주세요.";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "내 팟캐스트";
+"podcast.library.hint" = "팟캐스트 에피소드 목록을 엽니다";
+"podcast.library.empty_subtitle" = "아직 에피소드가 없습니다";
+"podcast.episode_count %lld" = "%lld개 에피소드";
+"podcast.card.preparing %lld" = "%lld개 준비 중…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld개 에피소드 · 최근: %@";
+"podcast.new_episode" = "새 에피소드";
+"podcast.empty.title" = "아직 팟캐스트가 없습니다";
+"podcast.empty.subtitle" = "저장한 항목으로 두 진행자의 대화를 만들어 보세요.";
+"podcast.empty.action" = "팟캐스트 만들기";

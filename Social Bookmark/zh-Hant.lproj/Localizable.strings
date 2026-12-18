@@ -858,7 +858,7 @@
 "analytics.category_analysis" = "分類分析";
 "analytics.no_categories" = "無分類數據";
 "analytics.bookmark_not_found" = "找不到書籤";
-"analytics.highlights" = "🌟 重點統計";
+"analytics.highlights" = "重點統計";
 "analytics.most_favorited" = "最常收藏";
 "analytics.oldest_unread" = "最舊的未讀項";
 "analytics.current_streak" = "當前連續天數";
@@ -869,8 +869,18 @@
 "analytics.productivity_hours" = "生產力時段";
 "analytics.peak_time_template %@" = "您通常在 **%@** 時段享受閱讀。";
 "analytics.last_30_days_activity" = "最近 30 天活動";
+"analytics.last_n_days_activity %lld" = "最近 %lld 天活動";
 "analytics.most_active_day_template %@" = "您最活躍的一天是：%@";
 "analytics.overview.title" = "統計";
+"analytics.empty.title" = "尚無可分析的書籤";
+"analytics.empty.description" = "儲存書籤後，您的統計資料將顯示於此。";
+"analytics.refresh" = "重新整理";
+"analytics.chart.date" = "日期";
+"analytics.chart.bookmarks" = "書籤";
+"analytics.filtered.stale.empty.title" = "沒有陳舊書籤";
+"analytics.filtered.stale.empty.description" = "儲存超過 6 個月的書籤會顯示於此。";
+"analytics.filtered.uncategorized.empty.title" = "沒有未分類書籤";
+"analytics.filtered.uncategorized.empty.description" = "您的所有書籤都已分配到分類。";
 
 // MARK: - Developer
 "settings.developer.title" = "開發者設定";
@@ -1106,3 +1116,15 @@
 "podcast.error.not_found" = "找不到該 Podcast 單集。";
 "podcast.error.timeout" = "Podcast 產生逾時，請再試一次。";
 "podcast.error.audio_download" = "無法下載 Podcast 音訊，請再試一次。";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "我的 Podcast";
+"podcast.library.hint" = "開啟你的 Podcast 節目列表";
+"podcast.library.empty_subtitle" = "尚無節目";
+"podcast.episode_count %lld" = "%lld 集";
+"podcast.card.preparing %lld" = "正在準備 %lld 集…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld 集 · 最新：%@";
+"podcast.new_episode" = "新增節目";
+"podcast.empty.title" = "還沒有 Podcast";
+"podcast.empty.subtitle" = "根據你儲存的內容建立一場雙主持人對談。";
+"podcast.empty.action" = "建立 Podcast";

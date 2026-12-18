@@ -859,7 +859,7 @@
 "analytics.category_analysis" = "分类分析";
 "analytics.no_categories" = "暂无分类数据";
 "analytics.bookmark_not_found" = "未找到书签";
-"analytics.highlights" = "🌟 亮点";
+"analytics.highlights" = "亮点";
 "analytics.most_favorited" = "收藏最多";
 "analytics.oldest_unread" = "最早未读";
 "analytics.current_streak" = "当前连续天数";
@@ -870,8 +870,18 @@
 "analytics.productivity_hours" = "高效时段";
 "analytics.peak_time_template %@" = "您通常在 **%@** 时间段最享受阅读。";
 "analytics.last_30_days_activity" = "过去 30 天活动";
+"analytics.last_n_days_activity %lld" = "过去 %lld 天活动";
 "analytics.most_active_day_template %@" = "您最活跃的一天是：%@";
 "analytics.overview.title" = "统计数据";
+"analytics.empty.title" = "暂无可分析的书签";
+"analytics.empty.description" = "保存书签后，您的统计数据将显示在此处。";
+"analytics.refresh" = "刷新";
+"analytics.chart.date" = "日期";
+"analytics.chart.bookmarks" = "书签";
+"analytics.filtered.stale.empty.title" = "没有过期书签";
+"analytics.filtered.stale.empty.description" = "保存超过 6 个月的书签会显示在此处。";
+"analytics.filtered.uncategorized.empty.title" = "没有未分类书签";
+"analytics.filtered.uncategorized.empty.description" = "您的所有书签都已分配到分类。";
 
 // MARK: - Developer
 "settings.developer.title" = "开发者设置";
@@ -1106,3 +1116,15 @@
 "podcast.error.not_found" = "未找到该播客单集。";
 "podcast.error.timeout" = "播客生成超时，请重试。";
 "podcast.error.audio_download" = "无法下载播客音频，请重试。";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "我的播客";
+"podcast.library.hint" = "打开你的播客节目列表";
+"podcast.library.empty_subtitle" = "暂无节目";
+"podcast.episode_count %lld" = "%lld 集";
+"podcast.card.preparing %lld" = "正在准备 %lld 集…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld 集 · 最新：%@";
+"podcast.new_episode" = "新建节目";
+"podcast.empty.title" = "还没有播客";
+"podcast.empty.subtitle" = "根据你保存的内容生成一场双主持人对话。";
+"podcast.empty.action" = "创建播客";

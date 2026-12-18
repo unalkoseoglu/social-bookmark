@@ -9,16 +9,19 @@ struct HomeView: View {
     @Bindable var viewModel: HomeViewModel
     @EnvironmentObject private var sessionStore: SessionStore
     @ObservedObject private var languageManager = LanguageManager.shared
+    @ObservedObject private var podcastStore = PodcastEpisodeStore.shared
     @State private var selectedCategory: Category?
     @State private var selectedFilter: QuickFilter?
     @State private var showingAddCategory = false
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingFavorites = false
     @State private var showingPaywall = false
     @State private var showingAnalytics = false
     @State private var showingDailyReview = false
     @State private var showingPodcastStudio = false
+    @State private var showingPodcastEpisodes = false
     @State private var showingSignIn = false
     @ScaledMetric(relativeTo: .body) private var compactCardIconSize: CGFloat = 36
     
@@ -142,6 +145,15 @@ struct HomeView: View {
             PodcastStudioView(bookmarks: viewModel.bookmarks)
                 .environmentObject(sessionStore)
         }
+        .sheet(isPresented: $showingPodcastEpisodes) {
+            NavigationStack {
+                PodcastEpisodesListView(
+                    bookmarks: viewModel.bookmarks,
+                    isPresentedInSheet: true
+                )
+            }
+            .environmentObject(sessionStore)
+        }
         .sheet(isPresented: $showingSignIn) {
             SignInView(isPresented: true)
                 .environmentObject(sessionStore)
@@ -191,16 +203,23 @@ struct HomeView: View {
         return viewModel.bookmarks.filter { ids.contains($0.id) }
     }
 
+    private var homePodcastCardState: PodcastHomeCardState? {
+        PodcastHomeCardState.resolve(
+            bookmarkCount: viewModel.bookmarks.count,
+            episodes: podcastStore.episodes
+        )
+    }
+
     @ViewBuilder
     private var suggestionCardsSection: some View {
-        if !dailyReviewBookmarks.isEmpty || !viewModel.bookmarks.isEmpty {
+        if !dailyReviewBookmarks.isEmpty || homePodcastCardState != nil {
             VStack(spacing: 8) {
                 if !dailyReviewBookmarks.isEmpty {
                     dailyReviewCard
                 }
 
-                if !viewModel.bookmarks.isEmpty {
-                    podcastCard
+                if let podcastCardState = homePodcastCardState {
+                    podcastCard(for: podcastCardState)
                 }
             }
             .padding(.horizontal, 16)
@@ -246,10 +265,25 @@ struct HomeView: View {
         .accessibilityHint(languageManager.localized("review.card.hint"))
     }
 
-    private var podcastCard: some View {
+    private func podcastCard(for state: PodcastHomeCardState) -> some View {
         let iconSize = min(compactCardIconSize, 48)
+        let copy = state.strings(
+            localized: { languageManager.localized($0) },
+            localizedCount: { languageManager.localized($0, $1) },
+            localizedCountAndTitle: { languageManager.localized($0, $1, $2) }
+        )
+        let isPreparing: Bool = {
+            if case .preparing = state.content { return true }
+            return false
+        }()
+
         return Button {
-            showingPodcastStudio = true
+            switch state.destination {
+            case .studio:
+                showingPodcastStudio = true
+            case .episodesList:
+                showingPodcastEpisodes = true
+            }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "waveform")
@@ -258,23 +292,29 @@ struct HomeView: View {
                     .frame(width: iconSize, height: iconSize)
                     .background(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(languageManager.localized("podcast.card.title"))
+                    Text(copy.title)
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(languageManager.localized("podcast.card.subtitle"))
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(copy.subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .foregroundStyle(isPreparing ? .indigo : .secondary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -282,7 +322,9 @@ struct HomeView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        .accessibilityHint(languageManager.localized("podcast.card.hint"))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(copy.accessibilityLabel)
+        .accessibilityHint(copy.accessibilityHint)
     }
 
     private var headerSection: some View {

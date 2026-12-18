@@ -86,7 +86,7 @@ struct RootView: View {
                     .sheet(isPresented: $showingNotificationReview) {
                         DailyReviewView(viewModel: homeViewModel)
                     }
-                    .podcastReadyBanner(onlyWhenStudioHidden: true)
+                    .podcastReadyBanner(scope: .whenModalPodcastSheetsHidden)
             }
         }
         .task {

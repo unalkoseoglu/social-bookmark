@@ -479,6 +479,11 @@ final class PodcastEpisodeStore: ObservableObject {
     @Published private(set) var episodes: [PodcastEpisode] = []
     @Published var readyBannerEpisode: PodcastEpisode?
     @Published var isStudioPresented: Bool = false
+    @Published var isEpisodesSheetPresented: Bool = false
+
+    var hasPresentedPodcastSheet: Bool {
+        isStudioPresented || isEpisodesSheetPresented
+    }
 
     private let directoryURL: URL
     private let fileURL: URL

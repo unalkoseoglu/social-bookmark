@@ -606,6 +606,267 @@ final class PodcastEpisodeTests: XCTestCase {
         }
     }
 
+    // MARK: - Home & Library Podcast Card State
+
+    func testHomePodcastCardHiddenWhenNoBookmarksAndNoEpisodes() {
+        let state = PodcastHomeCardState.resolve(bookmarkCount: 0, episodes: [])
+        XCTAssertNil(state)
+    }
+
+    func testHomePodcastCardShowsCreateWhenZeroEpisodesAndHasBookmarks() throws {
+        let state = try XCTUnwrap(PodcastHomeCardState.resolve(bookmarkCount: 5, episodes: []))
+        XCTAssertEqual(state.content, .create)
+        XCTAssertEqual(state.destination, .studio)
+
+        let trStrings = localizedCardStrings(for: state, language: "tr")
+        XCTAssertEqual(trStrings.title, "Kişisel podcast oluştur")
+        XCTAssertEqual(trStrings.subtitle, "Seçtiğin içerikleri iki sunuculu bir sohbete dönüştür")
+        XCTAssertEqual(trStrings.accessibilityHint, "Podcast stüdyosunu açar")
+    }
+
+    func testHomePodcastCardShowsPreparingWhenPendingEpisodeExists() throws {
+        let olderReady = makeTestEpisode(
+            status: .ready,
+            title: "Önceki Bölüm",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let voicing = makeTestEpisode(
+            status: .voicing,
+            title: "Yeni Bölüm",
+            createdAt: Date(timeIntervalSince1970: 1_700_001_000)
+        )
+
+        let state = try XCTUnwrap(
+            PodcastHomeCardState.resolve(bookmarkCount: 3, episodes: [olderReady, voicing])
+        )
+        XCTAssertEqual(state.content, .preparing(totalCount: 2, pendingCount: 1))
+        XCTAssertEqual(state.destination, .episodesList)
+
+        let trStrings = localizedCardStrings(for: state, language: "tr")
+        XCTAssertEqual(trStrings.title, "Podcastlerim")
+        XCTAssertEqual(trStrings.subtitle, "1 bölüm hazırlanıyor…")
+        XCTAssertEqual(trStrings.accessibilityLabel, "Podcastlerim, 2 bölüm, 1 bölüm hazırlanıyor…")
+    }
+
+    func testHomePodcastCardShowsCountAndLatestTitleForReadyEpisodes() throws {
+        let oldest = makeTestEpisode(
+            status: .ready,
+            title: "Birinci Bölüm",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let newest = makeTestEpisode(
+            status: .ready,
+            title: "Swift 6 İncelemesi",
+            createdAt: Date(timeIntervalSince1970: 1_700_005_000)
+        )
+        let middle = makeTestEpisode(
+            status: .ready,
+            title: "İkinci Bölüm",
+            createdAt: Date(timeIntervalSince1970: 1_700_002_000)
+        )
+
+        // Intentionally unsorted to verify newest ready episode is always selected.
+        let state = try XCTUnwrap(
+            PodcastHomeCardState.resolve(bookmarkCount: 10, episodes: [oldest, middle, newest])
+        )
+        XCTAssertEqual(state.content, .episodes(totalCount: 3, latestTitle: "Swift 6 İncelemesi"))
+        XCTAssertEqual(state.destination, .episodesList)
+
+        let trStrings = localizedCardStrings(for: state, language: "tr")
+        XCTAssertEqual(trStrings.title, "Podcastlerim")
+        XCTAssertEqual(trStrings.subtitle, "3 bölüm · son: Swift 6 İncelemesi")
+        XCTAssertEqual(trStrings.accessibilityLabel, "Podcastlerim, 3 bölüm · son: Swift 6 İncelemesi")
+
+        let enStrings = localizedCardStrings(for: state, language: "en")
+        XCTAssertEqual(enStrings.title, "My Podcasts")
+        XCTAssertEqual(enStrings.subtitle, "3 episodes · latest: Swift 6 İncelemesi")
+    }
+
+    func testHomePodcastCardRemainsVisibleWhenNoBookmarksButEpisodesExist() throws {
+        let episode = makeTestEpisode(
+            status: .ready,
+            title: "Kaydedilmiş Bölüm",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+
+        let state = try XCTUnwrap(
+            PodcastHomeCardState.resolve(bookmarkCount: 0, episodes: [episode])
+        )
+        XCTAssertEqual(state.content, .episodes(totalCount: 1, latestTitle: "Kaydedilmiş Bölüm"))
+        XCTAssertEqual(state.destination, .episodesList)
+
+        let trStrings = localizedCardStrings(for: state, language: "tr")
+        XCTAssertEqual(trStrings.title, "Podcastlerim")
+        XCTAssertEqual(trStrings.subtitle, "1 bölüm · son: Kaydedilmiş Bölüm")
+    }
+
+    func testHomePodcastCardFallsBackToCountWhenLatestTitleIsBlank() throws {
+        let blankTitle = makeTestEpisode(
+            status: .ready,
+            title: "   ",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+
+        let state = try XCTUnwrap(
+            PodcastHomeCardState.resolve(bookmarkCount: 1, episodes: [blankTitle])
+        )
+        XCTAssertEqual(state.content, .episodes(totalCount: 1, latestTitle: nil))
+
+        let trStrings = localizedCardStrings(for: state, language: "tr")
+        XCTAssertEqual(trStrings.subtitle, "1 bölüm")
+    }
+
+    func testLibraryPodcastCardStringsAcrossStates() {
+        let emptyState = PodcastLibraryCardState.resolve(episodes: [])
+        XCTAssertEqual(emptyState.totalCount, 0)
+        XCTAssertEqual(emptyState.pendingCount, 0)
+        let emptyTR = localizedLibraryCardStrings(for: emptyState, language: "tr")
+        XCTAssertEqual(emptyTR.title, "Podcastlerim")
+        XCTAssertEqual(emptyTR.subtitle, "Henüz bölüm yok")
+        XCTAssertEqual(emptyTR.accessibilityLabel, "Podcastlerim, Henüz bölüm yok")
+
+        let readyEpisodes = [
+            makeTestEpisode(status: .ready, title: "A", createdAt: Date()),
+            makeTestEpisode(status: .ready, title: "B", createdAt: Date()),
+            makeTestEpisode(status: .ready, title: "C", createdAt: Date())
+        ]
+        let readyState = PodcastLibraryCardState.resolve(episodes: readyEpisodes)
+        let readyTR = localizedLibraryCardStrings(for: readyState, language: "tr")
+        XCTAssertEqual(readyTR.title, "Podcastlerim")
+        XCTAssertEqual(readyTR.subtitle, "3 bölüm")
+        XCTAssertEqual(readyTR.accessibilityLabel, "Podcastlerim, 3 bölüm")
+
+        let pendingState = PodcastLibraryCardState.resolve(episodes: [
+            makeTestEpisode(status: .queued, title: "Hazırlanıyor", createdAt: Date())
+        ])
+        let pendingTR = localizedLibraryCardStrings(for: pendingState, language: "tr")
+        XCTAssertEqual(pendingTR.subtitle, "1 bölüm hazırlanıyor…")
+        XCTAssertEqual(pendingTR.accessibilityLabel, "Podcastlerim, 1 bölüm hazırlanıyor…")
+    }
+
+    func testReadyBannerScopePreventsDuplicateOverlaysAcrossSheetHierarchy() {
+        // 1. Neither studio nor modal episodes sheet is presented: only RootView shows banner.
+        XCTAssertTrue(PodcastBannerScope.whenModalPodcastSheetsHidden.shouldDisplay(isStudioPresented: false, isEpisodesSheetPresented: false))
+        XCTAssertFalse(PodcastBannerScope.never.shouldDisplay(isStudioPresented: false, isEpisodesSheetPresented: false))
+
+        // 2. Modal episodes sheet is open (from Home), studio is closed: only modal episodes sheet shows banner.
+        XCTAssertFalse(PodcastBannerScope.whenModalPodcastSheetsHidden.shouldDisplay(isStudioPresented: false, isEpisodesSheetPresented: true))
+        XCTAssertTrue(PodcastBannerScope.whenStudioHidden.shouldDisplay(isStudioPresented: false, isEpisodesSheetPresented: true))
+
+        // 3. Studio is open (either directly or on top of modal episodes sheet): only studio shows banner.
+        XCTAssertFalse(PodcastBannerScope.whenModalPodcastSheetsHidden.shouldDisplay(isStudioPresented: true, isEpisodesSheetPresented: true))
+        XCTAssertFalse(PodcastBannerScope.whenStudioHidden.shouldDisplay(isStudioPresented: true, isEpisodesSheetPresented: true))
+        XCTAssertTrue(PodcastBannerScope.always.shouldDisplay(isStudioPresented: true, isEpisodesSheetPresented: true))
+    }
+
+    func testPodcastCardsAndRowsFitDynamicTypeWithoutHorizontalOverflow() {
+        let readyEpisode = makeTestEpisode(
+            status: .ready,
+            title: "Uzun Bir Yapay Zeka ve Yazılım Mimarisi Podcast Bölümü Başlığı",
+            durationSeconds: 286.4,
+            localAudioFileName: "audio.m4a",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let pendingEpisode = makeTestEpisode(
+            status: .scripting,
+            title: "Hazırlanan Uzun Bölüm Başlığı",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let failedEpisode = makeTestEpisode(
+            status: .failed,
+            title: "Başarısız Bölüm",
+            errorMessage: "Bağlantı zaman aşımına uğradı, lütfen tekrar dene.",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+
+        let cardWidth: CGFloat = 370
+        let typeSizes: [DynamicTypeSize] = [.large, .accessibility2, .accessibility5]
+
+        for typeSize in typeSizes {
+            let cardSize = measureView(
+                PodcastLibraryCard(episodes: [readyEpisode, pendingEpisode])
+                    .environment(\.dynamicTypeSize, typeSize),
+                proposedWidth: cardWidth
+            )
+            XCTAssertGreaterThan(cardSize.height, 0)
+            XCTAssertLessThanOrEqual(cardSize.width, cardWidth + 0.5, "PodcastLibraryCard overflowed at \(typeSize)")
+
+            for episode in [readyEpisode, pendingEpisode, failedEpisode] {
+                let rowSize = measureView(
+                    PodcastEpisodeRow(episode: episode, onSelect: {}, onRetry: {})
+                        .environment(\.dynamicTypeSize, typeSize),
+                    proposedWidth: cardWidth
+                )
+                XCTAssertGreaterThan(rowSize.height, 0)
+                XCTAssertLessThanOrEqual(rowSize.width, cardWidth + 0.5, "PodcastEpisodeRow(\(episode.status)) overflowed at \(typeSize)")
+            }
+        }
+    }
+
+    private func makeTestEpisode(
+        status: PodcastEpisodeStatus,
+        title: String,
+        durationSeconds: Double? = nil,
+        localAudioFileName: String? = nil,
+        errorMessage: String? = nil,
+        createdAt: Date
+    ) -> PodcastEpisode {
+        PodcastEpisode(
+            id: UUID(),
+            remoteID: UUID(),
+            status: status,
+            title: title,
+            summary: "",
+            language: "tr",
+            style: .deepDive,
+            targetDurationMinutes: 5,
+            sources: [],
+            segments: [],
+            durationSeconds: durationSeconds,
+            localAudioFileName: localAudioFileName,
+            errorMessage: errorMessage,
+            createdAt: createdAt
+        )
+    }
+
+    private func localizedCardStrings(
+        for state: PodcastHomeCardState,
+        language: String
+    ) -> PodcastCardStrings {
+        let bundle = lprojBundle(language)
+        return state.strings(
+            localized: { bundle.localizedString(forKey: $0, value: nil, table: nil) },
+            localizedCount: { key, count in
+                String(format: bundle.localizedString(forKey: key, value: nil, table: nil), count)
+            },
+            localizedCountAndTitle: { key, count, title in
+                String(format: bundle.localizedString(forKey: key, value: nil, table: nil), count, title)
+            }
+        )
+    }
+
+    private func localizedLibraryCardStrings(
+        for state: PodcastLibraryCardState,
+        language: String
+    ) -> PodcastCardStrings {
+        let bundle = lprojBundle(language)
+        return state.strings(
+            localized: { bundle.localizedString(forKey: $0, value: nil, table: nil) },
+            localizedCount: { key, count in
+                String(format: bundle.localizedString(forKey: key, value: nil, table: nil), count)
+            }
+        )
+    }
+
+    private func lprojBundle(_ language: String) -> Bundle {
+        let appBundle = Bundle(for: PodcastEpisodeStore.self)
+        if let path = appBundle.path(forResource: language, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return bundle
+        }
+        return appBundle
+    }
+
     private func measureView<V: View>(_ view: V, proposedWidth: CGFloat) -> CGSize {
         let controller = UIHostingController(rootView: view)
         let targetSize = CGSize(width: proposedWidth, height: UIView.layoutFittingCompressedSize.height)

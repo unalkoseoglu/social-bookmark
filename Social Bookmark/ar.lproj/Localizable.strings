@@ -856,7 +856,7 @@
 "analytics.category_analysis" = "تحليل الفئات";
 "analytics.no_categories" = "لا توجد بيانات للفئات";
 "analytics.bookmark_not_found" = "الإشارة غير موجودة";
-"analytics.highlights" = "🌟 أبرز النقاط";
+"analytics.highlights" = "أبرز النقاط";
 "analytics.most_favorited" = "الأكثر تفضيلاً";
 "analytics.oldest_unread" = "أقدم غير مقروء";
 "analytics.current_streak" = "الاستمرارية الحالية";
@@ -867,8 +867,18 @@
 "analytics.productivity_hours" = "ساعات الإنتاجية";
 "analytics.peak_time_template %@" = "أنت تستمتع بالقراءة عادة في وقت **%@**.";
 "analytics.last_30_days_activity" = "نشاط آخر 30 يوم";
+"analytics.last_n_days_activity %lld" = "نشاط آخر %lld يوم";
 "analytics.most_active_day_template %@" = "يومك الأكثر نشاطاً هو: %@";
 "analytics.overview.title" = "الإحصائيات";
+"analytics.empty.title" = "لا توجد إشارات مرجعية للتحليل بعد";
+"analytics.empty.description" = "ستظهر إحصائياتك هنا عند حفظ الإشارات المرجعية.";
+"analytics.refresh" = "تحديث";
+"analytics.chart.date" = "التاريخ";
+"analytics.chart.bookmarks" = "الإشارات";
+"analytics.filtered.stale.empty.title" = "لا توجد إشارات قديمة";
+"analytics.filtered.stale.empty.description" = "تظهر هنا الإشارات المرجعية المحفوظة منذ أكثر من 6 أشهر.";
+"analytics.filtered.uncategorized.empty.title" = "لا توجد إشارات غير مصنفة";
+"analytics.filtered.uncategorized.empty.description" = "جميع إشاراتك المرجعية مصنفة ضمن فئات.";
 
 // MARK: - Developer
 "settings.developer.title" = "إعدادات المطور";
@@ -1104,3 +1114,15 @@
 "podcast.error.not_found" = "تعذّر العثور على حلقة البودكاست.";
 "podcast.error.timeout" = "انتهت مهلة تحضير البودكاست. يُرجى المحاولة مرة أخرى.";
 "podcast.error.audio_download" = "تعذّر تنزيل صوت البودكاست. يُرجى المحاولة مرة أخرى.";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "بودكاستاتي";
+"podcast.library.hint" = "يفتح حلقات البودكاست الخاصة بك";
+"podcast.library.empty_subtitle" = "لا توجد حلقات بعد";
+"podcast.episode_count %lld" = "%lld حلقات";
+"podcast.card.preparing %lld" = "جارٍ تحضير %lld…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld حلقات · الأحدث: %@";
+"podcast.new_episode" = "حلقة جديدة";
+"podcast.empty.title" = "لا توجد حلقات بودكاست بعد";
+"podcast.empty.subtitle" = "حوّل عناصرَك المحفوظة إلى حوار بين مقدمين.";
+"podcast.empty.action" = "إنشاء بودكاست";

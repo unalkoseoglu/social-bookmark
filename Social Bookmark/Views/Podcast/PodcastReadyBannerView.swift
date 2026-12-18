@@ -1,14 +1,41 @@
 import SwiftUI
 
+enum PodcastBannerScope: Equatable, Sendable {
+    /// Always show when an episode finishes (used inside `PodcastStudioView`).
+    case always
+    /// Show unless `PodcastStudioView` is presented above this sheet (used inside modal `PodcastEpisodesListView`).
+    case whenStudioHidden
+    /// Show unless any modal podcast sheet (`PodcastStudioView` or modal `PodcastEpisodesListView`) is presented (used on `RootView`).
+    case whenModalPodcastSheetsHidden
+    /// Suppress banner overlay (used when pushed inside a host that already owns the banner).
+    case never
+
+    func shouldDisplay(isStudioPresented: Bool, isEpisodesSheetPresented: Bool) -> Bool {
+        switch self {
+        case .always:
+            return true
+        case .whenStudioHidden:
+            return !isStudioPresented
+        case .whenModalPodcastSheetsHidden:
+            return !isStudioPresented && !isEpisodesSheetPresented
+        case .never:
+            return false
+        }
+    }
+}
+
 /// Compact foreground toast capsule shown when an async podcast episode finishes generating.
 struct PodcastReadyBannerOverlay: ViewModifier {
-    let onlyWhenStudioHidden: Bool
+    let scope: PodcastBannerScope
 
     @ObservedObject private var store = PodcastEpisodeStore.shared
     @State private var openedEpisode: PodcastEpisode?
 
     private var visibleEpisode: PodcastEpisode? {
-        if onlyWhenStudioHidden && store.isStudioPresented {
+        guard scope.shouldDisplay(
+            isStudioPresented: store.isStudioPresented,
+            isEpisodesSheetPresented: store.isEpisodesSheetPresented
+        ) else {
             return nil
         }
         return store.readyBannerEpisode
@@ -83,7 +110,15 @@ struct PodcastReadyBannerOverlay: ViewModifier {
 }
 
 extension View {
-    func podcastReadyBanner(onlyWhenStudioHidden: Bool = false) -> some View {
-        modifier(PodcastReadyBannerOverlay(onlyWhenStudioHidden: onlyWhenStudioHidden))
+    func podcastReadyBanner(scope: PodcastBannerScope = .always) -> some View {
+        modifier(PodcastReadyBannerOverlay(scope: scope))
+    }
+
+    func podcastReadyBanner(onlyWhenStudioHidden: Bool) -> some View {
+        modifier(
+            PodcastReadyBannerOverlay(
+                scope: onlyWhenStudioHidden ? .whenModalPodcastSheetsHidden : .always
+            )
+        )
     }
 }

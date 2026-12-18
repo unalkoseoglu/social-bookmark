@@ -100,97 +100,13 @@ struct PodcastStudioView: View {
     // MARK: - Episodes Section
 
     private var episodesSection: some View {
-        Section("podcast.episodes") {
-            ForEach(store.episodes) { episode in
-                episodeRow(for: episode)
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            store.delete(episode)
-                        } label: {
-                            Label("common.delete", systemImage: "trash")
-                        }
-                    }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func episodeRow(for episode: PodcastEpisode) -> some View {
-        switch episode.status {
-        case .queued, .scripting, .voicing:
-            HStack(spacing: 12) {
-                ProgressView()
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(episode.title.isEmpty ? LanguageManager.shared.localized("podcast.preparing") : episode.title)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(LanguageManager.shared.localized(episode.status.stageTitleKey))
-                        .font(.caption)
-                        .foregroundStyle(.indigo)
-                }
-            }
-            .accessibilityElement(children: .combine)
-
-        case .ready:
-            Button {
-                selectedEpisode = episode
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: episode.hasAudio ? "waveform.circle.fill" : "text.bubble.fill")
-                        .font(.title2)
-                        .foregroundStyle(episode.hasAudio ? .indigo : .secondary)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(episode.title)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        HStack(spacing: 6) {
-                            Text(episode.createdAt, style: .date)
-                            if let duration = episode.durationSeconds, duration > 0 {
-                                Text("•")
-                                    .accessibilityHidden(true)
-                                Text(PodcastPlayer.formatTime(duration))
-                                    .monospacedDigit()
-                            } else if episode.isLegacyTextOnly {
-                                Text("•")
-                                    .accessibilityHidden(true)
-                                Text(LanguageManager.shared.localized("podcast.text_only"))
-                            }
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-        case .failed:
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.red)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(episode.title)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Text(episode.errorMessage ?? LanguageManager.shared.localized("podcast.error.failed"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Button {
-                    retry(episode)
-                } label: {
-                    Label("podcast.retry", systemImage: "arrow.clockwise")
-                        .font(.footnote.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .tint(.indigo)
-            }
-            .padding(.vertical, 2)
+        Section(LanguageManager.shared.localized("podcast.episodes")) {
+            PodcastEpisodeListRows(
+                episodes: store.episodes,
+                onSelect: { selectedEpisode = $0 },
+                onRetry: { retry($0) },
+                onDelete: { store.delete($0) }
+            )
         }
     }
 

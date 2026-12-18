@@ -872,7 +872,7 @@
 "analytics.category_analysis" = "Kategori Analizi";
 "analytics.no_categories" = "Henüz kategori verisi yok";
 "analytics.bookmark_not_found" = "Yer işareti bulunamadı";
-"analytics.highlights" = "🌟 Öne Çıkanlar";
+"analytics.highlights" = "Öne Çıkanlar";
 "analytics.most_favorited" = "En çok favorilenen";
 "analytics.oldest_unread" = "En eski okunmamış";
 "analytics.current_streak" = "Mevcut Seri";
@@ -883,8 +883,18 @@
 "analytics.productivity_hours" = "Verimli Saatler";
 "analytics.peak_time_template %@" = "En çok **%@** vaktinden keyif alıyorsunuz.";
 "analytics.last_30_days_activity" = "Son 30 Günlük Aktivite";
+"analytics.last_n_days_activity %lld" = "Son %lld Günlük Aktivite";
 "analytics.most_active_day_template %@" = "En aktif gününüz: %@";
 "analytics.overview.title" = "İstatistikler";
+"analytics.empty.title" = "Henüz analiz edilecek kayıt yok";
+"analytics.empty.description" = "Yer işaretleri ekledikçe istatistikleriniz burada görünecek.";
+"analytics.refresh" = "Yenile";
+"analytics.chart.date" = "Tarih";
+"analytics.chart.bookmarks" = "Kayıt";
+"analytics.filtered.stale.empty.title" = "Eskimiş kayıt yok";
+"analytics.filtered.stale.empty.description" = "6 aydan uzun süredir kayıtlı olan yer işaretleri burada görünür.";
+"analytics.filtered.uncategorized.empty.title" = "Kategorisiz kayıt yok";
+"analytics.filtered.uncategorized.empty.description" = "Tüm yer işaretleriniz bir kategoriye atanmış durumda.";
 
 // MARK: - Developer
 "settings.developer.title" = "Geliştirici Ayarları";
@@ -1104,3 +1114,15 @@
 "podcast.error.not_found" = "Podcast bölümü bulunamadı.";
 "podcast.error.timeout" = "Podcast hazırlığı zaman aşımına uğradı. Lütfen tekrar dene.";
 "podcast.error.audio_download" = "Podcast ses dosyası indirilemedi. Lütfen tekrar dene.";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "Podcastlerim";
+"podcast.library.hint" = "Podcast bölümlerini açar";
+"podcast.library.empty_subtitle" = "Henüz bölüm yok";
+"podcast.episode_count %lld" = "%lld bölüm";
+"podcast.card.preparing %lld" = "%lld bölüm hazırlanıyor…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld bölüm · son: %@";
+"podcast.new_episode" = "Yeni bölüm";
+"podcast.empty.title" = "Henüz podcast yok";
+"podcast.empty.subtitle" = "Kayıtlarından iki sunuculu bir sohbet oluştur.";
+"podcast.empty.action" = "Podcast oluştur";

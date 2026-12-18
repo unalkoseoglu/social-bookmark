@@ -96,6 +96,8 @@ struct LibraryView: View {
             
             contentView
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: .all)
         .navigationTitle(LanguageManager.shared.localized("library.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -280,6 +282,7 @@ struct LibraryView: View {
             emptySubtitle: LanguageManager.shared.localized("library.empty.subtitle"),
             emptyIcon: "bookmark"
         )
+        .scrollContentBackground(.hidden)
     }
     
     // Kaynak bazlı gruplama silindi - UnifiedBookmarkList içinde yapılıyor
@@ -479,7 +482,7 @@ struct SearchBar: View {
             }
         }
         .padding(8)
-        .background(Color(.secondarySystemBackground))
+        .background(Color(.secondarySystemGroupedBackground))
         .cornerRadius(10)
     }
 }
@@ -552,7 +555,7 @@ struct LibraryCategoryCard: View {
                     .lineLimit(1)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -590,7 +593,7 @@ struct FavoritesCard: View {
                     .lineLimit(1)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -656,7 +659,7 @@ struct UncategorizedCard: View {
                     .lineLimit(1)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -720,7 +723,7 @@ struct SourceCard: View {
                 .lineLimit(1)
         }
         .padding()
-        .background(Color(.secondarySystemBackground))
+        .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
