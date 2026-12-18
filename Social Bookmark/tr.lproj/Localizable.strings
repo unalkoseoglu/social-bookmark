@@ -49,6 +49,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "Giriş yapmanız gerekiyor";
+"auth.error.session_expired" = "Oturumunun süresi doldu. Verilerin bu cihazda duruyor; eşitlemeye devam etmek için tekrar giriş yap.";
 "auth.error.not_anonymous" = "Bu işlem sadece anonim hesaplar içindir";
 "auth.error.sign_up_failed" = "Kayıt başarısız";
 "auth.error.apple_sign_in_failed" = "Apple Girişi başarısız";
@@ -123,6 +124,7 @@
 "all.stats.total" = "Toplam";
 "library.stats.category_count" = "Kategori Sayısı";
 "library.stats.bookmark_count" = "Toplam Yer İmi";
+"library.items_count %lld" = "%lld kayıt";
 "all.stats.read" = "Okundu";
 "all.stats.unread" = "Okunmadı";
 "all.sort.newest" = "En Yeni";
@@ -417,6 +419,7 @@
 "appearance.font.mono" = "Mono";
 "appearance.font.rounded" = "Yuvarlak";
 
+"appearance.theme.system" = "Sistem";
 "appearance.theme.light" = "Açık";
 "appearance.theme.sepia" = "Sepya";
 "appearance.theme.dark" = "Koyu";
@@ -484,6 +487,7 @@
 
 "sync.error.not_authenticated" = "Lütfen giriş yapın";
 "sync.error.session_expired" = "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın";
+"sync.notice.offline_queued" = "Çevrimdışı — bağlantı gelince eşitlenecek";
 "sync.encryption_key_missing_hint" = "Bu cihazda şifreleme anahtarı yok, bu yüzden verilerin okunamıyor. Diğer cihazında Ayarlar > Senkronizasyon > Şifreleme'den anahtarı dışa aktar ve burada içe aktar. iCloud Anahtar Zinciri açıksa anahtar kendiliğinden de gelebilir.";
 "sync.error.network" = "Ağ bağlantısı yok";
 "sync.error.failed" = "Eşitleme başarısız";

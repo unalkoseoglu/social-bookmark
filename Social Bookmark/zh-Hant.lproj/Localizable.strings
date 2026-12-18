@@ -50,6 +50,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "請先登入";
+"auth.error.session_expired" = "您的工作階段已過期。您的資料仍保留在此裝置上；請重新登入以繼續同步。";
 "auth.error.not_anonymous" = "此操作僅適用於匿名帳戶";
 "auth.error.sign_up_failed" = "註冊失敗";
 "auth.error.apple_sign_in_failed" = "Apple 登入失敗";
@@ -124,6 +125,7 @@
 "all.stats.total" = "總計";
 "library.stats.category_count" = "分類數量";
 "library.stats.bookmark_count" = "書籤總數";
+"library.items_count %lld" = "%lld 筆記錄";
 "all.stats.read" = "已讀";
 "all.stats.unread" = "未讀";
 "all.sort.newest" = "從新到舊";
@@ -415,6 +417,7 @@
 "appearance.font.mono" = "等寬體";
 "appearance.font.rounded" = "圓體";
 
+"appearance.theme.system" = "跟隨系統";
 "appearance.theme.light" = "淺色";
 "appearance.theme.sepia" = "羊皮紙色";
 "appearance.theme.dark" = "深色";
@@ -482,6 +485,7 @@
 
 "sync.error.not_authenticated" = "請登入";
 "sync.error.session_expired" = "工作階段已過期，請重新登入";
+"sync.notice.offline_queued" = "離線 — 恢復連線後將自動同步";
 "sync.encryption_key_missing_hint" = "此裝置上沒有你的加密金鑰，因此無法讀取你的資料。請在另一台裝置的「設定 > 同步 > 加密」中匯出金鑰，然後在此處匯入。如果已開啟 iCloud 鑰匙圈，金鑰也可能會自動同步過來。";
 "sync.error.network" = "無網路連接";
 "sync.error.failed" = "同步失敗";

@@ -151,8 +151,8 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         
         if isExtension {
              Logger.auth.info("🚀 [AuthRepo] Extension mode: Attempting shallow session restoration")
-             if let token = token, let lastId = defaults.string(forKey: "session_last_user_id"), let uuid = UUID(uuidString: lastId) {
-                 let isAnon = defaults.bool(forKey: "session_is_anonymous")
+             if let token = token, let lastId = defaults.string(forKey: APIConstants.Keys.sessionLastUserId), let uuid = UUID(uuidString: lastId) {
+                 let isAnon = defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous)
                  let user = AuthUser(id: uuid, email: nil, isAnonymous: isAnon)
                  Logger.auth.info("✅ [AuthRepo] Shallow session restored for: \(lastId)")
                  return user
@@ -166,13 +166,18 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         do {
             profile = try await network.request(endpoint: APIConstants.Endpoints.profile)
         } catch NetworkError.unauthorized {
-            profile = nil // The server rejected the token: there is no session.
+            // The server rejected the token: clear stored token and caches so there is no session.
+            try? AuthTokenStore.delete()
+            clearUserCache()
+            Logger.auth.warning("🔒 Token rejected (401); cleared stored token and user cache")
+            return nil
         } catch {
             // Offline, timeout or a server error says nothing about the session. Treating it as
-            // "no user" made the app open a new account and wipe local data, so keep the last user.
-            if let lastId = defaults.string(forKey: "session_last_user_id"), let uuid = UUID(uuidString: lastId) {
+            // "no user" made the app open a new account and wipe local data, so keep the last user
+            // without caching it so the next call retries against the server.
+            if let lastId = defaults.string(forKey: APIConstants.Keys.sessionLastUserId), let uuid = UUID(uuidString: lastId) {
                 Logger.auth.warning("⚠️ Profile fetch failed (\(error.localizedDescription)); keeping last session offline")
-                return AuthUser(id: uuid, email: nil, isAnonymous: defaults.bool(forKey: "session_is_anonymous"))
+                return AuthUser(id: uuid, email: nil, isAnonymous: defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous))
             }
             profile = nil
         }

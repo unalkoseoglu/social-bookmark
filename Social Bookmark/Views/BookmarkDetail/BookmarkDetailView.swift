@@ -16,7 +16,13 @@ struct BookmarkDetailView: View {
     // Reader Settings
     @AppStorage("readerFont") private var selectedFont: ReaderFont = .serif
     @AppStorage("readerFontSize") private var fontSize: Double = 14
-    @AppStorage("readerTheme") private var selectedTheme: ReaderTheme = .dark
+    @AppStorage("readerTheme") private var selectedTheme: ReaderTheme = .system
+    @ScaledMetric(relativeTo: .footnote) private var bulletSize: CGFloat = 5
+    @ScaledMetric(relativeTo: .title) private var scaledTitleMetric: CGFloat = 28
+    @ScaledMetric(relativeTo: .body) private var scaledBodyMetric: CGFloat = 17
+    @ScaledMetric(relativeTo: .subheadline) private var scaledMetaMetric: CGFloat = 15
+    
+    private static let minimumReadingMetricsWordCount = 50
     
     // UI State
     @State private var showingEditSheet = false
@@ -63,16 +69,28 @@ struct BookmarkDetailView: View {
     // MARK: - Computed Properties
     
     // Theme Resolvers
+    private var effectiveTheme: ReaderTheme {
+        selectedTheme.resolved(for: colorScheme)
+    }
+    
+    private var effectiveColorScheme: ColorScheme {
+        selectedTheme.preferredColorScheme(for: colorScheme)
+    }
+    
     private var currentBackgroundColor: Color {
-        selectedTheme.backgroundColor
+        effectiveTheme.backgroundColor
     }
     
     private var currentTextColor: Color {
-        selectedTheme.textColor
+        effectiveTheme.textColor
     }
     
     private var currentSecondaryTextColor: Color {
-        selectedTheme.secondaryTextColor
+        effectiveTheme.secondaryTextColor
+    }
+    
+    private var currentAccentColor: Color {
+        effectiveTheme.accentColor
     }
     
     private var currentFontDesign: Font.Design {
@@ -95,7 +113,7 @@ struct BookmarkDetailView: View {
     }
     
     private var wordCount: Int {
-        bookmark.note.split(separator: " ").count
+        bookmark.note.split(whereSeparator: \.isWhitespace).count
     }
     
     private var readingTime: String {
@@ -104,8 +122,31 @@ struct BookmarkDetailView: View {
         return LanguageManager.shared.localized("common.min_read %lld", Int64(minutes))
     }
     
+    static func resolvedFontSizes(
+        readerFontSize: Double,
+        scaledTitleMetric: CGFloat,
+        scaledBodyMetric: CGFloat,
+        scaledMetaMetric: CGFloat
+    ) -> (title: CGFloat, body: CGFloat) {
+        let titleScale = scaledTitleMetric / 28.0
+        let bodyScale = scaledBodyMetric / 17.0
+        let bodySize = CGFloat(readerFontSize) * bodyScale
+        let scaledTitle = CGFloat(readerFontSize * 1.5) * titleScale
+        let titleSize = max(scaledTitle, scaledMetaMetric * 1.35, bodySize * 1.25)
+        return (title: titleSize, body: bodySize)
+    }
+
+    private var resolvedReaderFontSizes: (title: CGFloat, body: CGFloat) {
+        Self.resolvedFontSizes(
+            readerFontSize: fontSize,
+            scaledTitleMetric: scaledTitleMetric,
+            scaledBodyMetric: scaledBodyMetric,
+            scaledMetaMetric: scaledMetaMetric
+        )
+    }
+
     private var currentUIFont: UIFont {
-        let size = CGFloat(fontSize)
+        let size = resolvedReaderFontSizes.body
         let descriptor = UIFont.systemFont(ofSize: size).fontDescriptor
         let design: UIFontDescriptor.SystemDesign = {
             switch selectedFont {
@@ -123,7 +164,7 @@ struct BookmarkDetailView: View {
     }
     
     private var titleUIFont: UIFont {
-        let size = CGFloat(fontSize * 1.5)
+        let size = resolvedReaderFontSizes.title
         let descriptor = UIFont.systemFont(ofSize: size, weight: .bold).fontDescriptor
         let design: UIFontDescriptor.SystemDesign = {
             switch selectedFont {
@@ -246,13 +287,15 @@ struct BookmarkDetailView: View {
             // Reading Progress Bar
             VStack {
                 Rectangle()
-                    .fill(selectedTheme.accentColor)
+                    .fill(currentAccentColor)
                     .frame(width: UIScreen.main.bounds.width * readingProgress, height: 3)
                     .animation(.linear, value: readingProgress)
                 Spacer()
             }
             .ignoresSafeArea(edges: .top)
         }
+        .environment(\.colorScheme, effectiveColorScheme)
+        .toolbarColorScheme(effectiveColorScheme, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $selectedLinkedBookmark) { bookmark in
             BookmarkDetailView(bookmark: bookmark, viewModel: viewModel)
@@ -265,7 +308,7 @@ struct BookmarkDetailView: View {
                     if isFocusMode { isMenuVisible = false } else { isMenuVisible = true }
                 }) {
                     Image(systemName: isFocusMode ? "eye.fill" : "eye.slash")
-                        .foregroundStyle(isFocusMode ? selectedTheme.accentColor : currentSecondaryTextColor)
+                        .foregroundStyle(isFocusMode ? currentAccentColor : currentSecondaryTextColor)
                 }
             }
             
@@ -312,7 +355,7 @@ struct BookmarkDetailView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $isAppearanceMenuPresented) {
-            AppearanceSettingsView()
+            AppearanceSettingsView(systemColorSchemeOverride: colorScheme)
         }
         .sheet(isPresented: $showingEditSheet) {
             EditBookmarkView(
@@ -398,22 +441,29 @@ struct BookmarkDetailView: View {
     
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                Label {
-                    Text(bookmark.source.displayName)
-                        .font(.system(size: 14, weight: .medium))
-                        .fontWeight(.medium)
-                } icon: {
-                    Text(bookmark.source.emoji)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    detailSourceBadge(fixedHorizontal: true)
+                    
+                    Text("•")
+                        .foregroundStyle(currentSecondaryTextColor.opacity(0.6))
+                    
+                    Text(bookmark.relativeDate)
+                        .font(.subheadline)
+                        .foregroundStyle(currentSecondaryTextColor)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
-                .foregroundStyle(currentSecondaryTextColor)
                 
-                Text("•")
-                    .foregroundStyle(currentSecondaryTextColor.opacity(0.6))
-                
-                Text(bookmark.relativeDate)
-                    .font(.system(size: 14))
-                    .foregroundStyle(currentSecondaryTextColor)
+                VStack(alignment: .leading, spacing: 4) {
+                    detailSourceBadge(fixedHorizontal: false)
+                    
+                    Text(bookmark.relativeDate)
+                        .font(.subheadline)
+                        .foregroundStyle(currentSecondaryTextColor)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
             .fontDesign(currentFontDesign)
             
@@ -424,7 +474,7 @@ struct BookmarkDetailView: View {
                 lineSpacing: 4
             )
             
-            if bookmark.hasNote {
+            if bookmark.hasNote && wordCount >= Self.minimumReadingMetricsWordCount {
                 HStack(spacing: 6) {
                     Image(systemName: "clock")
                     Text(readingTime)
@@ -439,6 +489,29 @@ struct BookmarkDetailView: View {
                 .foregroundStyle(currentSecondaryTextColor)
                 .textCase(.uppercase)
                 .fontDesign(currentFontDesign)
+            }
+        }
+    }
+
+    private func detailSourceBadge(fixedHorizontal: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: bookmark.source.systemIcon)
+                .font(.subheadline)
+                .foregroundStyle(bookmark.source.color)
+            if fixedHorizontal {
+                Text(bookmark.source.displayName)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundStyle(currentSecondaryTextColor)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            } else {
+                Text(bookmark.source.displayName)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundStyle(currentSecondaryTextColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
         }
     }
@@ -505,7 +578,7 @@ struct BookmarkDetailView: View {
 
             if let summary = bookmark.aiSummary {
                 Text(summary)
-                    .font(.system(size: 15, weight: .regular, design: .rounded))
+                    .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(currentTextColor)
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -515,12 +588,12 @@ struct BookmarkDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(points, id: \.self) { point in
                         HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "circle.fill")
-                                .font(.system(size: 5))
-                                .foregroundStyle(.purple.opacity(0.6))
+                            Circle()
+                                .fill(Color.purple.opacity(0.6))
+                                .frame(width: min(bulletSize, 10), height: min(bulletSize, 10))
                                 .padding(.top, 6)
                             Text(point)
-                                .font(.system(size: 14))
+                                .font(.subheadline)
                                 .foregroundStyle(currentTextColor.opacity(0.9))
                         }
                     }
@@ -559,9 +632,9 @@ struct BookmarkDetailView: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: isAdded ? "checkmark" : "plus")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.weight(.bold))
                 Text(tag)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote.weight(.medium))
             }
             .foregroundStyle(isAdded ? Color.green : Color.purple)
             .padding(.horizontal, 10)
@@ -606,7 +679,7 @@ struct BookmarkDetailView: View {
                     Text(LanguageManager.shared.localized("bookmarkDetail.summarize"))
                     if !SubscriptionManager.shared.isPro {
                         Text(LanguageManager.shared.localized("pro.badge"))
-                            .font(.system(size: 10, weight: .heavy))
+                            .font(.caption2.weight(.heavy))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Color.yellow)
@@ -630,7 +703,7 @@ struct BookmarkDetailView: View {
             text: bookmark.note,
             font: currentUIFont,
             color: UIColor(currentTextColor),
-            lineSpacing: fontSize * 0.4
+            lineSpacing: resolvedReaderFontSizes.body * 0.4
         )
     }
     
@@ -660,12 +733,12 @@ struct BookmarkDetailView: View {
             HStack(spacing: 16) {
                 ZStack {
                     Circle()
-                        .fill(selectedTheme.accentColor.opacity(0.1))
+                        .fill(currentAccentColor.opacity(0.1))
                         .frame(width: 48, height: 48)
                     
                     Image(systemName: "link")
                         .font(.headline)
-                        .foregroundStyle(selectedTheme.accentColor)
+                        .foregroundStyle(currentAccentColor)
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
@@ -763,22 +836,22 @@ struct BookmarkDetailView: View {
             Divider()
                 .overlay(currentSecondaryTextColor.opacity(0.2))
             
-            HStack {
+            HStack(spacing: 28) {
                 Button(action: toggleFavorite) {
                     Image(systemName: bookmark.isFavorite ? "star.fill" : "star")
                         .font(.title3)
-                        .foregroundStyle(bookmark.isFavorite ? .yellow : currentSecondaryTextColor)
+                        .foregroundStyle(bookmark.isFavorite ? .yellow : effectiveTheme.actionBarIconColor)
                         .frame(width: 44, height: 44)
-                        .background(currentSecondaryTextColor.opacity(0.1))
+                        .background(currentSecondaryTextColor.opacity(0.12))
                         .clipShape(Circle())
                 }
                 
                 Button(action: copyContent) {
                     Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                         .font(.title3)
-                        .foregroundStyle(isCopied ? .green : currentSecondaryTextColor)
+                        .foregroundStyle(isCopied ? .green : effectiveTheme.actionBarIconColor)
                         .frame(width: 44, height: 44)
-                        .background(currentSecondaryTextColor.opacity(0.1))
+                        .background(currentSecondaryTextColor.opacity(0.12))
                         .clipShape(Circle())
                 }
                 .sensoryFeedback(.success, trigger: isCopied)
@@ -786,16 +859,17 @@ struct BookmarkDetailView: View {
                 Button(action: { showingShareSheet = true }) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.title3)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(currentAccentColor)
                         .frame(width: 44, height: 44)
-                        .background(currentSecondaryTextColor.opacity(0.1))
+                        .background(currentSecondaryTextColor.opacity(0.12))
                         .clipShape(Circle())
                 }
             }
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .background(selectedTheme == .light ? .regularMaterial : .thickMaterial)
-            .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: -4)
+            .padding(.vertical, 12)
+            .background(effectiveTheme.actionBarBackground.ignoresSafeArea(edges: .bottom))
+            .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: -4)
         }
     }
     

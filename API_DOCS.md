@@ -207,3 +207,4 @@ Aşağıdakiler iOS istemcisinin artık varsaydığı ya da beklediği davranı�
 - İstemci artık her sync'te sadece değişen kayıtları ve en fazla **100'lük** parçalar halinde upsert eder.
 - `updated_at` her değişiklikte güncellenmeli; istemci çakışmada yerel ve sunucu `updated_at` değerlerini karşılaştırır.
 - Geçersiz ya da süresi dolmuş token için `401` dönülmeli; istemci kullanıcıya tekrar giriş yapmasını söyler.
+- Anonim oturumun token'ı reddedildiğinde (`401`) istemci yeni bir anonim hesap açar ve cihazdaki yerel kayıtları aynı kayıt ID'leriyle (`id`) yeni hesap adına `upsert` eder; bu ID'ler veritabanında eski (erişilemeyen) anonim hesaba aittir. Sunucu bunu hata vermeden yeni hesaba taşımalı ya da çakışmayı tanımlı bir hatayla döndürmeli; sessizce başka kullanıcının kaydını güncellememelidir.

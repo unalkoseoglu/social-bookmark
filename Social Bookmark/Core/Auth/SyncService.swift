@@ -501,11 +501,25 @@ final class SyncService: ObservableObject {
         }
     }
     
+    /// Schedules a full re-upload of all local records on the next sync
+    /// (e.g. after recovering an expired anonymous session onto a new account).
+    func scheduleFullReupload() {
+        defaults.set(true, forKey: APIConstants.Keys.pendingFullReupload)
+        defaults.removeObject(forKey: APIConstants.Keys.lastSync)
+        Logger.sync.info("📤 [SYNC] Scheduled full re-upload for local records")
+    }
+
     func uploadToCloud() async throws {
         let user = await AuthService.shared.getCurrentUser()
         guard let context = modelContext,
               user != nil else {
             throw SyncError.notAuthenticated
+        }
+
+        if defaults.bool(forKey: APIConstants.Keys.pendingFullReupload) {
+            Logger.sync.info("📤 [SYNC] Pending full re-upload detected; marking all local records unsent")
+            markAllUnsent()
+            defaults.removeObject(forKey: APIConstants.Keys.pendingFullReupload)
         }
 
         // Captured before reading records, so edits made while uploading stay unsent.

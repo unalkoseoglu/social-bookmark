@@ -262,6 +262,12 @@ extension NetworkManager {
     fileprivate func reportSessionExpired(sentToken: Bool) {
         guard sentToken else { return }
 
+        let defaults = UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
+        if defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous) {
+            Logger.network.info("🔒 [Network] Server rejected anonymous token (401); skipping sign-in prompt")
+            return
+        }
+
         sessionExpiredLock.lock()
         let now = Date()
         let shouldNotify = lastSessionExpiredNotice.map {

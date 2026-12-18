@@ -49,6 +49,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "您需要登录";
+"auth.error.session_expired" = "您的会话已过期。您的数据仍保留在此设备上；请重新登录以继续同步。";
 "auth.error.not_anonymous" = "此操作仅限匿名账户";
 "auth.error.sign_up_failed" = "注册失败";
 "auth.error.apple_sign_in_failed" = "Apple 登录失败";
@@ -123,6 +124,7 @@
 "all.stats.total" = "总计";
 "library.stats.category_count" = "分类数量";
 "library.stats.bookmark_count" = "书签总数";
+"library.items_count %lld" = "%lld 条记录";
 "all.stats.read" = "已读";
 "all.stats.unread" = "未读";
 "all.sort.newest" = "最新添加";
@@ -414,6 +416,7 @@
 "appearance.font.mono" = "等宽体";
 "appearance.font.rounded" = "圆体";
 
+"appearance.theme.system" = "跟随系统";
 "appearance.theme.light" = "浅色";
 "appearance.theme.sepia" = "护眼";
 "appearance.theme.dark" = "深色";
@@ -481,6 +484,7 @@
 
 "sync.error.not_authenticated" = "请登录";
 "sync.error.session_expired" = "会话已过期，请重新登录";
+"sync.notice.offline_queued" = "离线 — 恢复连接后将自动同步";
 "sync.encryption_key_missing_hint" = "此设备上没有你的加密密钥，因此无法读取你的数据。请在另一台设备的“设置 > 同步 > 加密”中导出密钥，然后在此处导入。如果已开启 iCloud 钥匙串，密钥也可能会自动同步过来。";
 "sync.error.network" = "无网络连接";
 "sync.error.failed" = "同步失败";

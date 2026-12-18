@@ -50,6 +50,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "You need to sign in";
+"auth.error.session_expired" = "Your session has expired. Your data is safe on this device; sign in again to keep syncing.";
 "auth.error.not_anonymous" = "This action is only for anonymous accounts";
 "auth.error.sign_up_failed" = "Sign up failed";
 "auth.error.apple_sign_in_failed" = "Apple Sign In failed";
@@ -127,6 +128,7 @@
 "all.stats.total" = "Total";
 "library.stats.category_count" = "Categories";
 "library.stats.bookmark_count" = "Total Bookmarks";
+"library.items_count %lld" = "%lld items";
 "all.stats.read" = "Read";
 "all.stats.unread" = "Unread";
 
@@ -427,6 +429,7 @@
 "appearance.font.mono" = "Mono";
 "appearance.font.rounded" = "Rounded";
 
+"appearance.theme.system" = "System";
 "appearance.theme.light" = "Light";
 "appearance.theme.sepia" = "Sepia";
 "appearance.theme.dark" = "Dark";
@@ -495,6 +498,7 @@
 
 "sync.error.not_authenticated" = "Please sign in";
 "sync.error.session_expired" = "Your session has expired. Please sign in again";
+"sync.notice.offline_queued" = "Offline — will sync when connected";
 "sync.encryption_key_missing_hint" = "This device does not have your encryption key, so your data cannot be read. On your other device, export the key from Settings > Sync > Encryption and import it here. If iCloud Keychain is on, the key may also arrive on its own.";
 "sync.error.network" = "No network connection";
 "sync.error.failed" = "Sync failed";

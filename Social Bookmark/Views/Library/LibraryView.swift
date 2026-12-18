@@ -99,18 +99,6 @@ struct LibraryView: View {
         .navigationTitle(LanguageManager.shared.localized("library.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Back button - Ana Sayfa'ya döner
-            // Back button - Ana Sayfa'ya döner
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    selectedTab = .home
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .fontWeight(.semibold)
-                        .font(.body)
-                }
-            }
-            
             ToolbarItem(placement: .topBarTrailing) {
                 HStack {
                     if viewModel.librarySegment == .all {
@@ -283,7 +271,8 @@ struct LibraryView: View {
                 BookmarkDisplayModel(bookmark: bookmark, category: viewModel.categories.first { cat in cat.id == bookmark.categoryId })
             },
             isGroupedBySource: sortOrder == .source,
-            showStats: true,
+            showStats: false,
+            compactCountText: LanguageManager.shared.localized("library.items_count %lld", Int64(filteredResults.count)),
             hasMorePages: hasMorePages,
             isLoadingMore: isLoadingMore,
             onLoadMore: { loadMoreBookmarks() },
@@ -710,8 +699,9 @@ struct SourceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(source.emoji)
-                    .font(.title)
+                Image(systemName: source.systemIcon)
+                    .font(.title2)
+                    .foregroundStyle(source.color)
                     .frame(width: 44, height: 44)
                     .background(source.color.opacity(0.15))
                     .clipShape(RoundedRectangle(cornerRadius: 12))

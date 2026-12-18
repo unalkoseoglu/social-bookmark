@@ -24,6 +24,7 @@ struct AddBookmarkView: View {
     }
     @State private var activeOCRSheet: OCRSheet?
     @State private var ocrImage: UIImage?
+    @State private var ocrExtractedText: String?
     @State private var isProcessingOCR = false
     
     // Bookmark Cover Image States
@@ -1005,7 +1006,7 @@ struct AddBookmarkView: View {
         let finalImageData = coverImageData ?? viewModel.tweetImagesData.first
         
         Task {
-            if await viewModel.saveBookmark(withImage: finalImageData, extractedText: viewModel.note) {
+            if await viewModel.saveBookmark(withImage: finalImageData, extractedText: ocrExtractedText) {
                 onSaved?()
                 dismiss()
             }
@@ -1025,7 +1026,14 @@ struct AddBookmarkView: View {
                         viewModel.title = suggested
                     }
                     
-                    // Temizlenmiş metni notlara ekle
+                    // Temizlenmiş metni notlara ekle ve gerçek OCR metnini sakla
+                    if !result.cleanText.isEmpty {
+                        if let existingOCR = ocrExtractedText, !existingOCR.isEmpty {
+                            ocrExtractedText = existingOCR + "\n\n---\n\n" + result.cleanText
+                        } else {
+                            ocrExtractedText = result.cleanText
+                        }
+                    }
                     if viewModel.note.isEmpty {
                         viewModel.note = result.cleanText
                     } else {
@@ -1053,6 +1061,7 @@ struct AddBookmarkView: View {
     private func clearAllContent() {
         withAnimation(.easeInOut(duration: 0.2)) {
             viewModel.clearAll()
+            ocrExtractedText = nil
         }
     }
     

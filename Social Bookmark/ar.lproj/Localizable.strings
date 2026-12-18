@@ -50,6 +50,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "يجب عليك تسجيل الدخول";
+"auth.error.session_expired" = "انتهت صلاحية جلستك. بياناتك محفوظة على هذا الجهاز؛ سجّل الدخول مجددًا لمواصلة المزامنة.";
 "auth.error.not_anonymous" = "هذا الإجراء متاح فقط للحسابات المجهولة";
 "auth.error.sign_up_failed" = "فشل إنشاء الحساب";
 "auth.error.apple_sign_in_failed" = "فشل تسجيل الدخول باستخدام Apple";
@@ -124,6 +125,7 @@
 "all.stats.total" = "الإجمالي";
 "library.stats.category_count" = "عدد الفئات";
 "library.stats.bookmark_count" = "إجمالي الإشارات";
+"library.items_count %lld" = "%lld عناصر";
 "all.stats.read" = "مقروء";
 "all.stats.unread" = "غير مقروء";
 "all.sort.newest" = "الأحدث";
@@ -415,6 +417,7 @@
 "appearance.font.mono" = "Mono";
 "appearance.font.rounded" = "دائري";
 
+"appearance.theme.system" = "النظام";
 "appearance.theme.light" = "فاتح";
 "appearance.theme.sepia" = "Sepia";
 "appearance.theme.dark" = "داكن";
@@ -482,6 +485,7 @@
 
 "sync.error.not_authenticated" = "يرجى تسجيل الدخول";
 "sync.error.session_expired" = "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى";
+"sync.notice.offline_queued" = "غير متصل — ستتم المزامنة عند توفر الاتصال";
 "sync.encryption_key_missing_hint" = "لا يحتوي هذا الجهاز على مفتاح التشفير الخاص بك، لذا لا يمكن قراءة بياناتك. على جهازك الآخر، صدّر المفتاح من الإعدادات > المزامنة > التشفير واستورده هنا. إذا كانت سلسلة مفاتيح iCloud مفعّلة، فقد يصل المفتاح تلقائيًا.";
 "sync.error.network" = "لا يوجد اتصال بالإنترنت";
 "sync.error.failed" = "فشلت المزامنة";

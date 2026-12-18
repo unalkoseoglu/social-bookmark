@@ -100,7 +100,7 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
             return Color(hex: "#E1306C")
 
         case .github:
-            return Color(hex: "#24292F")
+            return .primary
 
         case .article:
             return Color(hex: "#6B7280")

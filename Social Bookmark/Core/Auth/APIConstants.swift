@@ -34,6 +34,11 @@ enum APIConstants {
     enum Keys {
         static let token = "api_auth_token"
         static let lastSync = "api_last_sync_timestamp"
+        static let sessionLastUserId = "session_last_user_id"
+        static let sessionIsAnonymous = "session_is_anonymous"
+        static let sessionDisplayName = "session_display_name"
+        static let sessionAdoptLocalData = "session_adopt_local_data"
+        static let pendingFullReupload = "sync_pending_full_reupload"
     }
 }
 

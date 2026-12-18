@@ -272,6 +272,7 @@ final class AccountMigrationService: ObservableObject {
             
             // Sync metadata'yı temizle
             defaults.removeObject(forKey: APIConstants.Keys.lastSync)
+            defaults.removeObject(forKey: APIConstants.Keys.pendingFullReupload)
             
             // Reset migration flag so it runs again for new user
             defaults.removeObject(forKey: didMigrateToLaravelKey)

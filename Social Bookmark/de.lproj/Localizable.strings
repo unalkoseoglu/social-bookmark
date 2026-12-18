@@ -50,6 +50,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "Bitte melde dich zuerst an";
+"auth.error.session_expired" = "Deine Sitzung ist abgelaufen. Deine Daten bleiben auf diesem Gerät erhalten; melde dich erneut an, um weiter zu synchronisieren.";
 "auth.error.not_anonymous" = "Diese Aktion ist nur für anonyme Konten verfügbar";
 "auth.error.sign_up_failed" = "Registrierung fehlgeschlagen";
 "auth.error.apple_sign_in_failed" = "Apple Login fehlgeschlagen";
@@ -124,6 +125,7 @@
 "all.stats.total" = "Gesamt";
 "library.stats.category_count" = "Kategorien";
 "library.stats.bookmark_count" = "Lesezeichen Gesamt";
+"library.items_count %lld" = "%lld Einträge";
 "all.stats.read" = "Gelesen";
 "all.stats.unread" = "Ungelesen";
 "all.sort.newest" = "Neueste zuerst";
@@ -415,6 +417,7 @@
 "appearance.font.mono" = "Mono";
 "appearance.font.rounded" = "Abgerundet";
 
+"appearance.theme.system" = "System";
 "appearance.theme.light" = "Hell";
 "appearance.theme.sepia" = "Sepia";
 "appearance.theme.dark" = "Dunkel";
@@ -483,6 +486,7 @@
 
 "sync.error.not_authenticated" = "Bitte anmelden";
 "sync.error.session_expired" = "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an";
+"sync.notice.offline_queued" = "Offline — wird bei Verbindung synchronisiert";
 "sync.encryption_key_missing_hint" = "Auf diesem Gerät fehlt dein Verschlüsselungsschlüssel, daher können deine Daten nicht gelesen werden. Exportiere den Schlüssel auf deinem anderen Gerät unter Einstellungen > Synchronisierung > Verschlüsselung und importiere ihn hier. Ist der iCloud-Schlüsselbund aktiv, kann der Schlüssel auch von selbst ankommen.";
 "sync.error.network" = "Kein Internet";
 "sync.error.failed" = "Synchronisation fehlgeschlagen";

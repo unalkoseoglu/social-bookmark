@@ -19,6 +19,8 @@ struct HomeView: View {
     @State private var showingAnalytics = false
     @State private var showingDailyReview = false
     @State private var showingPodcastStudio = false
+    @State private var showingSignIn = false
+    @ScaledMetric(relativeTo: .body) private var compactCardIconSize: CGFloat = 36
     
     // MARK: - Time-based Greeting
     
@@ -48,7 +50,7 @@ struct HomeView: View {
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 20) {
                 // Header: Greeting + Tarih
                 headerSection
                     .padding(.horizontal, 16)
@@ -59,27 +61,19 @@ struct HomeView: View {
                         .padding(.horizontal, 16)
                 }
                 
-                
-                // Kategoriler (max 6, 2x3 grid)
+                // 1. Kategoriler (tek satır yatay kaydırma)
                 categoriesSection
 
-                if !dailyReviewBookmarks.isEmpty {
-                    dailyReviewCard
-                        .padding(.horizontal, 16)
-                }
-
-                if !viewModel.bookmarks.isEmpty {
-                    podcastCard
-                        .padding(.horizontal, 16)
-                }
-                
-                // Son Eklenenler (max 6)
+                // 2. Son Eklenenler (max 6)
                 recentBookmarksSection
 
-                // Rastgele 3 Kayıt (keşif / arşivi hatırlatma)
+                // 3. Öneri kartları (kompakt)
+                suggestionCardsSection
+
+                // 4. Rastgele Keşfet (Son Eklenenler hariç)
                 randomBookmarksSection
 
-                // Widget'lar
+                // 5. İstatistikler
                 widgetsSection
                 
                 Spacer(minLength: 20)
@@ -91,6 +85,27 @@ struct HomeView: View {
         
         .background(Color(.systemGroupedBackground))
         .navigationBarTitleDisplayMode(.inline)
+        .overlay(alignment: .bottom) {
+            if let notice = viewModel.offlineNoticeMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "wifi.slash")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(notice)
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.regularMaterial, in: Capsule())
+                .shadow(color: .black.opacity(0.12), radius: 8, x: 0, y: 4)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: viewModel.offlineNoticeMessage)
        
         .sheet(item: $selectedCategory) { category in
             CategoryDetailView(category: category, viewModel: viewModel)
@@ -126,6 +141,10 @@ struct HomeView: View {
         .sheet(isPresented: $showingPodcastStudio) {
             PodcastStudioView(bookmarks: viewModel.bookmarks)
         }
+        .sheet(isPresented: $showingSignIn) {
+            SignInView(isPresented: true)
+                .environmentObject(sessionStore)
+        }
         .id(languageManager.refreshID)
         .onAppear {
             Logger.app.logDebug("🏠 [HomeView] onAppear - loading data")
@@ -139,9 +158,21 @@ struct HomeView: View {
         }
         .alert(LanguageManager.shared.localized("common.error"), isPresented: Binding(
             get: { viewModel.errorMessage != nil },
-            set: { _ in viewModel.errorMessage = nil }
+            set: { isPresented in
+                if !isPresented {
+                    viewModel.errorMessage = nil
+                    viewModel.isSessionExpiredError = false
+                }
+            }
         )) {
-            Button(LanguageManager.shared.localized("common.ok"), role: .cancel) { }
+            if viewModel.isSessionExpiredError {
+                Button(LanguageManager.shared.localized("auth.sign_in")) {
+                    showingSignIn = true
+                }
+                Button(LanguageManager.shared.localized("common.cancel"), role: .cancel) { }
+            } else {
+                Button(LanguageManager.shared.localized("common.ok"), role: .cancel) { }
+            }
         } message: {
             if let error = viewModel.errorMessage {
                 Text(error)
@@ -159,70 +190,98 @@ struct HomeView: View {
         return viewModel.bookmarks.filter { ids.contains($0.id) }
     }
 
-    private var dailyReviewCard: some View {
-        Button {
-            showingDailyReview = true
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "checklist")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .background(Color.indigo.gradient)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(languageManager.localized("review.card.title"))
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(languageManager.localized("review.card.subtitle %lld", Int64(dailyReviewBookmarks.count)))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+    @ViewBuilder
+    private var suggestionCardsSection: some View {
+        if !dailyReviewBookmarks.isEmpty || !viewModel.bookmarks.isEmpty {
+            VStack(spacing: 8) {
+                if !dailyReviewBookmarks.isEmpty {
+                    dailyReviewCard
                 }
 
-                Spacer()
+                if !viewModel.bookmarks.isEmpty {
+                    podcastCard
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var dailyReviewCard: some View {
+        let iconSize = min(compactCardIconSize, 48)
+        return Button {
+            showingDailyReview = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "checklist")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: iconSize, height: iconSize)
+                    .background(Color.indigo.gradient)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(languageManager.localized("review.card.title"))
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(languageManager.localized("review.card.subtitle %lld", Int64(dailyReviewBookmarks.count)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
             }
-            .padding(14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .accessibilityHint(languageManager.localized("review.card.hint"))
     }
 
     private var podcastCard: some View {
-        Button {
+        let iconSize = min(compactCardIconSize, 48)
+        return Button {
             showingPodcastStudio = true
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "waveform.badge.sparkles")
-                    .font(.title2)
+            HStack(spacing: 12) {
+                Image(systemName: "waveform")
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
+                    .frame(width: iconSize, height: iconSize)
                     .background(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("podcast.card.title")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text("podcast.card.subtitle")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(languageManager.localized("podcast.card.title"))
                         .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(languageManager.localized("podcast.card.subtitle"))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
             }
-            .padding(14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        .accessibilityHint(Text("podcast.card.hint"))
+        .accessibilityHint(languageManager.localized("podcast.card.hint"))
     }
 
     private var headerSection: some View {
@@ -245,7 +304,7 @@ struct HomeView: View {
                         showingPaywall = true
                     } label: {
                         Image(systemName: "crown.fill")
-                            .font(.system(size: 20))
+                            .font(.title3)
                             .foregroundStyle(
                                 LinearGradient(
                                     colors: [.yellow, .orange],
@@ -265,7 +324,7 @@ struct HomeView: View {
                     SettingsView(homeViewModel: viewModel).environmentObject(sessionStore)
                 } label: {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 30))
+                        .font(.title2)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -321,18 +380,14 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
     
-    // MARK: - Categories Section (max 6, 3x2)
+    // MARK: - Categories Section (single-row horizontal scroll)
     
     private var categoriesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                HomeSectionHeader(
-                    title: languageManager.localized("home.section.categories"),
-                    icon: "folder.fill"
-                )
-                
-                Spacer()
-                
+        VStack(alignment: .leading, spacing: 10) {
+            HomeSectionHeader(
+                title: languageManager.localized("home.section.categories"),
+                icon: "folder.fill"
+            ) {
                 if !viewModel.categories.isEmpty {
                     Button {
                         viewModel.librarySegment = .categories
@@ -341,6 +396,7 @@ struct HomeView: View {
                         Text(languageManager.localized("home.action.see_all"))
                             .font(.subheadline)
                             .foregroundStyle(.blue)
+                            .lineLimit(1)
                     }
                 }
             }
@@ -350,52 +406,29 @@ struct HomeView: View {
                 emptyCategoriesCard
                     .padding(.horizontal, 16)
             } else {
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3),
-                    spacing: 12
-                ) {
-                    // Favoriler (Her zaman en başta)
-                    Button(action: {
-                        showingFavorites = true
-                    }) {
-                        VStack(spacing: 8) {
-                            Image(systemName: "star.fill")
-                                .font(.title3)
-                                .foregroundStyle(.white)
-                                .frame(width: 44, height: 44)
-                                .background(Color.yellow)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                            
-                            Text(LanguageManager.shared.localized("common.favorites"))
-                                .font(.caption)
-                                .fontWeight(.medium)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                            
-                            Text(LanguageManager.shared.localized("categories.management.bookmark_count %lld", Int64(viewModel.favoritesCount)))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .contentTransition(.numericText())
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color(.secondarySystemGroupedBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
-                    
-                    ForEach(Array(viewModel.sortedCategories.prefix(5))) { category in
-                        CompactCategoryCard(
-                            category: category,
-                            count: viewModel.bookmarkCount(for: category)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        // Favoriler (Her zaman en başta)
+                        CompactCategoryTile(
+                            icon: "star.fill",
+                            color: .yellow,
+                            title: LanguageManager.shared.localized("common.favorites"),
+                            count: viewModel.favoritesCount
                         ) {
-                            selectedCategory = category
+                            showingFavorites = true
+                        }
+                        
+                        ForEach(viewModel.sortedCategories) { category in
+                            CompactCategoryCard(
+                                category: category,
+                                count: viewModel.bookmarkCount(for: category)
+                            ) {
+                                selectedCategory = category
+                            }
                         }
                     }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
             }
         }
     }
@@ -443,14 +476,10 @@ struct HomeView: View {
     
     private var recentBookmarksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                HomeSectionHeader(
-                    title: languageManager.localized("home.section.recent"),
-                    icon: "bookmark.fill"
-                )
-                
-                Spacer()
-                
+            HomeSectionHeader(
+                title: languageManager.localized("home.section.recent"),
+                icon: "bookmark.fill"
+            ) {
                 if viewModel.bookmarks.count > 6 {
                     NavigationLink {
                         AllBookmarksView(viewModel: viewModel)
@@ -458,6 +487,7 @@ struct HomeView: View {
                         Text(languageManager.localized("home.action.see_all"))
                             .font(.subheadline)
                             .foregroundStyle(.blue)
+                            .lineLimit(1)
                     }
                 }
             }
@@ -530,14 +560,10 @@ struct HomeView: View {
         Group {
             if !viewModel.randomDisplayBookmarks.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        HomeSectionHeader(
-                            title: languageManager.localized("home.section.random"),
-                            icon: "shuffle"
-                        )
-
-                        Spacer()
-
+                    HomeSectionHeader(
+                        title: languageManager.localized("home.section.random"),
+                        icon: "shuffle"
+                    ) {
                         Button {
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 viewModel.shuffleRandomBookmarks()
@@ -612,7 +638,7 @@ struct HomeView: View {
     private var emptyRecentCard: some View {
         VStack(spacing: 16) {
             Image(systemName: "bookmark")
-                .font(.system(size: 40))
+                .font(.largeTitle)
                 .foregroundStyle(.secondary)
             
             VStack(spacing: 4) {
@@ -662,26 +688,118 @@ struct HomeView: View {
 
 // MARK: - Home Section Header
 
-struct HomeSectionHeader: View {
+struct HomeSectionHeader<Trailing: View>: View {
     let title: String
     let icon: String
-    
+    private let trailing: Trailing
+
+    init(
+        title: String,
+        icon: String,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.icon = icon
+        self.trailing = trailing()
+    }
+
+    init(title: String, icon: String) where Trailing == EmptyView {
+        self.title = title
+        self.icon = icon
+        self.trailing = EmptyView()
+    }
+
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                titleLabel(fixedHorizontal: true)
+                Spacer(minLength: 0)
+                trailing
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                titleLabel(fixedHorizontal: false)
+                trailing
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func titleLabel(fixedHorizontal: Bool) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .tracking(0.3)
-                .textCase(.uppercase)
-                .foregroundStyle(.secondary)
+
+            if fixedHorizontal {
+                Text(title)
+                    .font(.footnote.weight(.semibold))
+                    .tracking(0.3)
+                    .textCase(.uppercase)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            } else {
+                Text(title)
+                    .font(.footnote.weight(.semibold))
+                    .tracking(0.3)
+                    .textCase(.uppercase)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
         }
     }
 }
 
-// MARK: - Compact Category Card (3 per row)
+// MARK: - Compact Category Tile (horizontal scroll)
+
+private struct CompactCategoryTile: View {
+    let icon: String
+    let color: Color
+    let title: String
+    let count: Int
+    let action: () -> Void
+    
+    @ScaledMetric(relativeTo: .body) private var rawIconSize: CGFloat = 34
+    
+    private var iconSize: CGFloat {
+        min(rawIconSize, 46)
+    }
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: iconSize, height: iconSize)
+                    .background(color)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    
+                    Text(LanguageManager.shared.localized("categories.management.bookmark_count %lld", Int64(count)))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+}
 
 struct CompactCategoryCard: View {
     let category: Category
@@ -689,34 +807,13 @@ struct CompactCategoryCard: View {
     let action: () -> Void
     
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: category.icon)
-                    .font(.title3)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(category.color)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                
-                Text(category.name)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                
-                Text(LanguageManager.shared.localized("categories.management.bookmark_count %lld", Int64(count)))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
+        CompactCategoryTile(
+            icon: category.icon,
+            color: category.color,
+            title: category.name,
+            count: count,
+            action: action
+        )
     }
 }
 
@@ -920,15 +1017,17 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let result = FlowResult(in: bounds.width, subviews: subviews, spacing: spacing)
         for (index, subview) in subviews.enumerated() {
+            let maxWidth = bounds.width > 0 ? min(result.sizes[index].width, bounds.width) : result.sizes[index].width
             subview.place(at: CGPoint(x: bounds.minX + result.positions[index].x,
                                       y: bounds.minY + result.positions[index].y),
-                         proposal: .unspecified)
+                         proposal: ProposedViewSize(width: maxWidth, height: result.sizes[index].height))
         }
     }
     
     struct FlowResult {
         var size: CGSize = .zero
         var positions: [CGPoint] = []
+        var sizes: [CGSize] = []
         
         init(in width: CGFloat, subviews: Subviews, spacing: CGFloat) {
             var x: CGFloat = 0
@@ -936,17 +1035,21 @@ struct FlowLayout: Layout {
             var lineHeight: CGFloat = 0
             
             for subview in subviews {
-                let size = subview.sizeThatFits(.unspecified)
+                var subviewSize = subview.sizeThatFits(.unspecified)
+                if width > 0 && subviewSize.width > width {
+                    subviewSize = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+                }
                 
-                if x + size.width > width && x > 0 {
+                if x + subviewSize.width > width && x > 0 {
                     x = 0
                     y += lineHeight + spacing
                     lineHeight = 0
                 }
                 
                 positions.append(CGPoint(x: x, y: y))
-                lineHeight = max(lineHeight, size.height)
-                x += size.width + spacing
+                sizes.append(subviewSize)
+                lineHeight = max(lineHeight, subviewSize.height)
+                x += subviewSize.width + spacing
             }
             
             self.size = CGSize(width: width, height: y + lineHeight)

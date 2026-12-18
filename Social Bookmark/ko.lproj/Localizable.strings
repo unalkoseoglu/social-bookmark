@@ -49,6 +49,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "로그인이 필요합니다";
+"auth.error.session_expired" = "세션이 만료되었습니다. 데이터는 이 기기에 안전하게 보관되어 있습니다. 동기화를 계속하려면 다시 로그인하세요.";
 "auth.error.not_anonymous" = "이 작업은 익명 계정에서만 가능합니다";
 "auth.error.sign_up_failed" = "회원가입 실패";
 "auth.error.apple_sign_in_failed" = "Apple 로그인 실패";
@@ -123,6 +124,7 @@
 "all.stats.total" = "전체";
 "library.stats.category_count" = "카테고리 수";
 "library.stats.bookmark_count" = "전체 북마크";
+"library.items_count %lld" = "%lld개 항목";
 "all.stats.read" = "읽음";
 "all.stats.unread" = "읽지 않음";
 "all.sort.newest" = "최신순";
@@ -414,6 +416,7 @@
 "appearance.font.mono" = "고정폭";
 "appearance.font.rounded" = "라운드";
 
+"appearance.theme.system" = "시스템";
 "appearance.theme.light" = "라이트";
 "appearance.theme.sepia" = "세피아";
 "appearance.theme.dark" = "다크";
@@ -481,6 +484,7 @@
 
 "sync.error.not_authenticated" = "로그인해 주세요";
 "sync.error.session_expired" = "세션이 만료되었습니다. 다시 로그인해 주세요";
+"sync.notice.offline_queued" = "오프라인 — 연결되면 동기화됩니다";
 "sync.encryption_key_missing_hint" = "이 기기에 암호화 키가 없어 데이터를 읽을 수 없습니다. 다른 기기의 설정 > 동기화 > 암호화에서 키를 내보낸 뒤 여기에서 가져오세요. iCloud 키체인이 켜져 있으면 키가 자동으로 도착할 수도 있습니다.";
 "sync.error.network" = "네트워크 연결 없음";
 "sync.error.failed" = "동기화 실패";
