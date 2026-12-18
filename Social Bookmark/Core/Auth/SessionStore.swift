@@ -27,8 +27,13 @@ final class SessionStore: ObservableObject {
     private let isAnonymousKey = APIConstants.Keys.sessionIsAnonymous
     private let displayNameKey = APIConstants.Keys.sessionDisplayName
     
+    private let defaultsStorage: UserDefaults?
+    private let clearLocalDataHandler: (() async -> Void)?
+    private let clearCachesHandler: (() -> Void)?
+    private let notificationCenter: NotificationCenter
+
     private var defaults: UserDefaults {
-        UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
+        defaultsStorage ?? UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
     }
     // MARK: - Dependencies
     
@@ -58,9 +63,20 @@ final class SessionStore: ObservableObject {
     /// Shared singleton instance
     static let shared = SessionStore()
     
-    init(authService: AuthService? = nil, repository: AuthRepositoryProtocol = AuthRepository()) {
+    init(
+        authService: AuthService? = nil,
+        repository: AuthRepositoryProtocol = AuthRepository(),
+        defaults: UserDefaults? = nil,
+        clearLocalData: (() async -> Void)? = nil,
+        clearCaches: (() -> Void)? = nil,
+        notificationCenter: NotificationCenter = .default
+    ) {
         self.authService = authService ?? AuthService.shared
         self.repository = repository
+        self.defaultsStorage = defaults
+        self.clearLocalDataHandler = clearLocalData
+        self.clearCachesHandler = clearCaches
+        self.notificationCenter = notificationCenter
         
         // Extension'da auth listener gereksiz - sadece initializeOnce() yeterli
         // Bu listener .initialSession event'i ile initialize() tekrar çağırıp
@@ -134,7 +150,7 @@ final class SessionStore: ObservableObject {
             if let lastId = lastId,
                SessionRecovery.shouldWipeLocalData(lastId: lastId, newId: user.id.uuidString, adoptFlag: adoptFlag) {
                 Logger.auth.warning("⚠️ [SessionStore] User ID mismatch (\(lastId) -> \(user.id.uuidString)). Wiping local data.")
-                await AccountMigrationService.shared.clearAllLocalData()
+                await clearLocalDataOnSignOut()
             }
             
             updateUserState(from: user)
@@ -164,9 +180,9 @@ final class SessionStore: ObservableObject {
                 Logger.auth.warning("⚠️ [SessionStore] No session found and no lastUserId. Ensuring local data is wiped.")
                 // Extension'da ise bu işlemi arka plana at ki açılışı bloklamasın
                 if isExtension {
-                    Task { await AccountMigrationService.shared.clearAllLocalData() }
+                    Task { await self.clearLocalDataOnSignOut() }
                 } else {
-                    await AccountMigrationService.shared.clearAllLocalData()
+                    await clearLocalDataOnSignOut()
                 }
                 resetUserState()
             } else {
@@ -240,6 +256,9 @@ final class SessionStore: ObservableObject {
             // UserProfile'ı yükle
             await loadUserProfile()
             Logger.auth.info("Anonymous sign in successful")
+        } catch let authError as AuthError {
+            self.error = authError
+            Logger.auth.error("Anonymous sign in failed: \(authError.localizedDescription)")
         } catch {
             self.error = .unknown(error.localizedDescription)
             Logger.auth.error("Anonymous sign in failed: \(error.localizedDescription)")
@@ -456,7 +475,7 @@ final class SessionStore: ObservableObject {
             } else {
                 Logger.auth.info("ℹ : [SessionStore] Connecting first user. Ensuring clean state.")
             }
-            Task { await AccountMigrationService.shared.clearAllLocalData() }
+            Task { await self.clearLocalDataOnSignOut() }
         }
         
         // CRITICAL: Explicitly trigger UI update
@@ -627,10 +646,14 @@ extension SessionStore {
             try await authService.signOut()
             
             // 3. Local SwiftData verilerini temizle
-            await AccountMigrationService.shared.clearAllLocalData()
+            await clearLocalDataOnSignOut()
             
             // 4. Cache'leri temizle
-            ImageUploadService.shared.clearCache()
+            if let clearCachesHandler {
+                clearCachesHandler()
+            } else {
+                ImageUploadService.shared.clearCache()
+            }
             
             // 5. State'i sıfırla
             resetUserState()
@@ -638,18 +661,14 @@ extension SessionStore {
             Logger.auth.info("✅ [SessionStore] Signed out and data cleared")
             
             // 6. Bildirim gönder - UI'ın splash'e dönmesi için
-            NotificationCenter.default.post(name: .userDidSignOut, object: nil)
+            notificationCenter.post(name: .userDidSignOut, object: nil)
             
             // 7. Kısa bir bekleme
             try await Task.sleep(nanoseconds: 500_000_000) // 0.5 saniye
             
-            // 8. Yeni anonim kullanıcı oluştur
-            Logger.auth.info("🔄 [SessionStore] Creating new anonymous user...")
-            await signInAnonymously()
-            
-            // 9. App'i splash'ten yeniden başlat
+            // 8. App'i splash'ten yeniden başlat (RootView akışı tek bir anonim oturum açar)
             Logger.auth.info("🔄 [SessionStore] Triggering app restart...")
-            NotificationCenter.default.post(name: .appShouldRestart, object: nil)
+            notificationCenter.post(name: .appShouldRestart, object: nil)
             
         } catch {
             self.error = .unknown(error.localizedDescription)
@@ -661,7 +680,11 @@ extension SessionStore {
     
     /// Local verileri temizle - AccountMigrationService kullan
     private func clearLocalDataOnSignOut() async {
-        await AccountMigrationService.shared.clearAllLocalData()
+        if let clearLocalDataHandler {
+            await clearLocalDataHandler()
+        } else {
+            await AccountMigrationService.shared.clearAllLocalData()
+        }
     }
     
     /// ModelContext'i al (SyncService üzerinden)

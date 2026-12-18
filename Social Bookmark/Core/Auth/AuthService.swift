@@ -43,10 +43,11 @@ final class AuthService: ObservableObject {
     static let shared = AuthService()
 
     private let repository: AuthRepositoryProtocol
+    private let defaultsStorage: UserDefaults?
     private var ensureTask: Task<AuthUser, Error>?
 
     private var defaults: UserDefaults {
-        UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
+        defaultsStorage ?? UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
     }
 
     /// Apple Sign-In için nonce
@@ -58,8 +59,12 @@ final class AuthService: ObservableObject {
     /// Son hata mesajı (localization key)
     @Published var errorMessage: String?
 
-    init(repository: AuthRepositoryProtocol = AuthRepository()) {
+    init(
+        repository: AuthRepositoryProtocol = AuthRepository(),
+        defaults: UserDefaults? = nil
+    ) {
         self.repository = repository
+        self.defaultsStorage = defaults
     }
 
     // MARK: - Properties
@@ -72,7 +77,6 @@ final class AuthService: ObservableObject {
     // MARK: - Ensure authenticated (anon fallback)
 
     func ensureAuthenticated() async throws -> AuthUser {
-        if let user = await getCurrentUser() { return user }
         if let task = ensureTask { return try await task.value }
 
         let task = Task<AuthUser, Error> {
@@ -113,7 +117,7 @@ final class AuthService: ObservableObject {
         defer { isLoading = false }
 
         do {
-            return try await repository.signInAnonymously()
+            return try await ensureAuthenticated()
         } catch {
             errorMessage = mapAuthError(error)
             throw error
