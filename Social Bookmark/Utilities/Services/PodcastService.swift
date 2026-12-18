@@ -475,6 +475,8 @@ struct PodcastPoller: Sendable {
 @MainActor
 final class PodcastEpisodeStore: ObservableObject {
     static let shared = PodcastEpisodeStore()
+    nonisolated static let episodeDeletedNotification = Notification.Name("PodcastEpisodeStore.episodeDeleted")
+    nonisolated static let deletedEpisodeIDUserInfoKey = "episodeID"
 
     @Published private(set) var episodes: [PodcastEpisode] = []
     @Published var readyBannerEpisode: PodcastEpisode?
@@ -525,6 +527,40 @@ final class PodcastEpisodeStore: ObservableObject {
 
     // MARK: - CRUD
 
+    func episode(withID id: UUID) -> PodcastEpisode? {
+        episodes.first { $0.id == id }
+    }
+
+    func updatePlaybackProgress(
+        episodeID: UUID,
+        position: Double,
+        duration: Double?,
+        isFinished: Bool
+    ) {
+        guard let index = episodes.firstIndex(where: { $0.id == episodeID }) else { return }
+        var current = episodes[index]
+        let normalizedPos = (position.isFinite && position >= 0) ? position : 0
+        var changed = false
+
+        if let duration, duration.isFinite, duration > 0, (current.durationSeconds ?? 0) <= 0 {
+            current.durationSeconds = duration
+            changed = true
+        }
+        if current.lastPositionSeconds == nil || abs((current.lastPositionSeconds ?? 0) - normalizedPos) >= 0.25 {
+            current.lastPositionSeconds = normalizedPos
+            changed = true
+        }
+        if current.isFinished != isFinished {
+            current.isFinished = isFinished
+            changed = true
+        }
+
+        if changed {
+            episodes[index] = current
+            persist()
+        }
+    }
+
     func save(_ episode: PodcastEpisode) {
         if let index = episodes.firstIndex(where: { $0.id == episode.id }) {
             episodes[index] = episode
@@ -550,6 +586,12 @@ final class PodcastEpisodeStore: ObservableObject {
 
         episodes.removeAll { $0.id == episode.id }
         persist()
+
+        NotificationCenter.default.post(
+            name: Self.episodeDeletedNotification,
+            object: self,
+            userInfo: [Self.deletedEpisodeIDUserInfoKey: episode.id]
+        )
 
         if let remoteID = episode.remoteID {
             let apiClient = client

@@ -39,6 +39,48 @@ enum AnalyticsMetrics {
     ) -> String {
         formattedPercentage(ratio: shareRatio(count: count, total: total), locale: locale)
     }
+
+    /// Deterministically sorts platform breakdown by `count` descending, then `displayName` ascending.
+    nonisolated static func sortPlatformBreakdown(
+        _ items: [PlatformCount],
+        locale: Locale = .current
+    ) -> [PlatformCount] {
+        items.sorted { lhs, rhs in
+            if lhs.count != rhs.count {
+                return lhs.count > rhs.count
+            }
+            let comparison = lhs.source.displayName.compare(
+                rhs.source.displayName,
+                options: [.caseInsensitive, .diacriticInsensitive, .numeric],
+                locale: locale
+            )
+            if comparison != .orderedSame {
+                return comparison == .orderedAscending
+            }
+            return lhs.source.rawValue < rhs.source.rawValue
+        }
+    }
+
+    /// Deterministically sorts category breakdown by `count` descending, then `name` ascending.
+    nonisolated static func sortCategoryBreakdown(
+        _ items: [CategoryCount],
+        locale: Locale = .current
+    ) -> [CategoryCount] {
+        items.sorted { lhs, rhs in
+            if lhs.count != rhs.count {
+                return lhs.count > rhs.count
+            }
+            let comparison = lhs.name.compare(
+                rhs.name,
+                options: [.caseInsensitive, .diacriticInsensitive, .numeric],
+                locale: locale
+            )
+            if comparison != .orderedSame {
+                return comparison == .orderedAscending
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+    }
 }
 
 // MARK: - Sendable Helper Models
@@ -169,12 +211,18 @@ final class AnalyticsViewModel: ObservableObject {
         let container = modelContext.container
         let window = activityWindow
         let locale = LanguageManager.shared.currentLanguage.locale
+        let uncategorizedTitle = LanguageManager.shared.localized("common.uncategorized")
         
         // Bu işlemi tamamen main thread dışına taşıyoruz
         let result = await Task.detached(priority: .userInitiated) {
             let context = ModelContext(container)
             // static ve nonisolated olduğu için main thread'e jump yapmaz
-            return AnalyticsViewModel.performBackgroundCalculations(context: context, window: window, locale: locale)
+            return AnalyticsViewModel.performBackgroundCalculations(
+                context: context,
+                window: window,
+                locale: locale,
+                uncategorizedTitle: uncategorizedTitle
+            )
         }.value
         
         // UI Güncelleme
@@ -219,7 +267,8 @@ final class AnalyticsViewModel: ObservableObject {
     private nonisolated static func performBackgroundCalculations(
         context: ModelContext,
         window: Int,
-        locale: Locale
+        locale: Locale,
+        uncategorizedTitle: String
     ) -> AnalyticsData {
         let calendar = Calendar.current
         let now = Date()
@@ -255,8 +304,10 @@ final class AnalyticsViewModel: ObservableObject {
         for b in allBookmarks {
             sourceMap[b.source, default: 0] += 1
         }
-        let platformBreakdown = sourceMap.map { PlatformCount(source: $0.key, count: $0.value) }
-            .sorted { $0.count > $1.count }
+        let platformBreakdown = AnalyticsMetrics.sortPlatformBreakdown(
+            sourceMap.map { PlatformCount(source: $0.key, count: $0.value) },
+            locale: locale
+        )
         
         // 4. Category Breakdown
         var catCounts: [UUID: Int] = [:]
@@ -276,14 +327,14 @@ final class AnalyticsViewModel: ObservableObject {
         if uncategorizedCount > 0 {
             categoryBreakdown.append(CategoryCount(
                 id: UUID(), // Dummy ID for UI
-                name: String(localized: "common.uncategorized"),
+                name: uncategorizedTitle,
                 icon: "questionmark.folder",
                 colorHex: "#6B7280",
                 count: uncategorizedCount,
                 isUncategorized: true
             ))
         }
-        categoryBreakdown.sort { $0.count > $1.count }
+        categoryBreakdown = AnalyticsMetrics.sortCategoryBreakdown(categoryBreakdown, locale: locale)
         
         // 5. Daily Activity
         let today = calendar.startOfDay(for: now)

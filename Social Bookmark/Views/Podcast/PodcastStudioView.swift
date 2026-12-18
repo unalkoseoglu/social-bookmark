@@ -5,6 +5,7 @@ struct PodcastStudioView: View {
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var sessionStore: SessionStore
+    @EnvironmentObject private var podcastPlayer: PodcastPlayer
     @ObservedObject private var store = PodcastEpisodeStore.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
 
@@ -62,6 +63,8 @@ struct PodcastStudioView: View {
             }
             .sheet(item: $selectedEpisode) { episode in
                 PodcastEpisodeView(episode: episode)
+                    .environmentObject(podcastPlayer)
+                    .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $showingPaywall) {
                 PaywallView(reason: paywallReason)
@@ -103,6 +106,8 @@ struct PodcastStudioView: View {
         Section(LanguageManager.shared.localized("podcast.episodes")) {
             PodcastEpisodeListRows(
                 episodes: store.episodes,
+                currentEpisodeID: podcastPlayer.currentEpisode?.id,
+                isPlaying: podcastPlayer.isPlaying,
                 onSelect: { selectedEpisode = $0 },
                 onRetry: { retry($0) },
                 onDelete: { store.delete($0) }

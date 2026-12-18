@@ -20,6 +20,9 @@ struct MainTabView: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
     @StateObject private var sessionStore = SessionStore()
+    @EnvironmentObject private var podcastPlayer: PodcastPlayer
+    @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
+    @State private var showingPodcastPlayer = false
     
     // MARK: - Body
     
@@ -31,6 +34,11 @@ struct MainTabView: View {
                     HomeView(viewModel: viewModel)
                         .environmentObject(sessionStore)
                 }
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
             }
             
             // Library Tab
@@ -39,24 +47,51 @@ struct MainTabView: View {
                     LibraryView(viewModel: viewModel, selectedTab: $viewModel.selectedTab)
                         .environmentObject(sessionStore)
                 }
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
             }
             
             // Add Tab
             Tab(LanguageManager.shared.localized("tab.add"), systemImage: "plus.circle.fill", value: .add) {
                 AddTabContent(viewModel: viewModel, selectedTab: $viewModel.selectedTab)
+                    .podcastMiniPlayerInset(
+                        player: podcastPlayer,
+                        isKeyboardVisible: keyboardObserver.isVisible,
+                        onOpenPlayer: { showingPodcastPlayer = true }
+                    )
             }
             
             // Search Tab - role: .search ile Liquid Glass'ta ayrı görünür
-            Tab(value: .search,  role: .search) {
+            Tab(value: .search, role: .search) {
                 NavigationStack {
                     SearchView(viewModel: viewModel, selectedTab: $viewModel.selectedTab, searchText: $searchText)
                         .environmentObject(sessionStore)
                         .navigationTitle(LanguageManager.shared.localized("tab.search"))
                 }
                 .searchable(text: $searchText, placement: .automatic)
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown) // Scroll'da tab bar küçülür
+        .sheet(isPresented: $showingPodcastPlayer) {
+            if let episode = podcastPlayer.currentEpisode {
+                PodcastEpisodeView(episode: episode)
+                    .environmentObject(podcastPlayer)
+                    .presentationDragIndicator(.visible)
+            }
+        }
+        .onChange(of: podcastPlayer.currentEpisode?.id) { _, newID in
+            if newID == nil {
+                showingPodcastPlayer = false
+            }
+        }
     }
 }
 
@@ -67,6 +102,9 @@ struct MainTabViewiOS18: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
     @StateObject private var sessionStore = SessionStore()
+    @EnvironmentObject private var podcastPlayer: PodcastPlayer
+    @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
+    @State private var showingPodcastPlayer = false
     
     var body: some View {
         TabView(selection: $viewModel.selectedTab) {
@@ -76,6 +114,11 @@ struct MainTabViewiOS18: View {
                     HomeView(viewModel: viewModel)
                         .environmentObject(sessionStore)
                 }
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
             }
             
             // Library Tab
@@ -84,11 +127,21 @@ struct MainTabViewiOS18: View {
                     LibraryView(viewModel: viewModel, selectedTab: $viewModel.selectedTab)
                         .environmentObject(sessionStore)
                 }
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
             }
             
             // Add Tab
             Tab(LanguageManager.shared.localized("tab.add"), systemImage: "plus.circle.fill", value: .add) {
                 AddTabContent(viewModel: viewModel, selectedTab: $viewModel.selectedTab)
+                    .podcastMiniPlayerInset(
+                        player: podcastPlayer,
+                        isKeyboardVisible: keyboardObserver.isVisible,
+                        onOpenPlayer: { showingPodcastPlayer = true }
+                    )
             }
             
             // Search Tab with role: .search
@@ -99,6 +152,23 @@ struct MainTabViewiOS18: View {
                         .navigationTitle(LanguageManager.shared.localized("tab.search"))
                 }
                 .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
+            }
+        }
+        .sheet(isPresented: $showingPodcastPlayer) {
+            if let episode = podcastPlayer.currentEpisode {
+                PodcastEpisodeView(episode: episode)
+                    .environmentObject(podcastPlayer)
+                    .presentationDragIndicator(.visible)
+            }
+        }
+        .onChange(of: podcastPlayer.currentEpisode?.id) { _, newID in
+            if newID == nil {
+                showingPodcastPlayer = false
             }
         }
     }
@@ -110,6 +180,9 @@ struct MainTabViewLegacy: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
     @StateObject private var sessionStore = SessionStore()
+    @EnvironmentObject private var podcastPlayer: PodcastPlayer
+    @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
+    @State private var showingPodcastPlayer = false
     
     var body: some View {
         TabView(selection: $viewModel.selectedTab) {
@@ -118,6 +191,11 @@ struct MainTabViewLegacy: View {
                 HomeView(viewModel: viewModel)
                     .environmentObject(sessionStore)
             }
+            .podcastMiniPlayerInset(
+                player: podcastPlayer,
+                isKeyboardVisible: keyboardObserver.isVisible,
+                onOpenPlayer: { showingPodcastPlayer = true }
+            )
             .tabItem {
                 Label(LanguageManager.shared.localized("tab.home"), systemImage: "house.fill")
             }
@@ -128,6 +206,11 @@ struct MainTabViewLegacy: View {
                 LibraryView(viewModel: viewModel, selectedTab: $viewModel.selectedTab)
                     .environmentObject(sessionStore)
             }
+            .podcastMiniPlayerInset(
+                player: podcastPlayer,
+                isKeyboardVisible: keyboardObserver.isVisible,
+                onOpenPlayer: { showingPodcastPlayer = true }
+            )
             .tabItem {
                 Label(LanguageManager.shared.localized("tab.library"), systemImage: "books.vertical.fill")
             }
@@ -135,6 +218,11 @@ struct MainTabViewLegacy: View {
             
             // Add
             AddTabContent(viewModel: viewModel, selectedTab: $viewModel.selectedTab)
+                .podcastMiniPlayerInset(
+                    player: podcastPlayer,
+                    isKeyboardVisible: keyboardObserver.isVisible,
+                    onOpenPlayer: { showingPodcastPlayer = true }
+                )
                 .tabItem {
                     Label(LanguageManager.shared.localized("tab.add"), systemImage: "plus.circle.fill")
                 }
@@ -147,10 +235,27 @@ struct MainTabViewLegacy: View {
                     .navigationTitle(LanguageManager.shared.localized("tab.search"))
             }
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
+            .podcastMiniPlayerInset(
+                player: podcastPlayer,
+                isKeyboardVisible: keyboardObserver.isVisible,
+                onOpenPlayer: { showingPodcastPlayer = true }
+            )
             .tabItem {
                 Label(LanguageManager.shared.localized("tab.search"), systemImage: "magnifyingglass")
             }
             .tag(AppTab.search)
+        }
+        .sheet(isPresented: $showingPodcastPlayer) {
+            if let episode = podcastPlayer.currentEpisode {
+                PodcastEpisodeView(episode: episode)
+                    .environmentObject(podcastPlayer)
+                    .presentationDragIndicator(.visible)
+            }
+        }
+        .onChange(of: podcastPlayer.currentEpisode?.id) { _, newID in
+            if newID == nil {
+                showingPodcastPlayer = false
+            }
         }
     }
 }
@@ -215,4 +320,5 @@ struct AdaptiveMainTabView: View {
             categoryRepository: PreviewMockCategoryRepository.shared
         )
     )
+    .environmentObject(PodcastPlayer.shared)
 }

@@ -53,7 +53,7 @@ struct Social_BookmarkApp: App {
         _startupState = State(initialValue: initialState)
 
         // Services initialization
-        if case .ready(let modelContainer) = initialState {
+        if case .ready(let modelContainer, _) = initialState {
             Self.configureDataServices(with: modelContainer)
         }
         initializeOneSignal(launchOptions: nil)
@@ -65,8 +65,8 @@ struct Social_BookmarkApp: App {
         WindowGroup {
             Group {
                 switch startupState {
-                case .ready(let modelContainer):
-                    LanguageWrapperView(modelContainer: modelContainer)
+                case .ready(let modelContainer, let homeViewModel):
+                    LanguageWrapperView(modelContainer: modelContainer, homeViewModel: homeViewModel)
                         .modelContainer(modelContainer)
                 case .failed(let failure):
                     StartupFailureView(failure: failure, retryAction: retryModelContainer)
@@ -94,7 +94,15 @@ struct Social_BookmarkApp: App {
                 for: Bookmark.self, Category.self,
                 configurations: configuration
             )
-            return .ready(modelContainer)
+            let baseBookmarkRepo = BookmarkRepository(modelContext: modelContainer.mainContext)
+            let baseCategoryRepo = CategoryRepository(modelContext: modelContainer.mainContext)
+            let bRepo = SyncableBookmarkRepository(baseRepository: baseBookmarkRepo)
+            let cRepo = SyncableCategoryRepository(baseRepository: baseCategoryRepo)
+            let homeViewModel = HomeViewModel(
+                bookmarkRepository: bRepo,
+                categoryRepository: cRepo
+            )
+            return .ready(modelContainer, homeViewModel)
         } catch {
             logger.fault("SwiftData container creation failed: \(error.localizedDescription, privacy: .public)")
             return .failed(.dataStoreUnavailable)
@@ -107,7 +115,7 @@ struct Social_BookmarkApp: App {
 
     private func retryModelContainer() {
         let nextState = Self.makeStartupState()
-        if case .ready(let modelContainer) = nextState {
+        if case .ready(let modelContainer, _) = nextState {
             Self.configureDataServices(with: modelContainer)
         }
         startupState = nextState
@@ -115,7 +123,7 @@ struct Social_BookmarkApp: App {
 }
 
 private enum StartupState {
-    case ready(ModelContainer)
+    case ready(ModelContainer, HomeViewModel)
     case failed(StartupFailure)
 }
 
@@ -156,29 +164,7 @@ private struct StartupFailureView: View {
 @available(iOS 17.0, *)
 struct LanguageWrapperView: View {
     let modelContainer: ModelContainer
-    
-    @State private var homeViewModel: HomeViewModel
-    let bookmarkRepository: BookmarkRepositoryProtocol
-    let categoryRepository: CategoryRepositoryProtocol
-    
-    init(modelContainer: ModelContainer) {
-        self.modelContainer = modelContainer
-        
-        let baseBookmarkRepo = BookmarkRepository(modelContext: modelContainer.mainContext)
-        let baseCategoryRepo = CategoryRepository(modelContext: modelContainer.mainContext)
-        
-        let bRepo = SyncableBookmarkRepository(baseRepository: baseBookmarkRepo)
-        let cRepo = SyncableCategoryRepository(baseRepository: baseCategoryRepo)
-        
-        self.bookmarkRepository = bRepo
-        self.categoryRepository = cRepo
-        
-        let vm = HomeViewModel(
-            bookmarkRepository: bRepo,
-            categoryRepository: cRepo
-        )
-        _homeViewModel = State(initialValue: vm)
-    }
+    let homeViewModel: HomeViewModel
     
     var body: some View {
         RootView(homeViewModel: homeViewModel)

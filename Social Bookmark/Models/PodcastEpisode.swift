@@ -126,6 +126,8 @@ struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
     var durationSeconds: Double?
     var localAudioFileName: String?
     var errorMessage: String?
+    var lastPositionSeconds: Double?
+    var isFinished: Bool
     let createdAt: Date
 
     init(
@@ -142,6 +144,8 @@ struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
         durationSeconds: Double? = nil,
         localAudioFileName: String? = nil,
         errorMessage: String? = nil,
+        lastPositionSeconds: Double? = nil,
+        isFinished: Bool = false,
         createdAt: Date
     ) {
         self.id = id
@@ -157,6 +161,8 @@ struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
         self.durationSeconds = durationSeconds
         self.localAudioFileName = localAudioFileName
         self.errorMessage = errorMessage
+        self.lastPositionSeconds = lastPositionSeconds
+        self.isFinished = isFinished
         self.createdAt = createdAt
     }
 
@@ -174,6 +180,8 @@ struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
         case durationSeconds
         case localAudioFileName
         case errorMessage
+        case lastPositionSeconds
+        case isFinished
         case createdAt
     }
 
@@ -192,6 +200,8 @@ struct PodcastEpisode: Codable, Identifiable, Equatable, Sendable {
         self.durationSeconds = try container.decodeIfPresent(Double.self, forKey: .durationSeconds)
         self.localAudioFileName = try container.decodeIfPresent(String.self, forKey: .localAudioFileName)
         self.errorMessage = try container.decodeIfPresent(String.self, forKey: .errorMessage)
+        self.lastPositionSeconds = try container.decodeIfPresent(Double.self, forKey: .lastPositionSeconds)
+        self.isFinished = try container.decodeIfPresent(Bool.self, forKey: .isFinished) ?? false
         self.createdAt = try container.decode(Date.self, forKey: .createdAt)
     }
 

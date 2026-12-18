@@ -3,44 +3,182 @@ import Combine
 import Foundation
 import MediaPlayer
 import OSLog
+import UIKit
 
 @MainActor
 final class PodcastPlayer: ObservableObject {
-    static let supportedRates: [Float] = [1.0, 1.25, 1.5, 2.0]
-    static let skipBackwardInterval: Double = 15
-    static let skipForwardInterval: Double = 30
+    static let shared = PodcastPlayer()
 
+    nonisolated static let supportedRates: [Float] = [1.0, 1.25, 1.5, 2.0]
+    nonisolated static let skipBackwardInterval: Double = 15
+    nonisolated static let skipForwardInterval: Double = 30
+    nonisolated static let nowPlayingArtist = "Link Bookmark · AI Podcast"
+
+    private static let autoPlayNextDefaultsKey = "podcast.player.auto_play_next"
+
+    @Published private(set) var currentEpisode: PodcastEpisode?
     @Published private(set) var isPlaying: Bool = false
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
     @Published private(set) var playbackRate: Float = 1.0
     @Published private(set) var isLoaded: Bool = false
     @Published private(set) var loadError: String?
+    @Published private(set) var sleepTimerState: PodcastSleepTimerState = .off
+    @Published private(set) var sleepTimerRemainingSeconds: TimeInterval?
+    @Published var autoPlayNextEnabled: Bool {
+        didSet {
+            userDefaults.set(autoPlayNextEnabled, forKey: Self.autoPlayNextDefaultsKey)
+        }
+    }
+
+    private let store: PodcastEpisodeStore
+    private let userDefaults: UserDefaults
 
     private var player: AVPlayer?
     private var timeObserverToken: Any?
     private var notificationObservers: [NSObjectProtocol] = []
+    private var storeDeletionObserver: NSObjectProtocol?
+    private var storeEpisodesCancellable: AnyCancellable?
     private var remoteCommandTokens: [(MPRemoteCommand, Any)] = []
-    private var currentTitle: String = ""
     private var isScrubbing: Bool = false
     private var wasPlayingBeforeInterruption: Bool = false
     private var durationLoadTask: Task<Void, Never>?
+    private var sleepTimerTask: Task<Void, Never>?
+    private var lastSavedPosition: Double?
+    private var lastSaveDate: Date = .distantPast
 
-    deinit {
-        // Explicit cleanup should be called from the view's onDisappear on MainActor.
-        // Cancel any detached duration load task safely.
-        durationLoadTask?.cancel()
+    init(
+        store: PodcastEpisodeStore? = nil,
+        userDefaults: UserDefaults = .standard
+    ) {
+        let resolvedStore = store ?? .shared
+        self.store = resolvedStore
+        self.userDefaults = userDefaults
+        if userDefaults.object(forKey: Self.autoPlayNextDefaultsKey) == nil {
+            self.autoPlayNextEnabled = true
+        } else {
+            self.autoPlayNextEnabled = userDefaults.bool(forKey: Self.autoPlayNextDefaultsKey)
+        }
+
+        storeDeletionObserver = NotificationCenter.default.addObserver(
+            forName: PodcastEpisodeStore.episodeDeletedNotification,
+            object: resolvedStore,
+            queue: nil
+        ) { [weak self] notification in
+            let deletedID = notification.userInfo?[PodcastEpisodeStore.deletedEpisodeIDUserInfoKey] as? UUID
+            guard let deletedID else { return }
+            if Thread.isMainThread {
+                MainActor.assumeIsolated {
+                    self?.handleEpisodeDeleted(id: deletedID)
+                }
+            } else {
+                Task { @MainActor [weak self] in
+                    self?.handleEpisodeDeleted(id: deletedID)
+                }
+            }
+        }
+
+        storeEpisodesCancellable = resolvedStore.$episodes.sink { [weak self] _ in
+            self?.updateTrackCommandAvailability()
+        }
     }
 
-    // MARK: - Setup & Teardown
+    deinit {
+        durationLoadTask?.cancel()
+        sleepTimerTask?.cancel()
+        if let storeDeletionObserver {
+            NotificationCenter.default.removeObserver(storeDeletionObserver)
+        }
+    }
 
-    func load(episode: PodcastEpisode, audioURL: URL) {
-        cleanup()
+    // MARK: - Computed State
 
-        currentTitle = episode.title
-        duration = max(0, episode.durationSeconds ?? 0)
-        currentTime = 0
+    var hasActiveEpisode: Bool {
+        currentEpisode != nil
+    }
+
+    var progressFraction: Double {
+        guard duration > 0, currentTime.isFinite else { return 0 }
+        return min(max(currentTime / duration, 0), 1)
+    }
+
+    var remainingTime: Double {
+        max(0, duration - currentTime)
+    }
+
+    var hasNextEpisode: Bool {
+        guard let id = currentEpisode?.id else { return false }
+        return PodcastPlaybackRules.nextPlayableEpisode(after: id, in: store.episodes) != nil
+    }
+
+    var hasPreviousEpisode: Bool {
+        guard let id = currentEpisode?.id else { return false }
+        return PodcastPlaybackRules.previousPlayableEpisode(before: id, in: store.episodes) != nil
+    }
+
+    var formattedRate: String {
+        if playbackRate == floor(playbackRate) {
+            return "\(Int(playbackRate))×"
+        }
+        let formatter = NumberFormatter()
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        let numberString = formatter.string(from: NSNumber(value: playbackRate)) ?? "\(playbackRate)"
+        return "\(numberString)×"
+    }
+
+    // MARK: - Episode Opening & Loading
+
+    /// Opens an episode in the shared player. If the same episode is already loaded,
+    /// playback state and position are preserved; otherwise the previous episode is saved and replaced.
+    func open(episode: PodcastEpisode, autoPlay: Bool = false) {
+        let latest = store.episode(withID: episode.id) ?? episode
+        guard latest.hasAudio else { return }
+
+        if currentEpisode?.id == latest.id && isLoaded {
+            currentEpisode = latest
+            if autoPlay && !isPlaying {
+                play()
+            }
+            return
+        }
+
+        guard let audioURL = store.audioFileURL(for: latest) else {
+            if currentEpisode != nil {
+                saveProgressNow()
+            }
+            cleanup(preserveSleepTimer: false)
+            currentEpisode = latest
+            duration = max(0, latest.durationSeconds ?? 0)
+            currentTime = 0
+            loadError = LanguageManager.shared.localized("podcast.player.file_missing")
+            return
+        }
+
+        load(episode: latest, audioURL: audioURL, autoPlay: autoPlay)
+    }
+
+    func load(episode: PodcastEpisode, audioURL: URL, autoPlay: Bool = false, preserveSleepTimer: Bool = false) {
+        if let existing = currentEpisode, existing.id != episode.id, isLoaded {
+            saveProgressNow()
+        }
+
+        cleanup(preserveSleepTimer: preserveSleepTimer)
+
+        let fresh = store.episode(withID: episode.id) ?? episode
+        let initialPosition = PodcastPlaybackRules.initialPlaybackPosition(
+            lastPositionSeconds: fresh.lastPositionSeconds,
+            durationSeconds: fresh.durationSeconds,
+            isFinished: fresh.isFinished
+        )
+
+        currentEpisode = fresh
+        duration = max(0, fresh.durationSeconds ?? 0)
+        currentTime = initialPosition
         loadError = nil
+        lastSavedPosition = initialPosition
+        lastSaveDate = Date()
 
         guard FileManager.default.fileExists(atPath: audioURL.path) else {
             isLoaded = false
@@ -54,16 +192,37 @@ final class PodcastPlayer: ObservableObject {
         let item = AVPlayerItem(asset: asset)
         let avPlayer = AVPlayer(playerItem: item)
         avPlayer.automaticallyWaitsToMinimizeStalling = false
+        avPlayer.volume = 1.0
         self.player = avPlayer
         self.isLoaded = true
 
+        if initialPosition > 0 {
+            let startTime = CMTime(seconds: initialPosition, preferredTimescale: 600)
+            avPlayer.seek(to: startTime, toleranceBefore: .zero, toleranceAfter: .zero)
+        }
+
+        let episodeID = fresh.id
         durationLoadTask = Task { [weak self] in
             do {
                 let loadedDuration = try await asset.load(.duration)
                 let seconds = CMTimeGetSeconds(loadedDuration)
-                guard !Task.isCancelled, seconds.isFinite, seconds > 0 else { return }
-                self?.duration = seconds
-                self?.updateNowPlayingInfo()
+                guard !Task.isCancelled, let self, self.currentEpisode?.id == episodeID,
+                      seconds.isFinite, seconds > 0 else { return }
+                self.duration = seconds
+
+                // If duration wasn't known earlier and saved position is within 5s of end, reset to 0.
+                if !self.isPlaying,
+                   self.currentTime > 0,
+                   PodcastPlaybackRules.initialPlaybackPosition(
+                       lastPositionSeconds: self.currentTime,
+                       durationSeconds: seconds,
+                       isFinished: false
+                   ) == 0 {
+                    self.currentTime = 0
+                    _ = await self.player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+                }
+
+                self.updateNowPlayingInfo()
             } catch {
                 Logger.app.logWarning("Failed to load podcast audio duration: \(error.localizedDescription)")
             }
@@ -83,6 +242,7 @@ final class PodcastPlayer: ObservableObject {
                         self.duration = durationSec
                     }
                 }
+                self.persistProgressPeriodicallyIfNeeded()
                 self.updateNowPlayingInfo()
             }
         }
@@ -90,11 +250,40 @@ final class PodcastPlayer: ObservableObject {
         observeNotifications(for: item)
         configureRemoteCommands()
         updateNowPlayingInfo()
+
+        if autoPlay {
+            play()
+        }
     }
 
-    func cleanup() {
+    /// Stops playback, hides the mini player, and clears lock screen state.
+    func stopAndDismiss(saveProgress: Bool = true) {
+        if saveProgress {
+            saveProgressNow()
+        }
+        cleanup(preserveSleepTimer: false)
+        currentEpisode = nil
+        currentTime = 0
+        duration = 0
+        loadError = nil
+        lastSavedPosition = nil
+    }
+
+    func handleEpisodeDeleted(id: UUID) {
+        if currentEpisode?.id == id {
+            stopAndDismiss(saveProgress: false)
+        } else {
+            updateTrackCommandAvailability()
+        }
+    }
+
+    func cleanup(preserveSleepTimer: Bool = false) {
         durationLoadTask?.cancel()
         durationLoadTask = nil
+
+        if !preserveSleepTimer {
+            cancelSleepTimer()
+        }
 
         if let token = timeObserverToken, let player {
             player.removeTimeObserver(token)
@@ -128,7 +317,12 @@ final class PodcastPlayer: ObservableObject {
 
         if duration > 0 && currentTime >= duration - 0.5 {
             currentTime = 0
+            currentEpisode?.isFinished = false
             player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+        }
+
+        if !sleepTimerState.isActive {
+            player.volume = 1.0
         }
 
         player.playImmediately(atRate: playbackRate)
@@ -140,6 +334,7 @@ final class PodcastPlayer: ObservableObject {
         guard let player else { return }
         player.pause()
         isPlaying = false
+        saveProgressNow()
         updateNowPlayingInfo()
     }
 
@@ -171,6 +366,7 @@ final class PodcastPlayer: ObservableObject {
         currentTime = clamped
         let target = CMTime(seconds: clamped, preferredTimescale: 600)
         player?.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+        saveProgressNow()
         updateNowPlayingInfo()
     }
 
@@ -206,20 +402,126 @@ final class PodcastPlayer: ObservableObject {
         }
     }
 
-    var remainingTime: Double {
-        max(0, duration - currentTime)
+    // MARK: - Queue Navigation
+
+    @discardableResult
+    func playNextEpisode() -> Bool {
+        guard let currentID = currentEpisode?.id,
+              let next = PodcastPlaybackRules.nextPlayableEpisode(after: currentID, in: store.episodes),
+              let url = store.audioFileURL(for: next) else {
+            return false
+        }
+        let preserveCountdown: Bool = {
+            if case .countdown = sleepTimerState { return true }
+            return false
+        }()
+        load(episode: next, audioURL: url, autoPlay: true, preserveSleepTimer: preserveCountdown)
+        return true
     }
 
-    var formattedRate: String {
-        if playbackRate == floor(playbackRate) {
-            return "\(Int(playbackRate))×"
+    @discardableResult
+    func playPreviousEpisode() -> Bool {
+        guard let currentID = currentEpisode?.id else { return false }
+        if let previous = PodcastPlaybackRules.previousPlayableEpisode(before: currentID, in: store.episodes),
+           let url = store.audioFileURL(for: previous) {
+            let preserveCountdown: Bool = {
+                if case .countdown = sleepTimerState { return true }
+                return false
+            }()
+            load(episode: previous, audioURL: url, autoPlay: true, preserveSleepTimer: preserveCountdown)
+            return true
         }
-        let formatter = NumberFormatter()
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 0
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        let numberString = formatter.string(from: NSNumber(value: playbackRate)) ?? "\(playbackRate)"
-        return "\(numberString)×"
+        seek(to: 0)
+        return false
+    }
+
+    // MARK: - Sleep Timer
+
+    func setSleepTimer(_ option: PodcastSleepTimerOption?) {
+        sleepTimerTask?.cancel()
+        sleepTimerTask = nil
+        player?.volume = 1.0
+
+        let newState = PodcastSleepTimerLogic.makeState(for: option, now: Date())
+        sleepTimerState = newState
+        sleepTimerRemainingSeconds = PodcastSleepTimerLogic.remainingSeconds(for: newState, now: Date())
+
+        guard case .countdown = newState else { return }
+
+        sleepTimerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                let now = Date()
+                let remaining = PodcastSleepTimerLogic.remainingSeconds(for: self.sleepTimerState, now: now) ?? 0
+                self.sleepTimerRemainingSeconds = remaining
+
+                if self.isPlaying {
+                    self.player?.volume = PodcastSleepTimerLogic.fadeVolume(remainingSeconds: remaining)
+                }
+
+                if PodcastSleepTimerLogic.isExpired(self.sleepTimerState, now: now) {
+                    if self.isPlaying {
+                        self.pause()
+                    }
+                    self.player?.volume = 1.0
+                    self.sleepTimerState = .off
+                    self.sleepTimerRemainingSeconds = nil
+                    self.sleepTimerTask = nil
+                    return
+                }
+
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+        }
+    }
+
+    private func cancelSleepTimer() {
+        sleepTimerTask?.cancel()
+        sleepTimerTask = nil
+        sleepTimerState = .off
+        sleepTimerRemainingSeconds = nil
+        player?.volume = 1.0
+    }
+
+    // MARK: - Progress Persistence
+
+    func saveProgressNow(reachedEnd: Bool = false) {
+        guard let episode = currentEpisode, isLoaded else { return }
+        let effectiveDuration = duration > 0 ? duration : episode.durationSeconds
+        let evaluated = PodcastPlaybackRules.evaluateProgress(
+            position: currentTime,
+            duration: effectiveDuration,
+            reachedEnd: reachedEnd
+        )
+
+        store.updatePlaybackProgress(
+            episodeID: episode.id,
+            position: evaluated.savedPosition,
+            duration: duration > 0 ? duration : nil,
+            isFinished: evaluated.isFinished
+        )
+
+        currentEpisode?.lastPositionSeconds = evaluated.savedPosition
+        currentEpisode?.isFinished = evaluated.isFinished
+        if duration > 0 && (currentEpisode?.durationSeconds ?? 0) <= 0 {
+            currentEpisode?.durationSeconds = duration
+        }
+
+        lastSavedPosition = evaluated.savedPosition
+        lastSaveDate = Date()
+    }
+
+    private func persistProgressPeriodicallyIfNeeded() {
+        guard isPlaying, isLoaded else { return }
+        let now = Date()
+        let elapsed = now.timeIntervalSince(lastSaveDate)
+        if PodcastPlaybackRules.shouldSavePeriodicProgress(
+            currentPosition: currentTime,
+            lastSavedPosition: lastSavedPosition,
+            elapsedSinceLastSave: elapsed
+        ) {
+            saveProgressNow(reachedEnd: false)
+        }
     }
 
     // MARK: - Audio Session & Interruptions
@@ -243,12 +545,7 @@ final class PodcastPlayer: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isPlaying = false
-                if self.duration > 0 {
-                    self.currentTime = self.duration
-                }
-                self.updateNowPlayingInfo()
+                self?.handlePlaybackEnded()
             }
         }
         notificationObservers.append(endObserver)
@@ -278,6 +575,34 @@ final class PodcastPlayer: ObservableObject {
             }
         }
         notificationObservers.append(routeObserver)
+    }
+
+    private func handlePlaybackEnded() {
+        isPlaying = false
+        if duration > 0 {
+            currentTime = duration
+        }
+        saveProgressNow(reachedEnd: true)
+
+        if sleepTimerState == .endOfEpisode {
+            cancelSleepTimer()
+            updateNowPlayingInfo()
+            return
+        }
+
+        if autoPlayNextEnabled,
+           let currentID = currentEpisode?.id,
+           let next = PodcastPlaybackRules.nextUnfinishedEpisode(after: currentID, in: store.episodes),
+           let nextURL = store.audioFileURL(for: next) {
+            let preserveCountdown: Bool = {
+                if case .countdown = sleepTimerState { return true }
+                return false
+            }()
+            load(episode: next, audioURL: nextURL, autoPlay: true, preserveSleepTimer: preserveCountdown)
+            return
+        }
+
+        updateNowPlayingInfo()
     }
 
     private func handleInterruption(typeValue: UInt?, optionsValue: UInt?) {
@@ -367,6 +692,27 @@ final class PodcastPlayer: ObservableObject {
             return .success
         }
         remoteCommandTokens.append((commandCenter.changePlaybackPositionCommand, positionToken))
+
+        commandCenter.nextTrackCommand.isEnabled = hasNextEpisode
+        let nextToken = commandCenter.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in _ = self?.playNextEpisode() }
+            return .success
+        }
+        remoteCommandTokens.append((commandCenter.nextTrackCommand, nextToken))
+
+        commandCenter.previousTrackCommand.isEnabled = hasPreviousEpisode
+        let prevToken = commandCenter.previousTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor [weak self] in _ = self?.playPreviousEpisode() }
+            return .success
+        }
+        remoteCommandTokens.append((commandCenter.previousTrackCommand, prevToken))
+    }
+
+    private func updateTrackCommandAvailability() {
+        guard isLoaded else { return }
+        let commandCenter = MPRemoteCommandCenter.shared()
+        commandCenter.nextTrackCommand.isEnabled = hasNextEpisode
+        commandCenter.previousTrackCommand.isEnabled = hasPreviousEpisode
     }
 
     private func removeRemoteCommands() {
@@ -374,20 +720,29 @@ final class PodcastPlayer: ObservableObject {
             command.removeTarget(token)
         }
         remoteCommandTokens.removeAll()
+        let commandCenter = MPRemoteCommandCenter.shared()
+        commandCenter.nextTrackCommand.isEnabled = false
+        commandCenter.previousTrackCommand.isEnabled = false
     }
 
     private func updateNowPlayingInfo() {
-        guard isLoaded else { return }
+        guard isLoaded, let episode = currentEpisode else { return }
+        let locale = LanguageManager.shared.currentLanguage.locale
+        let albumTitle = episode.createdAt.formatted(
+            Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)
+        )
+
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: currentTitle,
-            MPMediaItemPropertyArtist: "Link Bookmark",
+            MPMediaItemPropertyTitle: episode.title,
+            MPMediaItemPropertyArtist: Self.nowPlayingArtist,
+            MPMediaItemPropertyAlbumTitle: albumTitle,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(playbackRate) : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0
         ]
-        if let appIcon = UIImage(named: "logo_dark_app_icon") ?? UIImage(named: "logo_light_app_icon") {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: appIcon.size) { _ in appIcon }
+        if let artwork = PodcastArtworkRenderer.lockScreenImage() {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }

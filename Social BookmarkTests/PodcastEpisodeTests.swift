@@ -82,6 +82,8 @@ final class PodcastEpisodeTests: XCTestCase {
         XCTAssertNil(decoded.durationSeconds)
         XCTAssertNil(decoded.localAudioFileName)
         XCTAssertNil(decoded.errorMessage)
+        XCTAssertNil(decoded.lastPositionSeconds)
+        XCTAssertFalse(decoded.isFinished)
         XCTAssertTrue(decoded.isLegacyTextOnly)
         XCTAssertFalse(decoded.hasAudio)
         XCTAssertEqual(decoded.segments.count, 1)
@@ -800,6 +802,290 @@ final class PodcastEpisodeTests: XCTestCase {
                 XCTAssertGreaterThan(rowSize.height, 0)
                 XCTAssertLessThanOrEqual(rowSize.width, cardWidth + 0.5, "PodcastEpisodeRow(\(episode.status)) overflowed at \(typeSize)")
             }
+        }
+    }
+
+    // MARK: - Resume Position, Progress Evaluation & Episode Row Progress
+
+    func testEpisodeRoundTripsPlaybackProgressFields() throws {
+        let episode = PodcastEpisode(
+            id: UUID(),
+            remoteID: UUID(),
+            status: .ready,
+            title: "İlerleme Testi",
+            summary: "Özet",
+            language: "tr",
+            style: .deepDive,
+            targetDurationMinutes: 5,
+            sources: [],
+            segments: [],
+            durationSeconds: 300,
+            localAudioFileName: "progress.m4a",
+            errorMessage: nil,
+            lastPositionSeconds: 124.5,
+            isFinished: false,
+            createdAt: Date(timeIntervalSince1970: 2_000_000_000)
+        )
+
+        let decoded = try JSONDecoder().decode(PodcastEpisode.self, from: JSONEncoder().encode(episode))
+        XCTAssertEqual(decoded.lastPositionSeconds, 124.5)
+        XCTAssertFalse(decoded.isFinished)
+    }
+
+    func testInitialPlaybackPositionRules() {
+        // Unstarted / invalid inputs -> 0
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: nil, durationSeconds: 300, isFinished: false), 0)
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: 0, durationSeconds: 300, isFinished: false), 0)
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: -10, durationSeconds: 300, isFinished: false), 0)
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: .nan, durationSeconds: 300, isFinished: false), 0)
+
+        // Mid-episode -> resumes from saved position
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: 85.5, durationSeconds: 300, isFinished: false), 85.5)
+
+        // Exactly 5 seconds remaining -> still resumes
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: 295.0, durationSeconds: 300, isFinished: false), 295.0)
+
+        // Less than 5 seconds remaining -> restarts from 0
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: 295.1, durationSeconds: 300, isFinished: false), 0)
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: 300.0, durationSeconds: 300, isFinished: false), 0)
+
+        // Already finished -> restarts from 0
+        XCTAssertEqual(PodcastPlaybackRules.initialPlaybackPosition(lastPositionSeconds: 120.0, durationSeconds: 300, isFinished: true), 0)
+    }
+
+    func testEvaluateProgressAndPeriodicSaveThreshold() {
+        let mid = PodcastPlaybackRules.evaluateProgress(position: 90, duration: 300)
+        XCTAssertEqual(mid.savedPosition, 90)
+        XCTAssertFalse(mid.isFinished)
+
+        // Within 5s of end -> finished
+        let nearEnd = PodcastPlaybackRules.evaluateProgress(position: 296, duration: 300)
+        XCTAssertEqual(nearEnd.savedPosition, 300)
+        XCTAssertTrue(nearEnd.isFinished)
+
+        // Very short clip (<= 5s): mid-playback should not prematurely mark finished
+        let shortMid = PodcastPlaybackRules.evaluateProgress(position: 2, duration: 4)
+        XCTAssertEqual(shortMid.savedPosition, 2)
+        XCTAssertFalse(shortMid.isFinished)
+
+        // Reached end explicitly marks finished
+        let shortEnded = PodcastPlaybackRules.evaluateProgress(position: 4, duration: 4, reachedEnd: true)
+        XCTAssertTrue(shortEnded.isFinished)
+
+        // Periodic save interval checks
+        XCTAssertFalse(
+            PodcastPlaybackRules.shouldSavePeriodicProgress(currentPosition: 10, lastSavedPosition: 5, elapsedSinceLastSave: 4.9)
+        )
+        XCTAssertTrue(
+            PodcastPlaybackRules.shouldSavePeriodicProgress(currentPosition: 10, lastSavedPosition: 5, elapsedSinceLastSave: 5.0)
+        )
+        XCTAssertFalse(
+            PodcastPlaybackRules.shouldSavePeriodicProgress(currentPosition: 5.2, lastSavedPosition: 5.0, elapsedSinceLastSave: 6.0)
+        )
+    }
+
+    func testEpisodeProgressStateResolution() {
+        let unstarted = makeTestEpisode(status: .ready, title: "A", durationSeconds: 300, localAudioFileName: "a.m4a", createdAt: Date())
+        XCTAssertEqual(PodcastEpisodeProgressState.resolve(for: unstarted), .unstarted)
+
+        var inProgress = unstarted
+        inProgress.lastPositionSeconds = 120 // 180s = 3 min left
+        XCTAssertEqual(
+            PodcastEpisodeProgressState.resolve(for: inProgress),
+            .inProgress(remainingMinutes: 3, fraction: 0.4)
+        )
+
+        var underOneMinLeft = unstarted
+        underOneMinLeft.lastPositionSeconds = 270 // 30s left -> rounds up to 1 min left
+        XCTAssertEqual(
+            PodcastEpisodeProgressState.resolve(for: underOneMinLeft),
+            .inProgress(remainingMinutes: 1, fraction: 0.9)
+        )
+
+        var finished = unstarted
+        finished.isFinished = true
+        XCTAssertEqual(PodcastEpisodeProgressState.resolve(for: finished), .finished)
+
+        var nearEnd = unstarted
+        nearEnd.lastPositionSeconds = 297
+        XCTAssertEqual(PodcastEpisodeProgressState.resolve(for: nearEnd), .finished)
+
+        let textOnly = makeTestEpisode(status: .ready, title: "Legacy", durationSeconds: nil, localAudioFileName: nil, createdAt: Date())
+        XCTAssertEqual(PodcastEpisodeProgressState.resolve(for: textOnly), .unstarted)
+    }
+
+    // MARK: - Queue Selection (Next / Previous & Auto-Advance)
+
+    func testQueueSelectionSkipsFinishedAndNonPlayableEpisodes() {
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        let ep1 = makeTestEpisode(status: .ready, title: "Ep 1", durationSeconds: 180, localAudioFileName: "1.m4a", createdAt: t0.addingTimeInterval(400))
+        let pending = makeTestEpisode(status: .voicing, title: "Pending", createdAt: t0.addingTimeInterval(350))
+        var ep2Finished = makeTestEpisode(status: .ready, title: "Ep 2", durationSeconds: 180, localAudioFileName: "2.m4a", createdAt: t0.addingTimeInterval(300))
+        ep2Finished.isFinished = true
+        let textOnly = makeTestEpisode(status: .ready, title: "Text", localAudioFileName: nil, createdAt: t0.addingTimeInterval(250))
+        let ep3Unfinished = makeTestEpisode(status: .ready, title: "Ep 3", durationSeconds: 180, localAudioFileName: "3.m4a", createdAt: t0.addingTimeInterval(200))
+        let failed = makeTestEpisode(status: .failed, title: "Failed", createdAt: t0.addingTimeInterval(100))
+
+        let list = [ep1, pending, ep2Finished, textOnly, ep3Unfinished, failed]
+
+        // Auto-advance skips finished ep2 and non-playable items -> lands on ep3
+        XCTAssertEqual(PodcastPlaybackRules.nextUnfinishedEpisode(after: ep1.id, in: list)?.id, ep3Unfinished.id)
+        XCTAssertNil(PodcastPlaybackRules.nextUnfinishedEpisode(after: ep3Unfinished.id, in: list))
+
+        // Manual next/previous follows playable list order [ep1, ep2Finished, ep3Unfinished]
+        XCTAssertEqual(PodcastPlaybackRules.nextPlayableEpisode(after: ep1.id, in: list)?.id, ep2Finished.id)
+        XCTAssertEqual(PodcastPlaybackRules.nextPlayableEpisode(after: ep2Finished.id, in: list)?.id, ep3Unfinished.id)
+        XCTAssertNil(PodcastPlaybackRules.nextPlayableEpisode(after: ep3Unfinished.id, in: list))
+
+        XCTAssertNil(PodcastPlaybackRules.previousPlayableEpisode(before: ep1.id, in: list))
+        XCTAssertEqual(PodcastPlaybackRules.previousPlayableEpisode(before: ep2Finished.id, in: list)?.id, ep1.id)
+        XCTAssertEqual(PodcastPlaybackRules.previousPlayableEpisode(before: ep3Unfinished.id, in: list)?.id, ep2Finished.id)
+    }
+
+    // MARK: - Sleep Timer Pure Calculations
+
+    func testSleepTimerCountdownFadeOutAndFormatting() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+
+        let offState = PodcastSleepTimerLogic.makeState(for: nil, now: start)
+        XCTAssertEqual(offState, .off)
+        XCTAssertFalse(offState.isActive)
+        XCTAssertNil(PodcastSleepTimerLogic.remainingSeconds(for: offState, now: start))
+        XCTAssertFalse(PodcastSleepTimerLogic.isExpired(offState, now: start.addingTimeInterval(999)))
+
+        let endOfEpState = PodcastSleepTimerLogic.makeState(for: .endOfEpisode, now: start)
+        XCTAssertEqual(endOfEpState, .endOfEpisode)
+        XCTAssertTrue(endOfEpState.isActive)
+        XCTAssertNil(PodcastSleepTimerLogic.remainingSeconds(for: endOfEpState, now: start))
+        XCTAssertFalse(PodcastSleepTimerLogic.isExpired(endOfEpState, now: start.addingTimeInterval(999)))
+
+        let fifteenMin = PodcastSleepTimerLogic.makeState(for: .minutes(15), now: start)
+        XCTAssertTrue(fifteenMin.isActive)
+        XCTAssertEqual(PodcastSleepTimerLogic.remainingSeconds(for: fifteenMin, now: start.addingTimeInterval(60)) ?? -1, 840, accuracy: 0.001)
+        XCTAssertFalse(PodcastSleepTimerLogic.isExpired(fifteenMin, now: start.addingTimeInterval(899)))
+        XCTAssertTrue(PodcastSleepTimerLogic.isExpired(fifteenMin, now: start.addingTimeInterval(900)))
+        XCTAssertEqual(PodcastSleepTimerLogic.remainingSeconds(for: fifteenMin, now: start.addingTimeInterval(950)) ?? -1, 0, accuracy: 0.001)
+
+        // Smooth 5-second fade-out curve
+        XCTAssertEqual(PodcastSleepTimerLogic.fadeVolume(remainingSeconds: 10.0), 1.0, accuracy: 0.001)
+        XCTAssertEqual(PodcastSleepTimerLogic.fadeVolume(remainingSeconds: 5.0), 1.0, accuracy: 0.001)
+        XCTAssertEqual(PodcastSleepTimerLogic.fadeVolume(remainingSeconds: 2.5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(PodcastSleepTimerLogic.fadeVolume(remainingSeconds: 0.0), 0.0, accuracy: 0.001)
+        XCTAssertEqual(PodcastSleepTimerLogic.fadeVolume(remainingSeconds: -2.0), 0.0, accuracy: 0.001)
+
+        // Countdown formatting
+        XCTAssertEqual(PodcastSleepTimerLogic.formattedRemaining(0), "0:00")
+        XCTAssertEqual(PodcastSleepTimerLogic.formattedRemaining(4.2), "0:05")
+        XCTAssertEqual(PodcastSleepTimerLogic.formattedRemaining(65), "1:05")
+        XCTAssertEqual(PodcastSleepTimerLogic.formattedRemaining(3601), "1:00:01")
+    }
+
+    // MARK: - Player Deletion Interaction & Shared Artwork
+
+    func testDeletingActiveEpisodeStopsPlayerAndClearsCurrentEpisode() async throws {
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let store = PodcastEpisodeStore(directoryURL: tempDir, client: FakePodcastAPIClient())
+        let suiteName = "PodcastPlayerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let player = PodcastPlayer(store: store, userDefaults: defaults)
+        defer { player.stopAndDismiss(saveProgress: false) }
+
+        let audio1 = tempDir.appendingPathComponent("ep1.m4a")
+        let audio2 = tempDir.appendingPathComponent("ep2.m4a")
+        try Data("stub1".utf8).write(to: audio1)
+        try Data("stub2".utf8).write(to: audio2)
+
+        let ep1 = makeTestEpisode(status: .ready, title: "Çalan Bölüm", durationSeconds: 180, localAudioFileName: "ep1.m4a", createdAt: Date())
+        let ep2 = makeTestEpisode(status: .ready, title: "Diğer Bölüm", durationSeconds: 120, localAudioFileName: "ep2.m4a", createdAt: Date().addingTimeInterval(-60))
+        store.save(ep1)
+        store.save(ep2)
+
+        player.open(episode: ep1)
+        XCTAssertEqual(player.currentEpisode?.id, ep1.id)
+        XCTAssertTrue(player.isLoaded)
+
+        // Deleting an unrelated episode keeps active episode loaded
+        store.delete(ep2)
+        XCTAssertEqual(player.currentEpisode?.id, ep1.id)
+
+        // Deleting the active episode stops player & hides mini player immediately
+        store.delete(ep1)
+        XCTAssertNil(player.currentEpisode)
+        XCTAssertFalse(player.isLoaded)
+        XCTAssertFalse(player.isPlaying)
+    }
+
+    func testLockScreenArtworkRendersAndCachesSquareImage() throws {
+        let first = try XCTUnwrap(PodcastArtworkRenderer.lockScreenImage())
+        let second = try XCTUnwrap(PodcastArtworkRenderer.lockScreenImage())
+        XCTAssertEqual(first.size.width, 512, accuracy: 1)
+        XCTAssertEqual(first.size.height, 512, accuracy: 1)
+        XCTAssertTrue(first === second, "Lock screen artwork should be rendered once and cached")
+    }
+
+    func testMiniPlayerAndProgressRowsFitDynamicTypeWithoutHorizontalOverflow() {
+        let cardWidth: CGFloat = 370
+        let typeSizes: [DynamicTypeSize] = [.large, .accessibility2, .accessibility5]
+
+        var inProgressEpisode = makeTestEpisode(
+            status: .ready,
+            title: "Uzun Yapay Zeka Bölümü Başlığı ve İlerleme Göstergesi",
+            durationSeconds: 300,
+            localAudioFileName: "ep.m4a",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        inProgressEpisode.lastPositionSeconds = 120
+
+        var finishedEpisode = inProgressEpisode
+        finishedEpisode.isFinished = true
+
+        for typeSize in typeSizes {
+            let miniSize = measureView(
+                PodcastMiniPlayerBar(
+                    episodeTitle: inProgressEpisode.title,
+                    isPlaying: true,
+                    progress: 0.4,
+                    onOpenPlayer: {},
+                    onTogglePlayPause: {},
+                    onSkipForward: {},
+                    onClose: {}
+                )
+                .environment(\.dynamicTypeSize, typeSize),
+                proposedWidth: cardWidth
+            )
+            XCTAssertGreaterThan(miniSize.height, 0)
+            XCTAssertLessThanOrEqual(miniSize.width, cardWidth + 0.5, "Mini player overflowed at \(typeSize)")
+
+            for ep in [inProgressEpisode, finishedEpisode] {
+                let rowSize = measureView(
+                    PodcastEpisodeRow(episode: ep, onSelect: {}, onRetry: {}, isCurrentEpisode: true, isPlaying: true)
+                        .environment(\.dynamicTypeSize, typeSize),
+                    proposedWidth: cardWidth
+                )
+                XCTAssertGreaterThan(rowSize.height, 0)
+                XCTAssertLessThanOrEqual(rowSize.width, cardWidth + 0.5, "Progress row overflowed at \(typeSize)")
+            }
+
+            let controlsSize = measureView(
+                PodcastPlayerControlsRow(
+                    formattedRate: "1.25×",
+                    isPlaying: true,
+                    sleepTimerState: .countdown(endDate: Date().addingTimeInterval(600), durationMinutes: 15),
+                    sleepTimerRemainingSeconds: 600,
+                    onCycleRate: {},
+                    onSkipBackward: {},
+                    onTogglePlayPause: {},
+                    onSkipForward: {},
+                    onSelectSleepTimer: { _ in }
+                )
+                .environment(\.dynamicTypeSize, typeSize),
+                proposedWidth: 338
+            )
+            XCTAssertLessThanOrEqual(controlsSize.width, 338.5, "Controls row with sleep timer overflowed at \(typeSize)")
         }
     }
 

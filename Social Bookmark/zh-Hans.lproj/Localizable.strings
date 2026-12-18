@@ -1128,3 +1128,21 @@
 "podcast.empty.title" = "还没有播客";
 "podcast.empty.subtitle" = "根据你保存的内容生成一场双主持人对话。";
 "podcast.empty.action" = "创建播客";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "正在播放：%@";
+"podcast.mini_player.open_hint" = "轻点打开全屏播放器";
+"podcast.mini_player.close" = "关闭播放器";
+"podcast.progress.remaining_minutes %lld" = "剩余 %lld 分钟";
+"podcast.progress.finished" = "已听完 ✓";
+"podcast.sleep.title" = "睡眠定时";
+"podcast.sleep.minutes %lld" = "%lld 分钟";
+"podcast.sleep.end_of_episode" = "本集结束时";
+"podcast.sleep.off" = "关闭";
+"podcast.sleep.active %@" = "睡眠定时：%@";
+"podcast.player.airplay" = "隔空播放与音频输出";
+"podcast.player.auto_next" = "自动播放下一集";
+"podcast.player.auto_next.on" = "开启";
+"podcast.player.auto_next.off" = "关闭";
+"podcast.player.previous_episode" = "上一集";
+"podcast.player.next_episode" = "下一集";

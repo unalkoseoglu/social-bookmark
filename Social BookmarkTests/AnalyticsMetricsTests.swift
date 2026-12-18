@@ -54,6 +54,82 @@ final class AnalyticsMetricsTests: XCTestCase {
         )
     }
 
+    // MARK: - Deterministic Breakdown Sorting
+
+    func testPlatformBreakdownSortsByCountDescThenDisplayNameAsc() {
+        let locale = Locale(identifier: "en_US")
+        let unsorted: [PlatformCount] = [
+            PlatformCount(source: .youtube, count: 2),
+            PlatformCount(source: .github, count: 2),
+            PlatformCount(source: .reddit, count: 5),
+            PlatformCount(source: .linkedin, count: 2),
+            PlatformCount(source: .medium, count: 1)
+        ]
+
+        let sorted = AnalyticsMetrics.sortPlatformBreakdown(unsorted, locale: locale)
+        XCTAssertEqual(sorted.map(\.source), [.reddit, .github, .linkedin, .youtube, .medium])
+
+        // Order must remain identical regardless of input permutation.
+        for _ in 0..<10 {
+            let shuffledSorted = AnalyticsMetrics.sortPlatformBreakdown(unsorted.shuffled(), locale: locale)
+            XCTAssertEqual(shuffledSorted.map(\.source), sorted.map(\.source))
+        }
+    }
+
+    func testCategoryBreakdownSortsByCountDescThenNameAsc() {
+        let locale = Locale(identifier: "tr_TR")
+        let unsorted: [CategoryCount] = [
+            CategoryCount(id: UUID(), name: "Yazılım", icon: "chevron.left.forwardslash.chevron.right", colorHex: "#000000", count: 3),
+            CategoryCount(id: UUID(), name: "Bilim", icon: "atom", colorHex: "#000000", count: 3),
+            CategoryCount(id: UUID(), name: "Tasarım", icon: "paintbrush", colorHex: "#000000", count: 5),
+            CategoryCount(id: UUID(), name: "AI", icon: "sparkles", colorHex: "#000000", count: 3),
+            CategoryCount(id: UUID(), name: "Müzik", icon: "music.note", colorHex: "#000000", count: 1)
+        ]
+
+        let sorted = AnalyticsMetrics.sortCategoryBreakdown(unsorted, locale: locale)
+        XCTAssertEqual(sorted.map(\.name), ["Tasarım", "AI", "Bilim", "Yazılım", "Müzik"])
+
+        for _ in 0..<10 {
+            let shuffledSorted = AnalyticsMetrics.sortCategoryBreakdown(unsorted.shuffled(), locale: locale)
+            XCTAssertEqual(shuffledSorted.map(\.name), sorted.map(\.name))
+        }
+    }
+
+    @MainActor
+    func testAnalyticsViewModelBreakdownsAreDeterministicOnEqualCounts() async throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: Bookmark.self, Category.self, configurations: config)
+        let context = ModelContext(container)
+
+        let catZ = Social_Bookmark.Category(name: "Zeta", icon: "folder", colorHex: "#111111")
+        let catA = Social_Bookmark.Category(name: "Alpha", icon: "folder", colorHex: "#222222")
+        let catM = Social_Bookmark.Category(name: "Mid", icon: "folder", colorHex: "#333333")
+        context.insert(catZ)
+        context.insert(catA)
+        context.insert(catM)
+
+        let b1 = Bookmark(title: "1", source: .youtube, categoryId: catZ.id)
+        let b2 = Bookmark(title: "2", source: .github, categoryId: catA.id)
+        let b3 = Bookmark(title: "3", source: .reddit, categoryId: catM.id)
+        context.insert(b1)
+        context.insert(b2)
+        context.insert(b3)
+        try context.save()
+
+        let viewModel = AnalyticsViewModel(modelContext: context)
+        await viewModel.refreshData()
+        let firstPlatforms = viewModel.platformBreakdown.map(\.source)
+        let firstCategories = viewModel.categoryBreakdown.map(\.name)
+
+        XCTAssertEqual(firstCategories, ["Alpha", "Mid", "Zeta"])
+
+        for _ in 0..<5 {
+            await viewModel.refreshData()
+            XCTAssertEqual(viewModel.platformBreakdown.map(\.source), firstPlatforms)
+            XCTAssertEqual(viewModel.categoryBreakdown.map(\.name), firstCategories)
+        }
+    }
+
     // MARK: - ViewModel Snapshot ID Preservation
 
     @MainActor
@@ -119,8 +195,14 @@ final class AnalyticsMetricsTests: XCTestCase {
     @MainActor
     func testTimeOfDayCardBarsShareCommonBaselineWhenAfternoonLabelWraps() throws {
         let originalLanguage = LanguageManager.shared.currentLanguage
-        LanguageManager.shared.currentLanguage = .turkish
-        defer { LanguageManager.shared.currentLanguage = originalLanguage }
+        if originalLanguage != .turkish {
+            LanguageManager.shared.currentLanguage = .turkish
+        }
+        defer {
+            if LanguageManager.shared.currentLanguage != originalLanguage {
+                LanguageManager.shared.currentLanguage = originalLanguage
+            }
+        }
 
         let breakdown = [
             TimeOfDayCount(label: "morning", count: 2, icon: "sun.max.fill"),

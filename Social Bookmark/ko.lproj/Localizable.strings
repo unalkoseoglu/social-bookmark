@@ -1128,3 +1128,21 @@
 "podcast.empty.title" = "아직 팟캐스트가 없습니다";
 "podcast.empty.subtitle" = "저장한 항목으로 두 진행자의 대화를 만들어 보세요.";
 "podcast.empty.action" = "팟캐스트 만들기";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "지금 재생 중: %@";
+"podcast.mini_player.open_hint" = "전체 화면 플레이어를 열려면 탭하세요";
+"podcast.mini_player.close" = "플레이어 닫기";
+"podcast.progress.remaining_minutes %lld" = "%lld분 남음";
+"podcast.progress.finished" = "청취 완료 ✓";
+"podcast.sleep.title" = "취침 타이머";
+"podcast.sleep.minutes %lld" = "%lld분";
+"podcast.sleep.end_of_episode" = "에피소드 종료 시";
+"podcast.sleep.off" = "끄기";
+"podcast.sleep.active %@" = "취침 타이머: %@";
+"podcast.player.airplay" = "AirPlay 및 오디오 출력";
+"podcast.player.auto_next" = "다음 에피소드 자동 재생";
+"podcast.player.auto_next.on" = "켜짐";
+"podcast.player.auto_next.off" = "꺼짐";
+"podcast.player.previous_episode" = "이전 에피소드";
+"podcast.player.next_episode" = "다음 에피소드";

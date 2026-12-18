@@ -1126,3 +1126,21 @@
 "podcast.empty.title" = "لا توجد حلقات بودكاست بعد";
 "podcast.empty.subtitle" = "حوّل عناصرَك المحفوظة إلى حوار بين مقدمين.";
 "podcast.empty.action" = "إنشاء بودكاست";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "يُشغّل الآن: %@";
+"podcast.mini_player.open_hint" = "اضغط لفتح المشغّل بملء الشاشة";
+"podcast.mini_player.close" = "إغلاق المشغّل";
+"podcast.progress.remaining_minutes %lld" = "متبقي %lld د";
+"podcast.progress.finished" = "تم الاستماع ✓";
+"podcast.sleep.title" = "مؤقت النوم";
+"podcast.sleep.minutes %lld" = "%lld د";
+"podcast.sleep.end_of_episode" = "نهاية الحلقة";
+"podcast.sleep.off" = "إيقاف";
+"podcast.sleep.active %@" = "مؤقت النوم: %@";
+"podcast.player.airplay" = "AirPlay ومخرج الصوت";
+"podcast.player.auto_next" = "تشغيل التالية تلقائيًا";
+"podcast.player.auto_next.on" = "مفعّل";
+"podcast.player.auto_next.off" = "متوقف";
+"podcast.player.previous_episode" = "الحلقة السابقة";
+"podcast.player.next_episode" = "الحلقة التالية";

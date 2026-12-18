@@ -1128,3 +1128,21 @@
 "podcast.empty.title" = "還沒有 Podcast";
 "podcast.empty.subtitle" = "根據你儲存的內容建立一場雙主持人對談。";
 "podcast.empty.action" = "建立 Podcast";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "正在播放：%@";
+"podcast.mini_player.open_hint" = "點一下開啟全螢幕播放器";
+"podcast.mini_player.close" = "關閉播放器";
+"podcast.progress.remaining_minutes %lld" = "剩餘 %lld 分鐘";
+"podcast.progress.finished" = "已聽完 ✓";
+"podcast.sleep.title" = "睡眠計時器";
+"podcast.sleep.minutes %lld" = "%lld 分鐘";
+"podcast.sleep.end_of_episode" = "本集結束時";
+"podcast.sleep.off" = "關閉";
+"podcast.sleep.active %@" = "睡眠計時器：%@";
+"podcast.player.airplay" = "AirPlay 與音訊輸出";
+"podcast.player.auto_next" = "自動播放下一集";
+"podcast.player.auto_next.on" = "開啟";
+"podcast.player.auto_next.off" = "關閉";
+"podcast.player.previous_episode" = "上一集";
+"podcast.player.next_episode" = "下一集";

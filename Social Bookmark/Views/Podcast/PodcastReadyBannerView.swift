@@ -28,6 +28,7 @@ enum PodcastBannerScope: Equatable, Sendable {
 struct PodcastReadyBannerOverlay: ViewModifier {
     let scope: PodcastBannerScope
 
+    @EnvironmentObject private var podcastPlayer: PodcastPlayer
     @ObservedObject private var store = PodcastEpisodeStore.shared
     @State private var openedEpisode: PodcastEpisode?
 
@@ -55,6 +56,8 @@ struct PodcastReadyBannerOverlay: ViewModifier {
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: visibleEpisode?.id)
             .sheet(item: $openedEpisode) { episode in
                 PodcastEpisodeView(episode: episode)
+                    .environmentObject(podcastPlayer)
+                    .presentationDragIndicator(.visible)
             }
     }
 

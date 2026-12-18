@@ -23,6 +23,7 @@ struct RootView: View {
     @StateObject private var syncService = SyncService.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @StateObject private var notificationManager = NotificationManager.shared
+    @StateObject private var podcastPlayer = PodcastPlayer.shared
     @ObservedObject private var languageManager = LanguageManager.shared
     
     @Environment(\.scenePhase) private var scenePhase
@@ -59,6 +60,7 @@ struct RootView: View {
                     .id(languageManager.refreshID)
                     .environment(\.locale, languageManager.currentLanguage.locale)
                     .environmentObject(sessionStore)
+                    .environmentObject(podcastPlayer)
                     // .offlineBanner() // TODO: Re-enable when NetworkMonitor is implemented
                     .fullScreenCover(isPresented: $showOnboarding) {
                         OnboardingView(isPresented: $showOnboarding)
@@ -140,6 +142,7 @@ struct RootView: View {
             }
         }
         .environment(\.locale, languageManager.currentLanguage.locale)
+        .environmentObject(podcastPlayer)
     }
 
     private func requestNotificationPermissionIfNeeded() {
@@ -267,10 +270,12 @@ struct RootView: View {
             
         case .inactive:
             Logger.app.debug("Scene became inactive")
+            podcastPlayer.saveProgressNow()
             
         case .background:
             // Arka plana geçerken son değişiklikleri kaydet
             Logger.app.debug("Scene went to background")
+            podcastPlayer.saveProgressNow()
             PodcastEpisodeStore.shared.pausePollingForBackground()
             
         @unknown default:

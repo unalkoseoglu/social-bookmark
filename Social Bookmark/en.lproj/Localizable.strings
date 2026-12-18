@@ -1170,3 +1170,21 @@
 "podcast.empty.title" = "No podcasts yet";
 "podcast.empty.subtitle" = "Turn your saved items into a two-host conversation.";
 "podcast.empty.action" = "Create podcast";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "Now playing: %@";
+"podcast.mini_player.open_hint" = "Tap to open the full-screen player";
+"podcast.mini_player.close" = "Close player";
+"podcast.progress.remaining_minutes %lld" = "%lld min left";
+"podcast.progress.finished" = "Played ✓";
+"podcast.sleep.title" = "Sleep timer";
+"podcast.sleep.minutes %lld" = "%lld min";
+"podcast.sleep.end_of_episode" = "End of episode";
+"podcast.sleep.off" = "Turn off";
+"podcast.sleep.active %@" = "Sleep timer: %@";
+"podcast.player.airplay" = "AirPlay and audio output";
+"podcast.player.auto_next" = "Auto-play next";
+"podcast.player.auto_next.on" = "On";
+"podcast.player.auto_next.off" = "Off";
+"podcast.player.previous_episode" = "Previous episode";
+"podcast.player.next_episode" = "Next episode";

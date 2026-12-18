@@ -6,8 +6,14 @@ struct PodcastEpisodeRow: View {
     let episode: PodcastEpisode
     let onSelect: () -> Void
     let onRetry: () -> Void
+    var isCurrentEpisode: Bool = false
+    var isPlaying: Bool = false
 
     @ObservedObject private var languageManager = LanguageManager.shared
+
+    private var progressState: PodcastEpisodeProgressState {
+        PodcastEpisodeProgressState.resolve(for: episode)
+    }
 
     var body: some View {
         switch episode.status {
@@ -51,23 +57,32 @@ struct PodcastEpisodeRow: View {
     private var readyRow: some View {
         Button(action: onSelect) {
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: episode.hasAudio ? "waveform.circle.fill" : "text.bubble.fill")
-                    .font(.title2)
-                    .foregroundStyle(episode.hasAudio ? .indigo : .secondary)
-                    .accessibilityHidden(true)
+                rowArtwork
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(episode.title)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(isCurrentEpisode ? .indigo : .primary)
+                        .fontWeight(isCurrentEpisode ? .semibold : .regular)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
                     readyMetadata
                         .font(.caption)
                         .foregroundStyle(.secondary)
+
+                    if case .inProgress(_, let fraction) = progressState {
+                        rowProgressBar(fraction: fraction)
+                    }
                 }
 
                 Spacer(minLength: 0)
+
+                if isCurrentEpisode {
+                    Image(systemName: isPlaying ? "waveform" : "pause.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.indigo)
+                        .accessibilityHidden(true)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -76,47 +91,128 @@ struct PodcastEpisodeRow: View {
     }
 
     @ViewBuilder
+    private var rowArtwork: some View {
+        if episode.hasAudio {
+            PodcastArtworkView(size: 44, cornerRadius: 10)
+        } else {
+            Image(systemName: "text.bubble.fill")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func rowProgressBar(fraction: Double) -> some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.12))
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [.purple, .pink],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(0, geometry.size.width * min(max(fraction, 0), 1)))
+            }
+        }
+        .frame(height: 3)
+        .padding(.top, 2)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
     private var readyMetadata: some View {
         let dateText = Text(episode.createdAt, style: .date)
-        if let duration = episode.durationSeconds, duration > 0 {
-            let durationText = Text(PodcastPlayer.formatTime(duration))
-                .monospacedDigit()
+        switch progressState {
+        case .finished:
+            let finishedLabel = Text(languageManager.localized("podcast.progress.finished"))
+                .foregroundStyle(.green)
+                .fontWeight(.medium)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
                     dateText.fixedSize(horizontal: true, vertical: false)
                     Text("•").accessibilityHidden(true)
-                    durationText.fixedSize(horizontal: true, vertical: false)
+                    finishedLabel.fixedSize(horizontal: true, vertical: false)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     dateText
-                    durationText
+                    finishedLabel
                 }
             }
-        } else if episode.isLegacyTextOnly {
-            let textOnly = Text(languageManager.localized("podcast.text_only"))
+
+        case .inProgress(let remainingMinutes, _):
+            let remainingLabel = Text(
+                languageManager.localized("podcast.progress.remaining_minutes %lld", Int64(remainingMinutes))
+            )
+            .foregroundStyle(.indigo)
+            .fontWeight(.medium)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
                     dateText.fixedSize(horizontal: true, vertical: false)
                     Text("•").accessibilityHidden(true)
-                    textOnly.fixedSize(horizontal: true, vertical: false)
+                    remainingLabel.fixedSize(horizontal: true, vertical: false)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     dateText
-                    textOnly
+                    remainingLabel
                 }
             }
-        } else {
-            dateText
+
+        case .unstarted:
+            if let duration = episode.durationSeconds, duration > 0 {
+                let durationText = Text(PodcastPlayer.formatTime(duration))
+                    .monospacedDigit()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        dateText.fixedSize(horizontal: true, vertical: false)
+                        Text("•").accessibilityHidden(true)
+                        durationText.fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        dateText
+                        durationText
+                    }
+                }
+            } else if episode.isLegacyTextOnly {
+                let textOnly = Text(languageManager.localized("podcast.text_only"))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        dateText.fixedSize(horizontal: true, vertical: false)
+                        Text("•").accessibilityHidden(true)
+                        textOnly.fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        dateText
+                        textOnly
+                    }
+                }
+            } else {
+                dateText
+            }
         }
     }
 
     private var readyAccessibilityLabel: String {
         let dateString = episode.createdAt.formatted(date: .abbreviated, time: .omitted)
         var parts = [episode.title, dateString]
-        if let duration = episode.durationSeconds, duration > 0 {
-            parts.append(PodcastPlayer.formatAccessibleDuration(duration))
-        } else if episode.isLegacyTextOnly {
-            parts.append(languageManager.localized("podcast.text_only"))
+        switch progressState {
+        case .finished:
+            parts.append(languageManager.localized("podcast.progress.finished"))
+        case .inProgress(let remainingMinutes, _):
+            parts.append(
+                languageManager.localized("podcast.progress.remaining_minutes %lld", Int64(remainingMinutes))
+            )
+        case .unstarted:
+            if let duration = episode.durationSeconds, duration > 0 {
+                parts.append(PodcastPlayer.formatAccessibleDuration(duration))
+            } else if episode.isLegacyTextOnly {
+                parts.append(languageManager.localized("podcast.text_only"))
+            }
         }
         return parts.joined(separator: ", ")
     }
@@ -160,6 +256,8 @@ struct PodcastEpisodeRow: View {
 
 struct PodcastEpisodeListRows: View {
     let episodes: [PodcastEpisode]
+    var currentEpisodeID: UUID? = nil
+    var isPlaying: Bool = false
     let onSelect: (PodcastEpisode) -> Void
     let onRetry: (PodcastEpisode) -> Void
     let onDelete: (PodcastEpisode) -> Void
@@ -171,7 +269,9 @@ struct PodcastEpisodeListRows: View {
             PodcastEpisodeRow(
                 episode: episode,
                 onSelect: { onSelect(episode) },
-                onRetry: { onRetry(episode) }
+                onRetry: { onRetry(episode) },
+                isCurrentEpisode: currentEpisodeID == episode.id,
+                isPlaying: currentEpisodeID == episode.id && isPlaying
             )
             .swipeActions {
                 Button(role: .destructive) {
@@ -192,6 +292,7 @@ struct PodcastEpisodesListView: View {
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var sessionStore: SessionStore
+    @EnvironmentObject private var podcastPlayer: PodcastPlayer
     @ObservedObject private var store = PodcastEpisodeStore.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @ObservedObject private var languageManager = LanguageManager.shared
@@ -212,6 +313,8 @@ struct PodcastEpisodesListView: View {
                     Section {
                         PodcastEpisodeListRows(
                             episodes: store.episodes,
+                            currentEpisodeID: podcastPlayer.currentEpisode?.id,
+                            isPlaying: podcastPlayer.isPlaying,
                             onSelect: { selectedEpisode = $0 },
                             onRetry: { retry($0) },
                             onDelete: { store.delete($0) }
@@ -244,10 +347,13 @@ struct PodcastEpisodesListView: View {
         }
         .sheet(item: $selectedEpisode) { episode in
             PodcastEpisodeView(episode: episode)
+                .environmentObject(podcastPlayer)
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showingStudio) {
             PodcastStudioView(bookmarks: bookmarks)
                 .environmentObject(sessionStore)
+                .environmentObject(podcastPlayer)
         }
         .sheet(isPresented: $showingPaywall) {
             PaywallView(reason: paywallReason)

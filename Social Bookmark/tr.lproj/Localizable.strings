@@ -1126,3 +1126,21 @@
 "podcast.empty.title" = "Henüz podcast yok";
 "podcast.empty.subtitle" = "Kayıtlarından iki sunuculu bir sohbet oluştur.";
 "podcast.empty.action" = "Podcast oluştur";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "Şimdi çalıyor: %@";
+"podcast.mini_player.open_hint" = "Tam ekran oynatıcıyı açmak için dokun";
+"podcast.mini_player.close" = "Oynatıcıyı kapat";
+"podcast.progress.remaining_minutes %lld" = "%lld dk kaldı";
+"podcast.progress.finished" = "Dinlendi ✓";
+"podcast.sleep.title" = "Uyku zamanlayıcısı";
+"podcast.sleep.minutes %lld" = "%lld dk";
+"podcast.sleep.end_of_episode" = "Bölüm bitince";
+"podcast.sleep.off" = "Kapat";
+"podcast.sleep.active %@" = "Uyku zamanlayıcısı: %@";
+"podcast.player.airplay" = "AirPlay ve ses çıkışı";
+"podcast.player.auto_next" = "Sonraki bölüm";
+"podcast.player.auto_next.on" = "Açık";
+"podcast.player.auto_next.off" = "Kapalı";
+"podcast.player.previous_episode" = "Önceki bölüm";
+"podcast.player.next_episode" = "Sonraki bölüm";
