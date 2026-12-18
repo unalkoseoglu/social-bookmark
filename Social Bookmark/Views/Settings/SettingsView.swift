@@ -55,7 +55,7 @@ struct SettingsView: View {
             .toolbarTitleDisplayMode(.inline)
         }
         .sheet(isPresented: $showingPaywall) {
-            PaywallView()
+            PaywallView(reason: .general)
         }
         .sheet(isPresented: $showingAnalytics) {
             AnalyticsView(modelContext: modelContext, homeViewModel: homeViewModel)
@@ -394,6 +394,14 @@ struct SettingsView: View {
                 }
             } label: {
                 Label(languageManager.localized("settings.contact"), systemImage: "envelope")
+            }
+
+            Link(destination: APIConstants.Legal.privacyPolicyURL) {
+                Label(languageManager.localized("settings.privacy_policy"), systemImage: "hand.raised")
+            }
+
+            Link(destination: APIConstants.Legal.termsOfUseURL) {
+                Label(languageManager.localized("paywall.legal.terms"), systemImage: "doc.text")
             }
             
             HStack {

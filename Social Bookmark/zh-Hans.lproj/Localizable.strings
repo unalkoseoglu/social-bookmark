@@ -791,7 +791,6 @@
 "paywall.feature.ocr" = "图片搜索 (OCR)";
 "paywall.feature.multi_image" = "多图片支持";
 "paywall.feature.cloud_sync" = "多设备云同步";
-"paywall.feature.ad_free" = "无广告体验";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "已达到免费限额。升级到 Pro 以获得无限访问。";
@@ -1146,3 +1145,7 @@
 "podcast.player.auto_next.off" = "关闭";
 "podcast.player.previous_episode" = "上一集";
 "podcast.player.next_episode" = "下一集";
+"paywall.signin_prompt" = "请先创建账户以升级到 Pro";
+"paywall.legal.terms" = "使用条款";
+"paywall.legal.privacy" = "隐私";
+"settings.privacy_policy" = "隐私政策";

@@ -14,7 +14,7 @@ struct AddBookmarkView: View {
     @Environment(\.modelContext) private var modelContext
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @State private var showingPaywall = false
-    @State private var paywallReason: String? = nil
+    @State private var paywallReason: PaywallReason = .bookmarkLimit
     @FocusState private var focusedField: Field?
     
     // OCR Image States
@@ -796,7 +796,7 @@ struct AddBookmarkView: View {
                     if UsageLimitService.shared.isFeatureAllowed(.documents) {
                         showingFileImporter = true
                     } else {
-                        paywallReason = LanguageManager.shared.localized("pro.document.message")
+                        paywallReason = .document
                         showingPaywall = true
                     }
                 } label: {
@@ -911,7 +911,7 @@ struct AddBookmarkView: View {
                     if UsageLimitService.shared.isFeatureAllowed(.ocr) {
                         activeOCRSheet = .picker
                     } else {
-                        paywallReason = LanguageManager.shared.localized("pro.ocr.message")
+                        paywallReason = .ocr
                         showingPaywall = true
                     }
                 } label: {
@@ -996,7 +996,7 @@ struct AddBookmarkView: View {
     private func saveBookmark() {
         // PRO Kontrolü - Bookmark Sınırı
         if !UsageLimitService.shared.canAddBookmark(context: modelContext) {
-            paywallReason = LanguageManager.shared.localized("pro.limit.message")
+            paywallReason = .bookmarkLimit
             showingPaywall = true
             return
         }

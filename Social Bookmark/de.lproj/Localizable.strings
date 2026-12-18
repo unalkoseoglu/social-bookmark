@@ -781,7 +781,6 @@
 "paywall.feature.ocr" = "Suche in Bildern (OCR)";
 "paywall.feature.multi_image" = "Support für mehrere Bilder";
 "paywall.feature.cloud_sync" = "Cloud Sync";
-"paywall.feature.ad_free" = "Werbefrei";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "Du hast das kostenlose Limit erreicht. Upgrade auf Pro für unbeschränkten Zugang.";
@@ -1144,3 +1143,7 @@
 "podcast.player.auto_next.off" = "Aus";
 "podcast.player.previous_episode" = "Vorherige Folge";
 "podcast.player.next_episode" = "Nächste Folge";
+"paywall.signin_prompt" = "Erstelle zuerst dein Konto, um auf Pro zu upgraden";
+"paywall.legal.terms" = "Nutzungsbedingungen";
+"paywall.legal.privacy" = "Datenschutz";
+"settings.privacy_policy" = "Datenschutzerklärung";

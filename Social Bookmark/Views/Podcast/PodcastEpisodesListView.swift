@@ -301,7 +301,8 @@ struct PodcastEpisodesListView: View {
     @State private var selectedEpisode: PodcastEpisode?
     @State private var showingStudio = false
     @State private var showingPaywall = false
-    @State private var paywallReason: String = LanguageManager.shared.localized("podcast.pro_required")
+    @State private var paywallReason: PaywallReason = .podcast
+    @State private var paywallCustomMessage: String? = nil
     @State private var errorMessage: String?
     @State private var isPaywallError = false
 
@@ -357,7 +358,7 @@ struct PodcastEpisodesListView: View {
                 .environmentObject(podcastPlayer)
         }
         .sheet(isPresented: $showingPaywall) {
-            PaywallView(reason: paywallReason)
+            PaywallView(reason: paywallReason, customSubtitle: paywallCustomMessage)
                 .environmentObject(sessionStore)
         }
         .alert(languageManager.localized("common.error"), isPresented: Binding(
@@ -371,7 +372,8 @@ struct PodcastEpisodesListView: View {
         )) {
             if isPaywallError {
                 Button(languageManager.localized("podcast.upgrade_pro")) {
-                    paywallReason = errorMessage ?? languageManager.localized("podcast.pro_required")
+                    paywallReason = .podcast
+                    paywallCustomMessage = errorMessage
                     showingPaywall = true
                 }
             }
@@ -420,7 +422,8 @@ struct PodcastEpisodesListView: View {
             localIsPro: subscriptionManager.isPro
         )
         guard entitlement.canGenerate || episode.remoteID != nil else {
-            paywallReason = languageManager.localized("podcast.pro_required")
+            paywallReason = .podcast
+            paywallCustomMessage = nil
             showingPaywall = true
             return
         }
@@ -430,7 +433,8 @@ struct PodcastEpisodesListView: View {
                 try await store.retry(episode, bookmarks: bookmarks)
             } catch PodcastGenerationError.trialUsed(let message) {
                 let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-                paywallReason = trimmed.isEmpty
+                paywallReason = .podcast
+                paywallCustomMessage = trimmed.isEmpty
                     ? languageManager.localized("podcast.error.trial_used")
                     : trimmed
                 showingPaywall = true

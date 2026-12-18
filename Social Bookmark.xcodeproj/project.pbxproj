@@ -160,6 +160,7 @@
 				Utilities/Services/RedditService.swift,
 				Utilities/Services/TwitterService.swift,
 				Utilities/Services/URLMetadataService.swift,
+				ViewModels/PaywallViewModel.swift,
 				Views/Auth/SignInView.swift,
 				Views/Paywall/PaywallView.swift,
 			);
@@ -230,6 +231,7 @@
 				Utilities/Services/TwitterService.swift,
 				Utilities/Services/URLMetadataService.swift,
 				ViewModels/AddBookmarkViewModel.swift,
+				ViewModels/PaywallViewModel.swift,
 				Views/Auth/SignInView.swift,
 				Views/Paywall/PaywallView.swift,
 			);

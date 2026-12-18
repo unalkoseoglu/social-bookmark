@@ -76,7 +76,7 @@ struct ShareExtensionView: View {
     
     // IAP State (read from App Group cache via extensionState)
     @State private var showingPaywall = false
-    @State private var paywallReason: String? = nil
+    @State private var paywallReason: PaywallReason = .bookmarkLimit
     
     // MARK: - Cached Image Properties
     
@@ -1293,7 +1293,7 @@ extension ShareExtensionView {
         if !extensionState.isPro {
             let count = repository.fetchAll().count
             if count >= 50 {
-                paywallReason = String(localized: "pro.limit.message")
+                paywallReason = .bookmarkLimit
                 showingPaywall = true
                 return
             }

@@ -403,22 +403,23 @@ final class PodcastStudioViewModelTests: XCTestCase {
             return
         }
 
-        let width: CGFloat = 370
-        for typeSize in [DynamicTypeSize.large, .accessibility2, .accessibility4] {
-            let row = PodcastSourceRow(
-                item: item,
-                isSelected: true,
-                isDimmed: false,
-                action: {}
-            )
-            .environment(\.dynamicTypeSize, typeSize)
+        for width in [CGFloat(343), CGFloat(370)] {
+            for typeSize in [DynamicTypeSize.large, .accessibility2, .accessibility4] {
+                let row = PodcastSourceRow(
+                    item: item,
+                    isSelected: true,
+                    isDimmed: false,
+                    action: {}
+                )
+                .environment(\.dynamicTypeSize, typeSize)
 
-            let controller = UIHostingController(rootView: row)
-            let size = controller.sizeThatFits(
-                in: CGSize(width: width, height: UIView.layoutFittingCompressedSize.height)
-            )
-            XCTAssertGreaterThan(size.height, 0)
-            XCTAssertLessThanOrEqual(size.width, width + 0.5, "PodcastSourceRow overflowed at \(typeSize)")
+                let controller = UIHostingController(rootView: row)
+                let size = controller.sizeThatFits(
+                    in: CGSize(width: width, height: UIView.layoutFittingCompressedSize.height)
+                )
+                XCTAssertGreaterThan(size.height, 0)
+                XCTAssertLessThanOrEqual(size.width, width + 0.5, "PodcastSourceRow overflowed at width \(width), \(typeSize)")
+            }
         }
     }
 

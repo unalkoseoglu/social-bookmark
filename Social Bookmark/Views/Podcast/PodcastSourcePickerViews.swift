@@ -467,7 +467,11 @@ struct PodcastSourceRow: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    metaRow
+                    sourceAndDateText
+
+                    if item.isLimitedContent {
+                        limitedContentBadge
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -492,26 +496,6 @@ struct PodcastSourceRow: View {
         )
     }
 
-    @ViewBuilder
-    private var metaRow: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 3) {
-                sourceAndDateText
-                if item.isLimitedContent {
-                    limitedContentBadge
-                }
-            }
-        } else {
-            HStack(spacing: 6) {
-                sourceAndDateText
-                if item.isLimitedContent {
-                    limitedContentBadge
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-            }
-        }
-    }
-
     private var sourceAndDateText: some View {
         HStack(spacing: 4) {
             Image(systemName: item.source.systemIcon)
@@ -534,6 +518,7 @@ struct PodcastSourceRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .layoutPriority(1)
             }
         }
     }
@@ -545,7 +530,8 @@ struct PodcastSourceRow: View {
                 .accessibilityHidden(true)
             Text(languageManager.localized("podcast.sources.limited_content"))
                 .font(.caption2.weight(.medium))
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(.orange)
         .padding(.horizontal, 6)

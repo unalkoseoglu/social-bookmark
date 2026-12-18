@@ -788,7 +788,6 @@
 "paywall.feature.ocr" = "البحث في الصور (OCR)";
 "paywall.feature.multi_image" = "دعم الصور المتعددة";
 "paywall.feature.cloud_sync" = "مزامنة سحابية بين الأجهزة";
-"paywall.feature.ad_free" = "تجربة خالية من الإعلانات";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "لقد وصلت إلى الحد المجاني. قم بالترقية إلى Pro للوصول غير المحدود.";
@@ -1144,3 +1143,7 @@
 "podcast.player.auto_next.off" = "متوقف";
 "podcast.player.previous_episode" = "الحلقة السابقة";
 "podcast.player.next_episode" = "الحلقة التالية";
+"paywall.signin_prompt" = "أنشئ حسابك أولاً للترقية إلى Pro";
+"paywall.legal.terms" = "شروط الاستخدام";
+"paywall.legal.privacy" = "الخصوصية";
+"settings.privacy_policy" = "سياسة الخصوصية";

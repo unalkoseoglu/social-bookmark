@@ -595,7 +595,7 @@ struct BookmarkDetailView: View {
             }
         }
         .sheet(isPresented: $showingPaywall) {
-            PaywallView()
+            PaywallView(reason: .aiSummary)
         }
     }
 

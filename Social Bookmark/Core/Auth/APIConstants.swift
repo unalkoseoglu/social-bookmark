@@ -46,6 +46,12 @@ enum APIConstants {
         static let sessionAdoptLocalData = "session_adopt_local_data"
         static let pendingFullReupload = "sync_pending_full_reupload"
     }
+
+    enum Legal {
+        /// Single source of truth for legal URLs (shared across Paywall, SignIn, and Settings).
+        static let termsOfUseURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+        static let privacyPolicyURL = URL(string: "https://linkbookmark.tarikmaden.com/privacy")!
+    }
 }
 
 // MARK: - Authentication Token Storage

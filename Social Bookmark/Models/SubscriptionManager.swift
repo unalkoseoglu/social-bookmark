@@ -46,6 +46,12 @@ final class SubscriptionManager: NSObject, ObservableObject {
     /// Hata mesajı
     @Published var errorMessage: String?
     
+    /// Kullanıcı satın alma işlemini kendisi iptal etti mi?
+    @Published private(set) var lastPurchaseWasCancelled: Bool = false
+
+    /// Mevcut paketler için intro/deneme uygunluk durumu (productIdentifier -> IntroEligibilityStatus)
+    @Published private(set) var introEligibilityByProductID: [String: IntroEligibilityStatus] = [:]
+
     /// RevenueCat API Key (Info.plist üzerinden alınır)
     private var apiKey: String {
         Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String ?? ""
@@ -183,26 +189,54 @@ final class SubscriptionManager: NSObject, ObservableObject {
     }
     
     // MARK: - Fetching
-    
-    func fetchOfferings() {
-        isLoading = true
-        Purchases.shared.getOfferings { [weak self] (offerings, error) in
-            guard let self = self else { return }
-            self.isLoading = false
-            
-            if let error = error {
-                Logger.app.logError("❌ [IAP] Error fetching offerings: \(error.localizedDescription)")
-                self.errorMessage = error.localizedDescription
+
+    func ensureConfiguredAndFetchOfferings() {
+        if !isConfigured && !Purchases.isConfigured {
+            guard !apiKey.isEmpty else {
+                errorMessage = LanguageManager.shared.localized("paywall.error.load_failed")
                 return
             }
-            
-            if let offerings = offerings {
-                if let current = offerings.current {
-                    self.packages = current.availablePackages
-                    Logger.app.logDebug("✅ [IAP] Fetched \(self.packages.count) packages")
+            configure(shouldFetch: true)
+            return
+        }
+        fetchOfferings()
+    }
+    
+    func fetchOfferings() {
+        guard isConfigured || Purchases.isConfigured else {
+            Logger.app.logWarning("⚠️ [IAP] fetchOfferings called before Purchases configured")
+            return
+        }
+        isLoading = true
+        errorMessage = nil
+        Purchases.shared.getOfferings { [weak self] (offerings, error) in
+            Task { @MainActor [weak self] in
+                guard let self = self else { return }
+                self.isLoading = false
+                
+                if let error = error {
+                    Logger.app.logError("❌ [IAP] Error fetching offerings: \(error.localizedDescription)")
+                    self.errorMessage = error.localizedDescription
+                    return
+                }
+                
+                let availablePackages = offerings?.current?.availablePackages ?? []
+                self.packages = availablePackages
+                Logger.app.logDebug("✅ [IAP] Fetched \(self.packages.count) packages")
+                if availablePackages.isEmpty {
+                    self.errorMessage = LanguageManager.shared.localized("paywall.error.no_plans")
+                } else {
+                    await self.refreshIntroEligibility(for: availablePackages)
                 }
             }
         }
+    }
+
+    private func refreshIntroEligibility(for packages: [Package]) async {
+        let productIDs = packages.map { $0.storeProduct.productIdentifier }
+        guard !productIDs.isEmpty else { return }
+        let eligibility = await Purchases.shared.checkTrialOrIntroDiscountEligibility(productIdentifiers: productIDs)
+        self.introEligibilityByProductID = eligibility.mapValues { $0.status }
     }
     
     func checkSubscriptionStatus() {
@@ -236,6 +270,7 @@ final class SubscriptionManager: NSObject, ObservableObject {
     func purchase(package: Package) async -> Bool {
         isLoading = true
         errorMessage = nil
+        lastPurchaseWasCancelled = false
         
         do {
             let result = try await Purchases.shared.purchase(package: package)
@@ -245,14 +280,28 @@ final class SubscriptionManager: NSObject, ObservableObject {
                 updateProStatus(from: result.customerInfo)
                 return true
             } else {
+                lastPurchaseWasCancelled = true
                 return false
             }
         } catch {
             isLoading = false
+            if Self.isPurchaseCancelledError(error) {
+                lastPurchaseWasCancelled = true
+                return false
+            }
             Logger.app.logError("❌ [IAP] Purchase failed: \(error.localizedDescription)")
             errorMessage = error.localizedDescription
             return false
         }
+    }
+
+    private static func isPurchaseCancelledError(_ error: Error) -> Bool {
+        if let rcError = error as? RevenueCat.ErrorCode, rcError == .purchaseCancelledError {
+            return true
+        }
+        let nsError = error as NSError
+        return nsError.domain == RevenueCat.ErrorCode.errorDomain
+            && nsError.code == RevenueCat.ErrorCode.purchaseCancelledError.rawValue
     }
     
     func restorePurchases() async -> Bool {

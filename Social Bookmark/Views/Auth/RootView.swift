@@ -77,7 +77,7 @@ struct RootView: View {
                             }
                     }
                     .sheet(isPresented: $showPaywall) {
-                        PaywallView()
+                        PaywallView(reason: .general)
                             .environmentObject(sessionStore)
                     }
                     .sheet(item: $notificationBookmark) { bookmark in

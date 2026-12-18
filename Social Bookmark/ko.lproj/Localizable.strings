@@ -791,7 +791,6 @@
 "paywall.feature.ocr" = "이미지 텍스트 검색 (OCR)";
 "paywall.feature.multi_image" = "다중 이미지 지원";
 "paywall.feature.cloud_sync" = "기기 간 클라우드 동기화";
-"paywall.feature.ad_free" = "광고 없는 경험";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "무료 한도에 도달했습니다. 무제한 이용을 위해 Pro로 업그레이드하세요.";
@@ -1146,3 +1145,7 @@
 "podcast.player.auto_next.off" = "꺼짐";
 "podcast.player.previous_episode" = "이전 에피소드";
 "podcast.player.next_episode" = "다음 에피소드";
+"paywall.signin_prompt" = "Pro로 업그레이드하려면 먼저 계정을 만드세요";
+"paywall.legal.terms" = "이용 약관";
+"paywall.legal.privacy" = "개인정보";
+"settings.privacy_policy" = "개인정보 처리방침";

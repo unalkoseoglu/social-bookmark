@@ -790,7 +790,6 @@
 "paywall.feature.ocr" = "圖片內文搜尋 (OCR)";
 "paywall.feature.multi_image" = "支援多張圖片";
 "paywall.feature.cloud_sync" = "跨設備雲端同步";
-"paywall.feature.ad_free" = "無廣告體驗";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "已達到免費限額。升級至 Pro 以獲得無限存取。";
@@ -1146,3 +1145,7 @@
 "podcast.player.auto_next.off" = "關閉";
 "podcast.player.previous_episode" = "上一集";
 "podcast.player.next_episode" = "下一集";
+"paywall.signin_prompt" = "請先建立帳號以升級至 Pro";
+"paywall.legal.terms" = "使用條款";
+"paywall.legal.privacy" = "隱私權";
+"settings.privacy_policy" = "隱私權政策";

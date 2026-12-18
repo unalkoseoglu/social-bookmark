@@ -18,6 +18,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingFavorites = false
     @State private var showingPaywall = false
+    @State private var paywallReason: PaywallReason = .general
     @State private var showingAnalytics = false
     @State private var showingDailyReview = false
     @State private var showingPodcastStudio = false
@@ -149,7 +150,7 @@ struct HomeView: View {
           await viewModel.refresh()
         }
         .sheet(isPresented: $showingPaywall) {
-            PaywallView()
+            PaywallView(reason: paywallReason)
                 .environmentObject(sessionStore)
         }
         .sheet(isPresented: $showingAnalytics) {
@@ -402,6 +403,7 @@ struct HomeView: View {
             HStack(spacing: 16) {
                 if !subscriptionManager.isPro {
                     Button {
+                        paywallReason = .general
                         showingPaywall = true
                     } label: {
                         Image(systemName: "crown.fill")
@@ -436,6 +438,7 @@ struct HomeView: View {
     
     private var limitWarningCard: some View {
         Button {
+            paywallReason = .bookmarkLimit
             showingPaywall = true
         } label: {
             HStack(spacing: 16) {

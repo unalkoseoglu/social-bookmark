@@ -21,7 +21,7 @@ struct CategoriesManagementView: View {
     @State private var categoryToDelete: Category?
     
     @State private var showingPaywall = false
-    @State private var paywallReason = ""
+    @State private var paywallReason: PaywallReason = .categoryLimit
     
     // MARK: - Body
     
@@ -114,7 +114,7 @@ struct CategoriesManagementView: View {
                         if UsageLimitService.shared.canAddCategory(context: modelContext) {
                             showingAddCategory = true
                         } else {
-                            paywallReason = LanguageManager.shared.localized("pro.limit.message")
+                            paywallReason = .categoryLimit
                             showingPaywall = true
                         }
                     } label: {
