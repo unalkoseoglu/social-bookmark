@@ -1159,6 +1159,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Link Bookmark";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is required to take photos and add images to your bookmarks.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used optionally to deliver region-relevant notifications and reminders while using the app.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Bookmark'a resim eklemek için galeri erişimi gereklidir.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -1213,6 +1214,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Link Bookmark";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is required to take photos and add images to your bookmarks.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used optionally to deliver region-relevant notifications and reminders while using the app.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Bookmark'a resim eklemek için galeri erişimi gereklidir.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
