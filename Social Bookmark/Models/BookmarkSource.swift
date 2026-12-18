@@ -17,21 +17,26 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
     
     var id: String { rawValue }
     
+    /// Localization anahtarı (`LanguageManager.shared.localized` ile kullanılır)
+    var localizationKey: String {
+        switch self {
+        case .twitter: return "source.twitter"
+        case .reddit: return "source.reddit"
+        case .linkedin: return "source.linkedin"
+        case .medium: return "source.medium"
+        case .youtube: return "source.youtube"
+        case .instagram: return "source.instagram"
+        case .github: return "source.github"
+        case .article: return "source.article"
+        case .document: return "source.document"
+        case .manual: return "source.manual"
+        case .other: return "source.other"
+        }
+    }
+
     /// Görünen isim
     var displayName: String {
-        switch self {
-        case .twitter: return String(localized: "source.twitter")
-        case .reddit: return String(localized: "source.reddit")
-        case .linkedin: return String(localized: "source.linkedin")
-        case .medium: return String(localized: "source.medium")
-        case .youtube: return String(localized: "source.youtube")
-        case .instagram: return String(localized: "source.instagram")
-        case .github: return String(localized: "source.github")
-        case .article: return String(localized: "source.article")
-        case .document: return String(localized: "source.document")
-        case .manual: return String(localized: "source.manual")
-        case .other: return String(localized: "source.other")
-        }
+        String(localized: String.LocalizationValue(localizationKey))
     }
     
     /// Platform emoji'si

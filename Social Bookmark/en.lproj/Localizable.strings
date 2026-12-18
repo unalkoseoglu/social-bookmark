@@ -1213,3 +1213,28 @@
 "podcast.confirmation.subtitle" = "Usually takes 2–4 minutes. We'll notify you when it's ready.";
 "podcast.confirmation.go_to_episodes" = "Go to My Podcasts";
 "podcast.confirmation.done" = "Done";
+
+/* Podcast Studio Source Picker Redesign */
+"podcast.sources.empty_hint" = "Select up to 5 items";
+"podcast.sources.selected_count_a11y %lld %lld" = "%lld of %lld items selected";
+"podcast.sources.search_placeholder" = "Search title, domain, or notes";
+"podcast.sources.search_clear" = "Clear search";
+"podcast.sources.filter.all" = "All";
+"podcast.sources.other_group" = "Other";
+"podcast.sources.see_all_count %lld" = "See all (%lld)";
+"podcast.sources.show_less" = "Show less";
+"podcast.sources.select_latest_five" = "Select latest 5";
+"podcast.sources.context_add_latest_five" = "Add 5 newest from this category";
+"podcast.sources.limited_content" = "Limited content";
+"podcast.sources.max_limit_toast" = "You can select up to 5 items";
+"podcast.sources.limit_partial_added %lld" = "5-item limit reached · added %lld";
+"podcast.sources.already_selected_toast" = "Newest items are already selected";
+"podcast.sources.empty_results_title" = "No matching items";
+"podcast.sources.empty_results_subtitle" = "Try another search term or clear the active filter.";
+"podcast.sources.empty_library_title" = "No saved items yet";
+"podcast.sources.empty_library_subtitle" = "Save a bookmark first to turn it into a podcast.";
+"podcast.sources.clear_filter" = "Clear filter";
+"podcast.sources.remove_format %@" = "Remove %@";
+"podcast.sources.selected_value" = "Selected";
+"podcast.sources.not_selected_value" = "Not selected";
+"podcast.settings.expand_hint" = "Expands or collapses episode style, duration, and language settings";

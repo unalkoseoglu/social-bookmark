@@ -393,6 +393,7 @@ struct BookmarkDetailView: View {
         }) {
             PodcastStudioView(
                 bookmarks: studioBookmarks,
+                categories: viewModel.categories,
                 initialSelection: [bookmark.id],
                 onGoToEpisodes: {
                     openEpisodesAfterStudioDismiss = true
@@ -405,6 +406,7 @@ struct BookmarkDetailView: View {
             NavigationStack {
                 PodcastEpisodesListView(
                     bookmarks: studioBookmarks,
+                    categories: viewModel.categories,
                     isPresentedInSheet: true
                 )
             }

@@ -288,6 +288,7 @@ struct PodcastEpisodeListRows: View {
 
 struct PodcastEpisodesListView: View {
     let bookmarks: [Bookmark]
+    var categories: [Category] = []
     var isPresentedInSheet: Bool = false
 
     @Environment(\.dismiss) private var dismiss
@@ -351,7 +352,7 @@ struct PodcastEpisodesListView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showingStudio) {
-            PodcastStudioView(bookmarks: bookmarks)
+            PodcastStudioView(bookmarks: bookmarks, categories: categories)
                 .environmentObject(sessionStore)
                 .environmentObject(podcastPlayer)
         }

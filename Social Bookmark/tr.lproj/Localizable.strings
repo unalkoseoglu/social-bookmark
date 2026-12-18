@@ -1169,3 +1169,28 @@
 "podcast.confirmation.subtitle" = "Genelde 2–4 dakika sürer. Hazır olunca haber vereceğiz.";
 "podcast.confirmation.go_to_episodes" = "Podcastlerim'e git";
 "podcast.confirmation.done" = "Tamam";
+
+/* Podcast Studio Source Picker Redesign */
+"podcast.sources.empty_hint" = "En fazla 5 içerik seç";
+"podcast.sources.selected_count_a11y %lld %lld" = "%lld / %lld içerik seçili";
+"podcast.sources.search_placeholder" = "Başlık, alan adı veya not ara";
+"podcast.sources.search_clear" = "Aramayı temizle";
+"podcast.sources.filter.all" = "Tümü";
+"podcast.sources.other_group" = "Diğer";
+"podcast.sources.see_all_count %lld" = "Tümünü gör (%lld)";
+"podcast.sources.show_less" = "Daha az göster";
+"podcast.sources.select_latest_five" = "Son 5'i seç";
+"podcast.sources.context_add_latest_five" = "Bu kategoriden en yeni 5'i ekle";
+"podcast.sources.limited_content" = "Sınırlı içerik";
+"podcast.sources.max_limit_toast" = "En fazla 5 içerik seçebilirsin";
+"podcast.sources.limit_partial_added %lld" = "5 sınırına ulaşıldı · %lld içerik eklendi";
+"podcast.sources.already_selected_toast" = "En yeni içerikler zaten seçili";
+"podcast.sources.empty_results_title" = "Eşleşen içerik yok";
+"podcast.sources.empty_results_subtitle" = "Farklı bir arama kelimesi dene veya filtreyi temizle.";
+"podcast.sources.empty_library_title" = "Henüz kayıtlı içerik yok";
+"podcast.sources.empty_library_subtitle" = "Podcast oluşturmak için önce yer işareti kaydet.";
+"podcast.sources.clear_filter" = "Filtreyi temizle";
+"podcast.sources.remove_format %@" = "Seçimden çıkar: %@";
+"podcast.sources.selected_value" = "Seçili";
+"podcast.sources.not_selected_value" = "Seçili değil";
+"podcast.settings.expand_hint" = "Bölüm tarzı, süre ve dil ayarlarını açar veya kapatır";

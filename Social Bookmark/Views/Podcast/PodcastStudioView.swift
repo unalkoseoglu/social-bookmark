@@ -1,7 +1,10 @@
+import SwiftData
 import SwiftUI
+import UIKit
 
 struct PodcastStudioView: View {
     let bookmarks: [Bookmark]
+    let categories: [Category]
     let initialSelection: Set<UUID>
     var onGoToEpisodes: (() -> Void)?
 
@@ -13,11 +16,17 @@ struct PodcastStudioView: View {
     @ObservedObject private var languageManager = LanguageManager.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
 
-    @State private var selectedIDs: Set<UUID>
+    @Query(sort: \Category.order) private var queriedCategories: [Category]
+
+    @State private var sourceViewModel: PodcastStudioViewModel
+    @State private var searchInput = ""
+    @State private var isSettingsExpanded = false
+    @State private var toastMessage: String?
+    @State private var toastTask: Task<Void, Never>?
+
     @State private var style: PodcastStyle = .deepDive
     @State private var duration: PodcastDuration = .medium
     @State private var language = Locale.current.language.languageCode?.identifier == "tr" ? "tr" : "en"
-    @State private var searchText = ""
     @State private var isSubmitting = false
     @State private var submittedEpisode: PodcastEpisode?
     @State private var errorMessage: String?
@@ -27,22 +36,25 @@ struct PodcastStudioView: View {
 
     init(
         bookmarks: [Bookmark],
+        categories: [Category] = [],
         initialSelection: Set<UUID> = [],
         onGoToEpisodes: (() -> Void)? = nil
     ) {
         self.bookmarks = bookmarks
+        self.categories = categories
         self.initialSelection = initialSelection
         self.onGoToEpisodes = onGoToEpisodes
-        let validIDs = Set(bookmarks.map(\.id))
-        _selectedIDs = State(initialValue: initialSelection.intersection(validIDs))
+        _sourceViewModel = State(
+            initialValue: PodcastStudioViewModel(
+                bookmarks: bookmarks,
+                categories: categories,
+                initialSelection: initialSelection
+            )
+        )
     }
 
-    private var filteredBookmarks: [Bookmark] {
-        guard !searchText.isEmpty else { return bookmarks }
-        return bookmarks.filter {
-            $0.title.localizedCaseInsensitiveContains(searchText) ||
-            $0.note.localizedCaseInsensitiveContains(searchText)
-        }
+    private var effectiveCategories: [Category] {
+        categories.isEmpty ? queriedCategories : categories
     }
 
     private var effectiveEntitlement: PodcastEntitlement {
@@ -54,10 +66,17 @@ struct PodcastStudioView: View {
 
     private var actionState: PodcastStudioActionState {
         PodcastStudioActionState.resolve(
-            selectionCount: selectedIDs.count,
+            selectionCount: sourceViewModel.selectedCount,
             entitlement: effectiveEntitlement,
             isSubmitting: isSubmitting
         )
+    }
+
+    private var settingsSummaryText: String {
+        let styleText = languageManager.localized(style.titleKey)
+        let durationText = languageManager.localized("podcast.minutes_short %lld", Int64(duration.rawValue))
+        let langText = language == "tr" ? "TR" : "EN"
+        return "\(styleText) · \(durationText) · \(langText)"
     }
 
     var body: some View {
@@ -66,7 +85,7 @@ struct PodcastStudioView: View {
                 if submittedEpisode != nil {
                     confirmationView
                 } else {
-                    studioForm
+                    studioContent
                 }
             }
             .navigationTitle(languageManager.localized("podcast.title"))
@@ -109,10 +128,20 @@ struct PodcastStudioView: View {
                 store.syncLocalProStatus(subscriptionManager.isPro)
                 duration = PodcastStudioActionState.sanitizedDuration(duration, entitlement: effectiveEntitlement)
                 store.resumePendingEpisodes()
+                syncSourceViewModel()
             }
             .task {
                 let resolved = await store.refreshEntitlement(localIsPro: subscriptionManager.isPro)
                 duration = PodcastStudioActionState.sanitizedDuration(duration, entitlement: resolved)
+            }
+            .onChange(of: queriedCategories.map(\.id)) { _, _ in
+                syncSourceViewModel()
+            }
+            .onChange(of: bookmarks.map(\.id)) { _, _ in
+                syncSourceViewModel()
+            }
+            .onChange(of: languageManager.refreshID) { _, _ in
+                syncSourceViewModel()
             }
             .onChange(of: subscriptionManager.isPro) { _, isPro in
                 store.syncLocalProStatus(isPro)
@@ -127,37 +156,316 @@ struct PodcastStudioView: View {
             }
             .onDisappear {
                 store.isStudioPresented = false
+                toastTask?.cancel()
             }
         }
     }
 
-    // MARK: - Studio Form
+    // MARK: - Main Studio Layout (1: Sources, 2: Compact Settings + Fixed CTA)
 
-    private var studioForm: some View {
-        Form {
-            settingsSection
-            sourcesSection
-            disclosureSection
+    private var studioContent: some View {
+        VStack(spacing: 0) {
+            sourcesHeaderBar
+
+            Divider()
+
+            sourcesScrollList
         }
-        .searchable(text: $searchText, prompt: Text(languageManager.localized("podcast.search")))
+        .background(Color(.systemGroupedBackground))
+        .overlay(alignment: .bottom) {
+            if let toastMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+
+                    Text(toastMessage)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(.regularMaterial, in: Capsule())
+                .shadow(color: .black.opacity(0.14), radius: 8, x: 0, y: 4)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: toastMessage)
         .safeAreaInset(edge: .bottom) {
+            bottomSettingsAndActionDock
+        }
+    }
+
+    private var sourcesHeaderBar: some View {
+        VStack(spacing: 10) {
+            PodcastSelectedSourcesStrip(
+                selectedItems: sourceViewModel.selectedItems,
+                maxCount: PodcastStudioViewModel.maxSelectionCount
+            ) { id in
+                triggerSelectionHaptic()
+                sourceViewModel.removeSelection(id)
+            }
+            .padding(.horizontal, 16)
+
+            PodcastSourceSearchBar(text: $searchInput)
+                .padding(.horizontal, 16)
+                .onChange(of: searchInput) { _, newValue in
+                    sourceViewModel.setSearchText(newValue)
+                }
+
+            PodcastSourceFilterBar(
+                selectedFilter: sourceViewModel.selectedFilter,
+                categories: sourceViewModel.availableCategories,
+                sources: sourceViewModel.availableSources,
+                onSelectFilter: { filter in
+                    sourceViewModel.setFilter(filter)
+                },
+                onAddLatestFiveFromCategory: { categoryID in
+                    handleQuickSelectCategory(categoryID)
+                }
+            )
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private var sourcesScrollList: some View {
+        ScrollView {
+            if sourceViewModel.totalBookmarkCount == 0 {
+                emptyLibraryView
+                    .padding(.horizontal, 24)
+                    .padding(.top, 48)
+            } else if sourceViewModel.isGroupedMode {
+                LazyVStack(spacing: 18) {
+                    ForEach(sourceViewModel.cachedSections) { section in
+                        PodcastSourceSectionCard(
+                            section: section,
+                            visibleItems: sourceViewModel.visibleItems(for: section),
+                            isExpanded: sourceViewModel.isSectionExpanded(section.id),
+                            selectedIDs: sourceViewModel.selectedIDs,
+                            isAtSelectionLimit: sourceViewModel.isAtSelectionLimit,
+                            onToggleItem: { id in
+                                handleToggleItem(id)
+                            },
+                            onSelectLatestFive: {
+                                handleQuickSelectSection(section)
+                            },
+                            onToggleExpand: {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    sourceViewModel.toggleSectionExpanded(section.id)
+                                }
+                            }
+                        )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            } else if sourceViewModel.cachedFlatItems.isEmpty {
+                emptyFilteredResultsView
+                    .padding(.horizontal, 24)
+                    .padding(.top, 48)
+            } else {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(sourceViewModel.cachedFlatItems.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 {
+                            Divider()
+                                .padding(.leading, 72)
+                        }
+
+                        PodcastSourceRow(
+                            item: item,
+                            isSelected: sourceViewModel.selectedIDs.contains(item.id),
+                            isDimmed: sourceViewModel.isAtSelectionLimit && !sourceViewModel.selectedIDs.contains(item.id)
+                        ) {
+                            handleToggleItem(item.id)
+                        }
+                    }
+                }
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var emptyLibraryView: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "bookmark.slash")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            Text(languageManager.localized("podcast.sources.empty_library_title"))
+                .font(.headline)
+                .multilineTextAlignment(.center)
+
+            Text(languageManager.localized("podcast.sources.empty_library_subtitle"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var emptyFilteredResultsView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            Text(languageManager.localized("podcast.sources.empty_results_title"))
+                .font(.headline)
+                .multilineTextAlignment(.center)
+
+            Text(languageManager.localized("podcast.sources.empty_results_subtitle"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button {
+                searchInput = ""
+                sourceViewModel.resetFilters()
+            } label: {
+                Text(languageManager.localized("podcast.sources.clear_filter"))
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .tint(.indigo)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Section 2: Episode Settings + Bottom Primary Action
+
+    private var bottomSettingsAndActionDock: some View {
+        VStack(spacing: 0) {
+            Divider()
+
+            episodeSettingsPanel
+
+            Divider()
+
             bottomActionBar
         }
+        .background(.bar)
     }
 
-    private var settingsSection: some View {
-        Section(languageManager.localized("podcast.settings")) {
-            Picker(languageManager.localized("podcast.style"), selection: $style) {
-                ForEach(PodcastStyle.allCases) { style in
-                    Text(languageManager.localized(style.titleKey)).tag(style)
+    private var episodeSettingsPanel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isSettingsExpanded.toggle()
                 }
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.indigo)
+                            .accessibilityHidden(true)
+
+                        Text(languageManager.localized("podcast.settings"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Spacer(minLength: 6)
+
+                            Text(settingsSummaryText)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+
+                        if dynamicTypeSize.isAccessibilitySize {
+                            Spacer(minLength: 6)
+                        }
+
+                        Image(systemName: isSettingsExpanded ? "chevron.down" : "chevron.up")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Text(settingsSummaryText)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(languageManager.localized("podcast.settings.expand_hint"))
 
-            durationRow
+            if isSettingsExpanded {
+                VStack(alignment: .leading, spacing: 12) {
+                    styleSelectorRow
+                    durationRow
+                    languageSelectorRow
 
-            Picker(languageManager.localized("podcast.language"), selection: $language) {
-                Text("Türkçe").tag("tr")
-                Text("English").tag("en")
+                    Label(languageManager.localized("podcast.ai_disclosure"), systemImage: "sparkles")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+                .padding(.bottom, 12)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var styleSelectorRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(languageManager.localized("podcast.style"))
+                    .font(.subheadline)
+                styleButtons
+            }
+        } else {
+            HStack(spacing: 12) {
+                Text(languageManager.localized("podcast.style"))
+                    .font(.subheadline)
+                Spacer(minLength: 8)
+                styleButtons
+            }
+        }
+    }
+
+    private var styleButtons: some View {
+        FlowLayout(spacing: 6) {
+            ForEach(PodcastStyle.allCases) { option in
+                let isSelected = style == option
+                Button {
+                    style = option
+                } label: {
+                    Text(languageManager.localized(option.titleKey))
+                        .font(.caption.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            isSelected
+                                ? Color.indigo
+                                : Color(.tertiarySystemGroupedBackground),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
     }
@@ -165,14 +473,15 @@ struct PodcastStudioView: View {
     @ViewBuilder
     private var durationRow: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(languageManager.localized("podcast.duration"))
+                    .font(.subheadline)
                 durationButtons
             }
-            .padding(.vertical, 2)
         } else {
             HStack(spacing: 12) {
                 Text(languageManager.localized("podcast.duration"))
+                    .font(.subheadline)
                 Spacer(minLength: 8)
                 durationButtons
             }
@@ -228,45 +537,46 @@ struct PodcastStudioView: View {
         }
     }
 
-    private var sourcesSection: some View {
-        Section {
-            ForEach(filteredBookmarks) { bookmark in
-                Button {
-                    toggle(bookmark.id)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: selectedIDs.contains(bookmark.id) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(selectedIDs.contains(bookmark.id) ? .indigo : .secondary)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(bookmark.title)
-                                .foregroundStyle(.primary)
-                                .lineLimit(2)
-                            Text(bookmark.source.displayName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selectedIDs.contains(bookmark.id) ? .isSelected : [])
+    @ViewBuilder
+    private var languageSelectorRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(languageManager.localized("podcast.language"))
+                    .font(.subheadline)
+                languageButtons
             }
-        } header: {
-            HStack {
-                Text(languageManager.localized("podcast.sources"))
-                Spacer()
-                Text("\(selectedIDs.count)/5")
+        } else {
+            HStack(spacing: 12) {
+                Text(languageManager.localized("podcast.language"))
+                    .font(.subheadline)
+                Spacer(minLength: 8)
+                languageButtons
             }
-        } footer: {
-            Text(languageManager.localized("podcast.sources.help"))
         }
     }
 
-    private var disclosureSection: some View {
-        Section {
-            Label(languageManager.localized("podcast.ai_disclosure"), systemImage: "sparkles")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+    private var languageButtons: some View {
+        FlowLayout(spacing: 6) {
+            ForEach([("tr", "Türkçe"), ("en", "English")], id: \.0) { code, title in
+                let isSelected = language == code
+                Button {
+                    language = code
+                } label: {
+                    Text(title)
+                        .font(.caption.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? Color.white : Color.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(
+                            isSelected
+                                ? Color.indigo
+                                : Color(.tertiarySystemGroupedBackground),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
         }
     }
 
@@ -307,10 +617,6 @@ struct PodcastStudioView: View {
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 12)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Divider()
-        }
     }
 
     // MARK: - Post-Submit Confirmation View
@@ -383,12 +689,72 @@ struct PodcastStudioView: View {
 
     // MARK: - Actions
 
-    private func toggle(_ id: UUID) {
-        if selectedIDs.contains(id) {
-            selectedIDs.remove(id)
-        } else if selectedIDs.count < 5 {
-            selectedIDs.insert(id)
+    private func syncSourceViewModel() {
+        sourceViewModel.configure(
+            bookmarks: bookmarks,
+            categories: effectiveCategories,
+            locale: languageManager.currentLanguage.locale
+        )
+    }
+
+    private func handleToggleItem(_ id: UUID) {
+        let feedback = sourceViewModel.toggleSelection(for: id)
+        applySelectionFeedback(feedback)
+    }
+
+    private func handleQuickSelectSection(_ section: PodcastSourceSection) {
+        let feedback = sourceViewModel.selectLatest(inSection: section)
+        applySelectionFeedback(feedback)
+    }
+
+    private func handleQuickSelectCategory(_ categoryID: UUID) {
+        let feedback = sourceViewModel.selectLatest(inCategory: categoryID)
+        applySelectionFeedback(feedback)
+    }
+
+    private func applySelectionFeedback(_ feedback: PodcastSelectionFeedback) {
+        switch feedback {
+        case .selected, .deselected:
+            triggerSelectionHaptic()
+        case .limitReached:
+            triggerWarningHaptic()
+            showToast(languageManager.localized("podcast.sources.max_limit_toast"))
+        case .batchAdded(let count, let truncatedByLimit):
+            if truncatedByLimit {
+                triggerWarningHaptic()
+                showToast(
+                    languageManager.localized(
+                        "podcast.sources.limit_partial_added %lld",
+                        Int64(count)
+                    )
+                )
+            } else {
+                triggerSelectionHaptic()
+            }
+        case .batchAlreadySelected:
+            triggerSelectionHaptic()
+            showToast(languageManager.localized("podcast.sources.already_selected_toast"))
         }
+    }
+
+    private func showToast(_ message: String) {
+        toastTask?.cancel()
+        toastMessage = message
+        toastTask = Task {
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            guard !Task.isCancelled else { return }
+            toastMessage = nil
+        }
+    }
+
+    private func triggerSelectionHaptic() {
+        let generator = UISelectionFeedbackGenerator()
+        generator.selectionChanged()
+    }
+
+    private func triggerWarningHaptic() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.warning)
     }
 
     private func handlePrimaryAction() {
@@ -408,7 +774,7 @@ struct PodcastStudioView: View {
         )
         duration = effectiveDuration
 
-        let selected = bookmarks.filter { selectedIDs.contains($0.id) }
+        let selected = sourceViewModel.selectedBookmarks
         isSubmitting = true
 
         Task {
@@ -419,7 +785,7 @@ struct PodcastStudioView: View {
                     duration: effectiveDuration,
                     language: language
                 )
-                selectedIDs.removeAll()
+                sourceViewModel.clearSelection()
                 submittedEpisode = episode
             } catch PodcastGenerationError.trialUsed(let message) {
                 let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)

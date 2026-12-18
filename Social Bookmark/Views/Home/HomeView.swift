@@ -166,6 +166,7 @@ struct HomeView: View {
         }) {
             PodcastStudioView(
                 bookmarks: viewModel.bookmarks,
+                categories: viewModel.categories,
                 onGoToEpisodes: {
                     shouldOpenPodcastEpisodesAfterStudio = true
                 }
@@ -177,6 +178,7 @@ struct HomeView: View {
             NavigationStack {
                 PodcastEpisodesListView(
                     bookmarks: viewModel.bookmarks,
+                    categories: viewModel.categories,
                     isPresentedInSheet: true
                 )
             }

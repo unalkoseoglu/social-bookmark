@@ -245,60 +245,65 @@ struct EnhancedBookmarkRow: View {
     
     @ViewBuilder
     private var thumbnailView: some View {
-        if let imageData = bookmark.imageData,
-           let uiImage = UIImage(data: imageData) {
-            // Local image var - direkt göster
-            Image(uiImage: uiImage)
-                .resizable()
-                .scaledToFill()
-                .frame(width: thumbnailSize, height: thumbnailSize)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color(.systemGray5), lineWidth: 0.5)
-                )
-        } else if let imageUrl = bookmark.imageUrls?.first {
-            // Cloud-only image - lazy load
-            CachedAsyncImage(url: imageUrl) { image in
-                image
+        BookmarkThumbnailView(
+            imageData: bookmark.imageData,
+            imageUrl: bookmark.imageUrls?.first,
+            source: bookmark.source,
+            size: thumbnailSize,
+            cornerRadius: 12
+        )
+    }
+}
+
+/// HomeView ve Podcast Stüdyo satırlarında paylaşılan küçük önizleme/ikon bileşeni.
+struct BookmarkThumbnailView: View {
+    let imageData: Data?
+    let imageUrl: String?
+    let source: BookmarkSource
+    let size: CGFloat
+    var cornerRadius: CGFloat = 12
+
+    var body: some View {
+        Group {
+            if let imageData,
+               let uiImage = UIImage(data: imageData) {
+                Image(uiImage: uiImage)
                     .resizable()
                     .scaledToFill()
-            } placeholder: {
-                ZStack {
-                    Color(.systemGray6)
-                    ProgressView()
-                        .scaleEffect(0.6)
+            } else if let imageUrl {
+                CachedAsyncImage(url: imageUrl) { image in
+                    image
+                        .resizable()
+                        .scaledToFill()
+                } placeholder: {
+                    ZStack {
+                        Color(.systemGray6)
+                        ProgressView()
+                            .scaleEffect(0.6)
+                    }
+                } failure: {
+                    fallbackIcon
                 }
-            } failure: {
+            } else {
                 fallbackIcon
             }
-            .frame(width: thumbnailSize, height: thumbnailSize)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color(.systemGray5), lineWidth: 0.5)
-            )
-        } else {
-            // Fallback - image yoksa direkt göster
-            fallbackIcon
-                .frame(width: thumbnailSize, height: thumbnailSize)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color(.systemGray5), lineWidth: 0.5)
-                )
         }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .stroke(Color(.systemGray5), lineWidth: 0.5)
+        )
     }
-    
-    @ViewBuilder
+
     private var fallbackIcon: some View {
         ZStack {
-            bookmark.source.color.opacity(0.15)
-            Image(systemName: bookmark.source.systemIcon)
+            source.color.opacity(0.15)
+            Image(systemName: source.systemIcon)
                 .resizable()
                 .scaledToFit()
-                .frame(width: thumbnailSize * 0.42, height: thumbnailSize * 0.42)
-                .foregroundStyle(bookmark.source.color)
+                .frame(width: size * 0.42, height: size * 0.42)
+                .foregroundStyle(source.color)
         }
     }
 }

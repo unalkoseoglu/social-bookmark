@@ -37,7 +37,7 @@ struct SmartListsOverview: View {
                 }
 
                 NavigationLink {
-                    PodcastEpisodesListView(bookmarks: viewModel.bookmarks)
+                    PodcastEpisodesListView(bookmarks: viewModel.bookmarks, categories: viewModel.categories)
                 } label: {
                     PodcastLibraryCard(episodes: podcastStore.episodes)
                 }
