@@ -1247,6 +1247,7 @@
 "paywall.preview.item_1" = "M5 MacBook incelemesi";
 "paywall.preview.item_2" = "SwiftUI liste ipuçları";
 "paywall.preview.item_3" = "Verimlilik uygulamaları";
+"paywall.scroll_hint" = "Tüm özellikler";
 "paywall.preview.summary_2" = "Önemli noktalar madde madde";
 "paywall.preview.summary_1" = "Ana fikir tek cümlede";
 "paywall.preview.summary_label" = "AI ÖZET";

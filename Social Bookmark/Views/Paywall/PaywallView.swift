@@ -59,36 +59,172 @@ struct PaywallCloseButton: View {
     }
 }
 
-/// Product preview: a small, real-looking piece of the app that matches why the paywall opened.
+/// Product preview slider: pieces of the app that rotate on their own,
+/// starting with the one that matches why the paywall opened.
 struct PaywallHeroHeader: View {
     let reason: PaywallReason
 
-    var body: some View {
-        ZStack {
-            RadialGradient(
-                colors: [Color.white.opacity(0.13), Color.white.opacity(0)],
-                center: .center,
-                startRadius: 0,
-                endRadius: 150
-            )
-            .frame(width: 340, height: 340)
-            .allowsHitTesting(false)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var index = 0
 
-            Group {
-                switch reason {
-                case .podcast:
-                    PaywallPodcastPreview()
-                case .aiSummary, .document, .ocr:
-                    PaywallSummaryPreview()
-                default:
-                    PaywallStackPreview()
+    private enum Slide: Hashable { case podcast, summary, stack }
+
+    private var slides: [Slide] {
+        let first: Slide
+        switch reason {
+        case .podcast: first = .podcast
+        case .aiSummary, .document, .ocr: first = .summary
+        default: first = .stack
+        }
+        return [first] + [Slide.stack, .summary, .podcast].filter { $0 != first }
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ZStack {
+                RadialGradient(
+                    colors: [Color.white.opacity(0.13), Color.white.opacity(0)],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: 150
+                )
+                .frame(width: 340, height: 340)
+                .allowsHitTesting(false)
+
+                TabView(selection: $index) {
+                    ForEach(Array(slides.enumerated()), id: \.element) { offset, slide in
+                        slideView(slide)
+                            .frame(maxWidth: 300)
+                            .padding(.horizontal, 32)
+                            .tag(offset)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+            }
+            .frame(height: 200)
+
+            HStack(spacing: 6) {
+                ForEach(slides.indices, id: \.self) { i in
+                    Capsule()
+                        .fill(Color.white.opacity(i == index ? 0.95 : 0.25))
+                        .frame(width: i == index ? 18 : 6, height: 6)
                 }
             }
-            .frame(maxWidth: 300)
-            .padding(.horizontal, 32)
+            .animation(.snappy(duration: 0.25), value: index)
         }
-        .frame(height: 200)
         .accessibilityHidden(true)
+        .task(id: index) {
+            guard !reduceMotion else { return }
+            try? await Task.sleep(for: .seconds(3.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.45)) {
+                index = (index + 1) % slides.count
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func slideView(_ slide: Slide) -> some View {
+        switch slide {
+        case .podcast: PaywallPodcastPreview()
+        case .summary: PaywallSummaryPreview()
+        case .stack: PaywallStackPreview()
+        }
+    }
+}
+
+/// Bouncing "there is more below" hint shown until the user scrolls.
+struct PaywallScrollHint: View {
+    let action: () -> Void
+
+    @ObservedObject private var languageManager = LanguageManager.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bounce = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(languageManager.localized("paywall.scroll_hint"))
+                    .font(.footnote.weight(.semibold))
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+                    .offset(y: bounce ? 3 : -1)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(Color(white: 0.16), in: Capsule())
+            .overlay(Capsule().stroke(PaywallPalette.stroke, lineWidth: 0.5))
+            .offset(y: bounce ? 2 : -2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("paywall.scroll_hint")
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
+                bounce = true
+            }
+        }
+    }
+}
+
+/// Scrollable top part shared by the paywall and its sign-in gate:
+/// fades at the bottom edge and shows a scroll hint until the user scrolls.
+struct PaywallScrollArea<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    @State private var contentFrame: CGRect = .zero
+    @State private var viewportHeight: CGFloat = 0
+    @State private var hasScrolled = false
+
+    private var canScroll: Bool { contentFrame.height - viewportHeight > 40 }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 0).id("paywall.top")
+                    content
+                    Color.clear.frame(height: 0).id("paywall.bottom")
+                }
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.onChange(of: geo.frame(in: .named("paywall.scroll")), initial: true) { _, frame in
+                            contentFrame = frame
+                            if frame.minY < -24, !hasScrolled {
+                                withAnimation(.easeOut(duration: 0.2)) { hasScrolled = true }
+                            }
+                        }
+                    }
+                )
+            }
+            .coordinateSpace(name: "paywall.scroll")
+            .scrollBounceBehavior(.basedOnSize)
+            .background(
+                GeometryReader { geo in
+                    Color.clear
+                        .onChange(of: geo.size.height, initial: true) { _, h in viewportHeight = h }
+                }
+            )
+            .mask(
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 36)
+                }
+            )
+            .overlay(alignment: .bottom) {
+                if canScroll && !hasScrolled {
+                    PaywallScrollHint {
+                        withAnimation(.easeInOut(duration: 0.5)) {
+                            proxy.scrollTo("paywall.bottom", anchor: .bottom)
+                        }
+                    }
+                    .padding(.bottom, 6)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+            }
+        }
     }
 }
 
@@ -347,7 +483,7 @@ struct PaywallContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView {
+            PaywallScrollArea {
                 VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 20 : 16) {
                     PaywallHeroHeader(reason: viewModel.reason)
                     PaywallHeadlineSection(
@@ -366,14 +502,6 @@ struct PaywallContentView: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .mask(
-                VStack(spacing: 0) {
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 28)
-                }
-            )
             .accessibilityIdentifier("paywall.benefits_scroll")
 
             bottomPinnedSection

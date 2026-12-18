@@ -58,7 +58,7 @@ struct SignInView: View {
 
     private var paywallSignInContent: some View {
         VStack(spacing: 0) {
-            ScrollView {
+            PaywallScrollArea {
                 VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 20 : 16) {
                     PaywallHeroHeader(reason: paywallReason)
                     PaywallHeadlineSection(
@@ -73,7 +73,6 @@ struct SignInView: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
 
             paywallSignInBottomSection
         }
