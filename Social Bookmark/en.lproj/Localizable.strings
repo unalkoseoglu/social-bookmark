@@ -109,6 +109,7 @@
 "home.empty.add_category_desc" = "Create categories to organize your bookmarks";
 "home.limit.approaching" = "Limit approaching";
 "home.limit.approaching_desc" = "Upgrade to Pro for unlimited space and features.";
+"home.pending_inbox.banner" = "%d bookmark(s) will be added when you upgrade to Pro";
 "home.action.upgrade" = "Upgrade";
 
 // MARK: - Library View

@@ -105,6 +105,7 @@
 "home.empty.add_category_desc" = "Yer işaretlerinizi düzenlemek için kategoriler oluşturun";
 "home.limit.approaching" = "Sınıra yaklaşıyorsunuz";
 "home.limit.approaching_desc" = "Sınırsız alan ve özellikler için Pro'ya yükseltin.";
+"home.pending_inbox.banner" = "%d kayıt Pro'ya geçince eklenecek";
 "home.action.upgrade" = "Yükselt";
 
 // MARK: - Library View

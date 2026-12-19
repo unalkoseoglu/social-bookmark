@@ -80,3 +80,5 @@
 "extension.error.save_failed" = "无法保存书签。您现有的数据未被更改，请重试。";
 "extension.error.limit_title" = "已达到保存上限";
 "extension.error.bookmark_limit" = "免费方案最多支持 50 个书签。请升级至 Pro 或在应用中删除旧书签。";
+"extension.limit.open_app_pro" = "在应用中升级至 Pro";
+"extension.limit.queued_feedback" = "你的书签已暂存，升级至 Pro 后将自动添加。";

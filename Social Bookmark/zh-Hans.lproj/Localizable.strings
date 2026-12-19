@@ -104,6 +104,7 @@
 "home.empty.add_category_desc" = "创建分类来整理您的书签";
 "home.limit.approaching" = "即将达到上限";
 "home.limit.approaching_desc" = "升级至 Pro 版以获得无限空间和更多功能。";
+"home.pending_inbox.banner" = "升级至 Pro 后将添加 %d 个书签";
 "home.action.upgrade" = "升级";
 
 // MARK: - Library View

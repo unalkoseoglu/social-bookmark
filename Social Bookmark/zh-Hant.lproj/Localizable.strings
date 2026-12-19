@@ -105,6 +105,7 @@
 "home.empty.add_category_desc" = "建立分類來整理您的書籤";
 "home.limit.approaching" = "即將達到上限";
 "home.limit.approaching_desc" = "升級至 Pro 版即可獲得無限空間與進階功能。";
+"home.pending_inbox.banner" = "升級至 Pro 後將加入 %d 個書籤";
 "home.action.upgrade" = "升級";
 
 // MARK: - Library View

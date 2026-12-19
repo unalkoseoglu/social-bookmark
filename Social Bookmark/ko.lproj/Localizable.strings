@@ -104,6 +104,7 @@
 "home.empty.add_category_desc" = "북마크 정리를 위해 카테고리를 만드세요";
 "home.limit.approaching" = "제한에 도달함";
 "home.limit.approaching_desc" = "무제한 공간과 기능을 위해 Pro로 업그레이드하세요.";
+"home.pending_inbox.banner" = "Pro로 업그레이드하면 %d개의 북마크가 추가됩니다";
 "home.action.upgrade" = "업그레이드";
 
 // MARK: - Library View

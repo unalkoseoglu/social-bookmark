@@ -105,6 +105,7 @@
 "home.empty.add_category_desc" = "Erstelle Kategorien, um deine Lesezeichen zu ordnen";
 "home.limit.approaching" = "Limit fast erreicht";
 "home.limit.approaching_desc" = "Upgrade auf Pro für unbegrenzten Speicher und mehr Features.";
+"home.pending_inbox.banner" = "%d Lesezeichen werden hinzugefügt, sobald du zu Pro wechselst";
 "home.action.upgrade" = "Upgrade";
 
 // MARK: - Library View

@@ -105,6 +105,7 @@
 "home.empty.add_category_desc" = "أنشئ فئات لتنظيم إشاراتك المرجعية";
 "home.limit.approaching" = "اقتربت من الحد الأقصى";
 "home.limit.approaching_desc" = "قم بالترقية إلى Pro للحصول على مساحة غير محدودة ومميزات أكثر.";
+"home.pending_inbox.banner" = "ستتم إضافة %d إشارة مرجعية عند الترقية إلى Pro";
 "home.action.upgrade" = "ترقية";
 
 // MARK: - Library View

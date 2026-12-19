@@ -8,6 +8,7 @@
 
 import SwiftUI
 import SwiftData
+import Combine
 import OneSignalFramework
 import OSLog
 
@@ -31,6 +32,59 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+// MARK: - Paywall Deep Link Routing
+
+struct PaywallDeepLink: Equatable, Identifiable {
+    let id = UUID()
+    let reason: PaywallReason
+
+    init?(url: URL) {
+        guard url.scheme?.lowercased() == "socialbookmark",
+              url.host?.lowercased() == "paywall" else {
+            return nil
+        }
+
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let rawReason = components?.queryItems?.first(where: { $0.name == "reason" })?.value
+        self.reason = Self.resolveReason(from: rawReason)
+    }
+
+    private static func resolveReason(from raw: String?) -> PaywallReason {
+        switch raw {
+        case "bookmark_limit", "bookmarkLimit":
+            return .bookmarkLimit
+        case "category_limit", "categoryLimit":
+            return .categoryLimit
+        case "ai_summary", "aiSummary":
+            return .aiSummary
+        case "podcast":
+            return .podcast
+        case "sync":
+            return .sync
+        case "document":
+            return .document
+        case "ocr":
+            return .ocr
+        default:
+            return .bookmarkLimit
+        }
+    }
+}
+
+@MainActor
+final class PaywallDeepLinkCoordinator: ObservableObject {
+    static let shared = PaywallDeepLinkCoordinator()
+    @Published var pending: PaywallDeepLink?
+
+    /// Returns true when the URL was a paywall deep link.
+    @discardableResult
+    func handle(_ url: URL) -> Bool {
+        guard let link = PaywallDeepLink(url: url) else { return false }
+        pending = link
+        return true
+    }
+}
+
 @available(iOS 17.0, *)
 @main
 struct Social_BookmarkApp: App {
@@ -45,6 +99,7 @@ struct Social_BookmarkApp: App {
     
     @ObservedObject private var languageManager = LanguageManager.shared
     @ObservedObject private var browserPairing = BrowserPairingCoordinator.shared
+    @ObservedObject private var paywallDeepLink = PaywallDeepLinkCoordinator.shared
     
     // MARK: - Initialization
     
@@ -79,9 +134,17 @@ struct Social_BookmarkApp: App {
             }
                 .environment(\.locale, languageManager.currentLanguage.locale)
                 .id(languageManager.refreshID)
-                // socialbookmark://pair?... (browser extension QR scanned with the Camera app)
-                .onOpenURL { browserPairing.handle($0) }
+                // socialbookmark://pair?... (browser extension QR) & socialbookmark://paywall?reason=...
+                .onOpenURL { url in
+                    if !browserPairing.handle(url) {
+                        paywallDeepLink.handle(url)
+                    }
+                }
                 .sheet(item: $browserPairing.pending) { BrowserPairingSheet(request: $0) }
+                .sheet(item: $paywallDeepLink.pending) { link in
+                    PaywallView(reason: link.reason)
+                        .environmentObject(SessionStore.shared)
+                }
         }
     }
 
@@ -174,17 +237,31 @@ private struct StartupFailureView: View {
 struct LanguageWrapperView: View {
     let modelContainer: ModelContainer
     let homeViewModel: HomeViewModel
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var subscriptionManager = SubscriptionManager.shared
     
     var body: some View {
         RootView(homeViewModel: homeViewModel)
             .onAppear {
                 SyncService.shared.configure(modelContext: modelContainer.mainContext)
-                
-                // Process any pending inbox payloads from Share Extension
-                Task {
-                    let inboxService = InboxProcessingService(modelContext: modelContainer.mainContext)
-                    await inboxService.processPendingPayloads()
+                processInbox()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    processInbox()
                 }
             }
+            .onChange(of: subscriptionManager.isPro) { _, isPro in
+                if isPro {
+                    processInbox()
+                }
+            }
+    }
+
+    private func processInbox() {
+        Task {
+            let inboxService = InboxProcessingService(modelContext: modelContainer.mainContext)
+            await inboxService.processPendingPayloads()
+        }
     }
 }

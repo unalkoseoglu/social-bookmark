@@ -16,6 +16,8 @@ struct HomeView: View {
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var pendingInboxCount = 0
     @State private var showingFavorites = false
     @State private var showingPaywall = false
     @State private var paywallReason: PaywallReason = .general
@@ -62,6 +64,12 @@ struct HomeView: View {
                 headerSection
                     .padding(.horizontal, 16)
                 
+                // Bekleyen inbox kayıtları varsa ve kullanıcı ücretsizse bilgi kartı
+                if !subscriptionManager.isPro && pendingInboxCount > 0 {
+                    pendingInboxCard
+                        .padding(.horizontal, 16)
+                }
+
                 // Pro Limit Uyarısı (Eğer free kullanıcı ve limit dolmak üzereyse)
                 if !subscriptionManager.isPro && viewModel.totalCount >= (UsageLimitService.Limits.freeBookmarkLimit - 10) {
                     limitWarningCard
@@ -194,6 +202,19 @@ struct HomeView: View {
         .id(languageManager.refreshID)
         .onAppear {
             Logger.app.logDebug("🏠 [HomeView] onAppear - loading data")
+            viewModel.loadData()
+            pendingInboxCount = InboxProcessingService.pendingCount()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                pendingInboxCount = InboxProcessingService.pendingCount()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .inboxPendingCountDidChange)) { _ in
+            pendingInboxCount = InboxProcessingService.pendingCount()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .inboxDidProcessBookmarks)) { _ in
+            pendingInboxCount = InboxProcessingService.pendingCount()
             viewModel.loadData()
         }
         .task {
@@ -435,6 +456,41 @@ struct HomeView: View {
         }
     }
     
+    // MARK: - Pending Inbox Card
+
+    private var pendingInboxCard: some View {
+        Button {
+            paywallReason = .bookmarkLimit
+            showingPaywall = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "tray.full.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+
+                Text(String(format: languageManager.localized("home.pending_inbox.banner"), pendingInboxCount))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Limit Warning Card
     
     private var limitWarningCard: some View {

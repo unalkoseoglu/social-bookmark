@@ -79,3 +79,5 @@
 "extension.error.save_failed" = "Yer imi kaydedilemedi. Mevcut verileriniz değiştirilmedi. Lütfen tekrar deneyin.";
 "extension.error.limit_title" = "Kayıt Sınırı Doldu";
 "extension.error.bookmark_limit" = "Ücretsiz planda en fazla 50 kayıt. Pro'ya geç ya da uygulamadan eski kayıtları sil.";
+"extension.limit.open_app_pro" = "Uygulamada Pro'ya geç";
+"extension.limit.queued_feedback" = "Kaydın bekletiliyor; Pro'ya geçince otomatik eklenecek.";

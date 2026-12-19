@@ -3,7 +3,12 @@ import XCTest
 
 final class ExtensionRootViewTests: XCTestCase {
     func testShareExtensionBookmarkLimitStringsExistInAllLanguages() {
-        let keys = ["extension.error.limit_title", "extension.error.bookmark_limit"]
+        let keys = [
+            "extension.error.limit_title",
+            "extension.error.bookmark_limit",
+            "extension.limit.open_app_pro",
+            "extension.limit.queued_feedback"
+        ]
         let languages = ["tr", "en", "de", "ar", "ko", "zh-Hans", "zh-Hant"]
 
         for lang in languages {
