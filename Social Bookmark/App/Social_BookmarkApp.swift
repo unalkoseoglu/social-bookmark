@@ -119,6 +119,7 @@ struct Social_BookmarkApp: App {
 
     private static func configureDataServices(with modelContainer: ModelContainer) {
         AccountMigrationService.shared.configure(modelContext: modelContainer.mainContext)
+        MissingImageRecoveryService.shared.configure(modelContext: modelContainer.mainContext)
     }
 
     private func retryModelContainer() {

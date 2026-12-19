@@ -1067,15 +1067,21 @@ struct BookmarkDetailView: View {
         await MainActor.run { isLoadingImages = true }
         
         var images: [UIImage] = []
+        var failedFirstURL: String?
         for path in imageUrls {
             if let image = await ImageUploadService.shared.loadImage(from: path) {
                 images.append(image)
+            } else if failedFirstURL == nil {
+                failedFirstURL = path
             }
         }
         
         await MainActor.run {
             loadedImages = images
             isLoadingImages = false
+            if images.isEmpty, let failedFirstURL {
+                MissingImageRecoveryService.shared.scheduleRecoveryIfNeeded(for: bookmark, failedURL: failedFirstURL)
+            }
         }
     }
     

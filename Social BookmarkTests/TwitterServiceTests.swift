@@ -168,6 +168,174 @@ final class TwitterServiceTests: XCTestCase {
         XCTAssertTrue(tweet.fullText.contains("Test User"))
         XCTAssertTrue(tweet.fullText.contains("Hello World!"))
     }
+
+    // MARK: - Translation & X Article Tests (B6)
+
+    func testDecodeTweet_WithTranslation_FormatsTranslatedFirstAndOriginalBelow() throws {
+        let json = """
+        {
+          "code": 200,
+          "message": "OK",
+          "tweet": {
+            "id": "20",
+            "text": "just setting up my twttr",
+            "lang": "en",
+            "author": {
+              "name": "jack",
+              "screen_name": "jack",
+              "avatar_url": "https://pbs.twimg.com/profile_images/test.jpg"
+            },
+            "translation": {
+              "text": "sadece twttr'mi kuruyorum",
+              "source_lang": "en",
+              "target_lang": "tr",
+              "provider": "google"
+            }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/jack/status/20")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "tr")
+
+        XCTAssertEqual(tweet.language, "en")
+        XCTAssertEqual(tweet.translatedText, "sadece twttr'mi kuruyorum")
+        XCTAssertTrue(tweet.text.hasPrefix("sadece twttr'mi kuruyorum"))
+        XCTAssertTrue(tweet.text.contains("Orijinal:"))
+        XCTAssertTrue(tweet.text.contains("just setting up my twttr"))
+        XCTAssertEqual(tweet.shortSummary, "sadece twttr'mi kuruyorum")
+    }
+
+    func testDecodeTweet_WithoutTranslation_KeepsOriginalTextOnly() throws {
+        let json = """
+        {
+          "code": 200,
+          "tweet": {
+            "id": "21",
+            "text": "Merhaba dunya",
+            "lang": "tr",
+            "author": { "name": "Test", "screen_name": "test" }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/test/status/21")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "tr")
+
+        XCTAssertNil(tweet.translatedText)
+        XCTAssertEqual(tweet.text, "Merhaba dunya")
+        XCTAssertFalse(tweet.text.contains("Orijinal:"))
+    }
+
+    func testDecodeTweet_XArticleWithBlocksAndUnknownFields() throws {
+        let json = """
+        {
+          "code": 200,
+          "tweet": {
+            "id": "999",
+            "text": "https://t.co/article",
+            "lang": "en",
+            "author": { "name": "Author", "screen_name": "author" },
+            "article": {
+              "title": "Deep Dive into SwiftData",
+              "preview_text": "Short preview",
+              "unknown_future_field": { "nested": [1, 2, 3] },
+              "cover_media": {
+                "media_info": {
+                  "original_img_url": "https://pbs.twimg.com/media/cover.jpg"
+                }
+              },
+              "content": {
+                "blocks": [
+                  { "text": "First paragraph.", "type": "unstyled" },
+                  { "text": "   " },
+                  { "text": "Second paragraph.", "type": "unstyled" }
+                ]
+              }
+            }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/author/status/999")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "en")
+
+        XCTAssertTrue(tweet.isArticle)
+        XCTAssertEqual(tweet.title, "Deep Dive into SwiftData")
+        XCTAssertEqual(tweet.text, "First paragraph.\n\nSecond paragraph.")
+        XCTAssertEqual(tweet.firstImageURL?.absoluteString, "https://pbs.twimg.com/media/cover.jpg")
+    }
+
+    func testDecodeTweet_XArticleWithoutBlocks_FallsBackToPreviewAndStringCover() throws {
+        let json = """
+        {
+          "code": 200,
+          "tweet": {
+            "id": "1000",
+            "text": "fallback tweet text",
+            "lang": "en",
+            "author": { "name": "Author", "screen_name": "author" },
+            "article": {
+              "title": "Preview Only Article",
+              "preview_text": "Here is the preview text.",
+              "cover_media": "https://pbs.twimg.com/media/string-cover.jpg"
+            }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/author/status/1000")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "en")
+
+        XCTAssertTrue(tweet.isArticle)
+        XCTAssertEqual(tweet.title, "Preview Only Article")
+        XCTAssertEqual(tweet.text, "Here is the preview text.")
+        XCTAssertEqual(tweet.firstImageURL?.absoluteString, "https://pbs.twimg.com/media/string-cover.jpg")
+    }
+
+    // MARK: - URLMetadataService Image Extraction Tests (B5)
+
+    func testURLMetadataExtractOGImage_SupportsAttributeOrdersAndEntities() {
+        let baseURL = URL(string: "https://example.com/blog/post")!
+        let html = """
+        <html><head>
+        <meta content="https://cdn.example.com/hero.jpg?w=1200&amp;h=630" property="og:image">
+        </head></html>
+        """
+        let imageURL = URLMetadataService.shared.extractOGImage(from: html, baseURL: baseURL)
+        XCTAssertEqual(imageURL?.absoluteString, "https://cdn.example.com/hero.jpg?w=1200&h=630")
+    }
+
+    func testURLMetadataExtractOGImage_SupportsTwitterImageFallback() {
+        let baseURL = URL(string: "https://example.com/blog/post")!
+        let html = """
+        <html><head>
+        <meta name="twitter:image" content="/images/card.png">
+        </head></html>
+        """
+        let imageURL = URLMetadataService.shared.extractOGImage(from: html, baseURL: baseURL)
+        XCTAssertEqual(imageURL?.absoluteString, "https://example.com/images/card.png")
+    }
+
+    func testURLMetadataYouTubeThumbnailURL() {
+        XCTAssertEqual(
+            URLMetadataService.youtubeThumbnailURL(from: URL(string: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")!)?.absoluteString,
+            "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        )
+        XCTAssertEqual(
+            URLMetadataService.youtubeThumbnailURL(from: URL(string: "https://youtu.be/dQw4w9WgXcQ")!)?.absoluteString,
+            "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        )
+        XCTAssertEqual(
+            URLMetadataService.youtubeThumbnailURL(from: URL(string: "https://www.youtube.com/shorts/abc123")!)?.absoluteString,
+            "https://i.ytimg.com/vi/abc123/hqdefault.jpg"
+        )
+    }
+
+    func testMissingImageRecovery_DetectsOwnStorageURL() {
+        XCTAssertTrue(MissingImageRecoveryService.isOwnStorageURL("https://linkbookmark.tarikmaden.com/storage/bookmarks/images/foo.jpg"))
+        XCTAssertFalse(MissingImageRecoveryService.isOwnStorageURL("https://pbs.twimg.com/media/foo.jpg"))
+    }
     
     // MARK: - Helper Methods
     

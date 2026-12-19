@@ -525,8 +525,8 @@ final class SyncService: ObservableObject {
         // Captured before reading records, so edits made while uploading stay unsent.
         let uploadStartedAt = Date()
 
-        try await uploadCategories(context: context, syncedAt: uploadStartedAt)
-        try await uploadBookmarks(context: context, syncedAt: uploadStartedAt)
+        let failedCategoryIds = await uploadCategories(context: context, syncedAt: uploadStartedAt)
+        try await uploadBookmarks(context: context, syncedAt: uploadStartedAt, failedCategoryIds: failedCategoryIds)
         try context.save()
     }
 
@@ -600,17 +600,18 @@ final class SyncService: ObservableObject {
             ))
         }
 
+        let response: [String: AnyCodable]
         do {
             if !filesToUpload.isEmpty {
                 // Multipart sync
-                let _: [String: AnyCodable] = try await network.upload(
+                response = try await network.upload(
                     endpoint: APIConstants.Endpoints.bookmarksUpsert,
                     files: filesToUpload,
                     additionalFields: ["payload": jsonString]
                 )
             } else {
                 // Standard JSON sync
-                let _: [String: AnyCodable] = try await network.request(
+                response = try await network.request(
                     endpoint: APIConstants.Endpoints.bookmarksUpsert,
                     method: "POST",
                     body: jsonPayload
@@ -624,6 +625,35 @@ final class SyncService: ObservableObject {
             }
             throw error
         }
+
+        if let context = modelContext {
+            let rekeyed = try applyBookmarkUpsertResponse(
+                response,
+                batch: [bookmark],
+                syncedAt: startedAt,
+                omitCategoryForIds: [],
+                in: context
+            )
+            if let replacement = rekeyed.first {
+                let retryPayload = try createBookmarkPayload(replacement)
+                let retryJson = try encoder.encode(["bookmarks": [retryPayload]])
+                let retryResponse: [String: AnyCodable] = try await network.request(
+                    endpoint: APIConstants.Endpoints.bookmarksUpsert,
+                    method: "POST",
+                    body: retryJson
+                )
+                _ = try applyBookmarkUpsertResponse(
+                    retryResponse,
+                    batch: [replacement],
+                    syncedAt: Date(),
+                    omitCategoryForIds: [],
+                    in: context
+                )
+                Logger.sync.info("✅ [SYNC] Rekeyed and synced bookmark: \(replacement.title) (\(replacement.id))")
+                return
+            }
+        }
+
         markBookmarkSynced(id: bookmark.id, at: startedAt)
         Logger.sync.info("✅ [SYNC] Successfully synced bookmark: \(bookmark.title)")
     }
@@ -641,11 +671,26 @@ final class SyncService: ObservableObject {
         let jsonContent = try encoder.encode(["categories": [payload]])
         
         do {
-            let _: [String: AnyCodable] = try await network.request(
+            let response: [String: AnyCodable] = try await network.request(
                 endpoint: APIConstants.Endpoints.categoriesUpsert,
                 method: "POST",
                 body: jsonContent
             )
+            if let context = modelContext {
+                let result = try applyCategoryUpsertResponse(response, batch: [category], syncedAt: startedAt, in: context)
+                if let replacement = result.rekeyed.first {
+                    let retryPayload = try createCategoryPayload(replacement)
+                    let retryJson = try encoder.encode(["categories": [retryPayload]])
+                    let retryResponse: [String: AnyCodable] = try await network.request(
+                        endpoint: APIConstants.Endpoints.categoriesUpsert,
+                        method: "POST",
+                        body: retryJson
+                    )
+                    _ = try applyCategoryUpsertResponse(retryResponse, batch: [replacement], syncedAt: Date(), in: context)
+                    Logger.sync.info("✅ [SYNC] Rekeyed and synced category: \(replacement.name) (\(replacement.id))")
+                    return
+                }
+            }
             markCategorySynced(id: category.id, at: startedAt)
             Logger.sync.info("✅ [SYNC] Successfully synced category: \(category.name)")
         } catch {
@@ -1038,27 +1083,248 @@ final class SyncService: ObservableObject {
         Logger.sync.debug("📝 [SYNC] Updated bookmark: '\(bookmark.title)' (Favorite: \(cloud.isFavorite))")
     }
     
+    // MARK: - Upsert Conflict Self-Heal
+
+    enum UpsertItemOutcome: Equatable {
+        case saved(id: UUID?)
+        case conflict(id: UUID, code: String?)
+        case error(id: UUID?)
+    }
+
+    /// Parses per-item outcomes from `/categories/upsert` or `/bookmarks/upsert` responses.
+    func parseUpsertOutcomes(from response: [String: AnyCodable], key: String) -> [UpsertItemOutcome] {
+        guard let rawItems = response[key]?.value as? [Any] else {
+            return []
+        }
+
+        return rawItems.compactMap { rawItem -> UpsertItemOutcome? in
+            guard let dict = rawItem as? [String: Any] else { return nil }
+            let id = (dict["id"] as? String).flatMap { UUID(uuidString: $0) }
+            if let status = dict["status"] as? String {
+                if status == "conflict", let id {
+                    let code = dict["code"] as? String
+                    return .conflict(id: id, code: code)
+                }
+                if status == "error" {
+                    return .error(id: id)
+                }
+            }
+            return .saved(id: id)
+        }
+    }
+
+    /// Replaces a conflicting category's UUID while preserving all linked bookmarks' `categoryId` references.
+    @discardableResult
+    func rekeyCategory(oldId: UUID, to newId: UUID = UUID(), in context: ModelContext) throws -> Category? {
+        let descriptor = FetchDescriptor<Category>(predicate: #Predicate { $0.id == oldId })
+        guard let existing = try context.fetch(descriptor).first else { return nil }
+
+        let replacement = Category(
+            id: newId,
+            name: existing.name,
+            icon: existing.icon,
+            colorHex: existing.colorHex,
+            order: existing.order
+        )
+        replacement.bookmarksCount = existing.bookmarksCount
+        replacement.createdAt = existing.createdAt
+        replacement.updatedAt = Date()
+        replacement.lastSyncedAt = nil
+
+        context.delete(existing)
+        context.insert(replacement)
+        try updateRelationships(from: oldId, to: newId, in: context)
+        try context.save()
+
+        Logger.sync.info("🆔 [SYNC] Rekeyed conflicting category \(oldId) -> \(newId)")
+        return replacement
+    }
+
+    /// Replaces a conflicting bookmark's UUID while preserving all local and cloud fields.
+    @discardableResult
+    func rekeyBookmark(oldId: UUID, to newId: UUID = UUID(), in context: ModelContext) throws -> Bookmark? {
+        let descriptor = FetchDescriptor<Bookmark>(predicate: #Predicate { $0.id == oldId })
+        guard let existing = try context.fetch(descriptor).first else { return nil }
+
+        let replacement = Bookmark(
+            title: existing.title,
+            url: existing.url,
+            note: existing.note,
+            source: existing.source,
+            isRead: existing.isRead,
+            isFavorite: existing.isFavorite,
+            categoryId: existing.categoryId,
+            tags: existing.tags,
+            imageData: existing.imageData,
+            imagesData: existing.imagesData,
+            extractedText: existing.extractedText,
+            imageUrls: existing.imageUrls,
+            fileURL: existing.fileURL,
+            fileName: existing.fileName,
+            fileExtension: existing.fileExtension,
+            fileSize: existing.fileSize,
+            linkedBookmarkIds: existing.linkedBookmarkIds
+        )
+        replacement.id = newId
+        replacement.createdAt = existing.createdAt
+        replacement.updatedAt = Date()
+        replacement.lastSyncedAt = nil
+        copyLocalOnlyFields(from: existing, to: replacement)
+
+        context.delete(existing)
+        context.insert(replacement)
+        try context.save()
+
+        Logger.sync.info("🆔 [SYNC] Rekeyed conflicting bookmark \(oldId) -> \(newId)")
+        return replacement
+    }
+
+    /// Processes a category upsert response: marks saved items synced, rekeys conflicts, and returns
+    /// `(rekeyedForRetry, failedCategoryIds)`.
+    @discardableResult
+    func applyCategoryUpsertResponse(
+        _ response: [String: AnyCodable],
+        batch: [Category],
+        syncedAt: Date,
+        in context: ModelContext
+    ) throws -> (rekeyed: [Category], failedIds: Set<UUID>) {
+        let outcomes = parseUpsertOutcomes(from: response, key: "categories")
+        guard !outcomes.isEmpty else {
+            batch.forEach { $0.lastSyncedAt = syncedAt }
+            return ([], [])
+        }
+
+        var batchById: [UUID: Category] = Dictionary(uniqueKeysWithValues: batch.map { ($0.id, $0) })
+        var rekeyed: [Category] = []
+        var failedIds: Set<UUID> = []
+
+        for (index, outcome) in outcomes.enumerated() {
+            switch outcome {
+            case .saved(let id):
+                if let id, let category = batchById.removeValue(forKey: id) {
+                    category.lastSyncedAt = syncedAt
+                } else if index < batch.count, batchById.removeValue(forKey: batch[index].id) != nil {
+                    batch[index].lastSyncedAt = syncedAt
+                }
+            case .conflict(let id, _):
+                batchById.removeValue(forKey: id)
+                if let replacement = try rekeyCategory(oldId: id, in: context) {
+                    rekeyed.append(replacement)
+                } else {
+                    failedIds.insert(id)
+                }
+            case .error(let id):
+                if let id {
+                    batchById.removeValue(forKey: id)
+                    failedIds.insert(id)
+                } else if index < batch.count {
+                    let item = batch[index]
+                    batchById.removeValue(forKey: item.id)
+                    failedIds.insert(item.id)
+                }
+            }
+        }
+
+        return (rekeyed, failedIds)
+    }
+
+    /// Processes a bookmark upsert response: marks saved items synced, rekeys conflicts, and returns
+    /// rekeyed bookmarks for immediate retry.
+    @discardableResult
+    func applyBookmarkUpsertResponse(
+        _ response: [String: AnyCodable],
+        batch: [Bookmark],
+        syncedAt: Date,
+        omitCategoryForIds: Set<UUID>,
+        in context: ModelContext
+    ) throws -> [Bookmark] {
+        let outcomes = parseUpsertOutcomes(from: response, key: "bookmarks")
+        guard !outcomes.isEmpty else {
+            for bookmark in batch where !omitCategoryForIds.contains(bookmark.id) {
+                bookmark.lastSyncedAt = syncedAt
+            }
+            return []
+        }
+
+        var rekeyed: [Bookmark] = []
+
+        for (index, outcome) in outcomes.enumerated() {
+            switch outcome {
+            case .saved(let id):
+                let target: Bookmark? = id.flatMap { targetId in batch.first(where: { $0.id == targetId }) }
+                    ?? (index < batch.count ? batch[index] : nil)
+                if let target, !omitCategoryForIds.contains(target.id) {
+                    target.lastSyncedAt = syncedAt
+                }
+            case .conflict(let id, _):
+                if let replacement = try rekeyBookmark(oldId: id, in: context) {
+                    rekeyed.append(replacement)
+                }
+            case .error(let id):
+                Logger.sync.warning("⚠️ [SYNC] Server reported per-item error for bookmark \(id?.uuidString ?? "unknown")")
+            }
+        }
+
+        return rekeyed
+    }
+
     // MARK: - Upload Helpers
     
-    private func uploadCategories(context: ModelContext, syncedAt: Date) async throws {
-        let unsent = try context.fetch(FetchDescriptor<Category>()).filter {
-            SyncMergePolicy.hasUnsentChanges(localUpdatedAt: $0.lastUpdated, lastSyncedAt: $0.lastSyncedAt)
+    @discardableResult
+    private func uploadCategories(context: ModelContext, syncedAt: Date) async -> Set<UUID> {
+        let unsent: [Category]
+        do {
+            unsent = try context.fetch(FetchDescriptor<Category>()).filter {
+                SyncMergePolicy.hasUnsentChanges(localUpdatedAt: $0.lastUpdated, lastSyncedAt: $0.lastSyncedAt)
+            }
+        } catch {
+            Logger.sync.error("❌ [SYNC] Failed to fetch unsent categories: \(error.localizedDescription)")
+            return []
         }
-        guard !unsent.isEmpty else { return }
+        guard !unsent.isEmpty else { return [] }
         Logger.sync.info("📤 [SYNC] Uploading \(unsent.count) changed categor(ies)")
 
+        var failedIds: Set<UUID> = []
+
         for batch in SyncMergePolicy.batches(unsent) {
+            let rekeyed = await sendCategoryBatch(batch, syncedAt: syncedAt, context: context, failedIds: &failedIds)
+            if !rekeyed.isEmpty {
+                var retryFailed: Set<UUID> = []
+                let stillConflicting = await sendCategoryBatch(rekeyed, syncedAt: syncedAt, context: context, failedIds: &retryFailed)
+                failedIds.formUnion(retryFailed)
+                for cat in stillConflicting {
+                    failedIds.insert(cat.id)
+                }
+            }
+        }
+
+        return failedIds
+    }
+
+    private func sendCategoryBatch(
+        _ batch: [Category],
+        syncedAt: Date,
+        context: ModelContext,
+        failedIds: inout Set<UUID>
+    ) async -> [Category] {
+        do {
             let payloads = try batch.map { try createCategoryPayload($0) }
-            let _: [String: AnyCodable] = try await network.request(
+            let response: [String: AnyCodable] = try await network.request(
                 endpoint: APIConstants.Endpoints.categoriesUpsert,
                 method: "POST",
                 body: try encoder.encode(["categories": payloads])
             )
-            batch.forEach { $0.lastSyncedAt = syncedAt }
+            let result = try applyCategoryUpsertResponse(response, batch: batch, syncedAt: syncedAt, in: context)
+            failedIds.formUnion(result.failedIds)
+            return result.rekeyed
+        } catch {
+            Logger.sync.error("❌ [SYNC] Categories upsert failed (continuing with bookmarks): \(error.localizedDescription)")
+            batch.forEach { failedIds.insert($0.id) }
+            return []
         }
     }
 
-    private func uploadBookmarks(context: ModelContext, syncedAt: Date) async throws {
+    private func uploadBookmarks(context: ModelContext, syncedAt: Date, failedCategoryIds: Set<UUID> = []) async throws {
         let unsent = try context.fetch(FetchDescriptor<Bookmark>()).filter {
             SyncMergePolicy.hasUnsentChanges(localUpdatedAt: $0.lastUpdated, lastSyncedAt: $0.lastSyncedAt)
         }
@@ -1066,16 +1332,29 @@ final class SyncService: ObservableObject {
         Logger.sync.info("📤 [SYNC] Uploading \(unsent.count) changed bookmark(s)")
 
         for batch in SyncMergePolicy.batches(unsent) {
-            try await uploadBookmarkBatch(batch)
-            batch.forEach { $0.lastSyncedAt = syncedAt }
+            let rekeyed = try await uploadBookmarkBatch(batch, syncedAt: syncedAt, failedCategoryIds: failedCategoryIds, context: context)
+            if !rekeyed.isEmpty {
+                _ = try await uploadBookmarkBatch(rekeyed, syncedAt: syncedAt, failedCategoryIds: failedCategoryIds, context: context)
+            }
         }
     }
 
-    private func uploadBookmarkBatch(_ bookmarks: [Bookmark]) async throws {
+    @discardableResult
+    private func uploadBookmarkBatch(
+        _ bookmarks: [Bookmark],
+        syncedAt: Date,
+        failedCategoryIds: Set<UUID>,
+        context: ModelContext
+    ) async throws -> [Bookmark] {
         var payloads: [[String: AnyEncodable]] = []
+        var omitCategoryForIds: Set<UUID> = []
 
         for bookmark in bookmarks {
-            var payload = try createBookmarkPayload(bookmark)
+            let shouldOmitCategory = bookmark.categoryId.map { failedCategoryIds.contains($0) } ?? false
+            if shouldOmitCategory {
+                omitCategoryForIds.insert(bookmark.id)
+            }
+            var payload = try createBookmarkPayload(bookmark, omitCategoryId: shouldOmitCategory)
             
             // Only try to upload if we have local image data and NO valid cloud URLs
             let hasValidCloudImages = bookmark.imageUrls?.contains { $0.starts(with: "http") } ?? false
@@ -1096,14 +1375,21 @@ final class SyncService: ObservableObject {
         }
 
         do {
-            let _: [String: AnyCodable] = try await network.request(
+            let response: [String: AnyCodable] = try await network.request(
                 endpoint: APIConstants.Endpoints.bookmarksUpsert,
                 method: "POST",
                 body: try encoder.encode(["bookmarks": payloads])
             )
+            return try applyBookmarkUpsertResponse(
+                response,
+                batch: bookmarks,
+                syncedAt: syncedAt,
+                omitCategoryForIds: omitCategoryForIds,
+                in: context
+            )
         } catch {
             Logger.sync.error("❌ [SYNC] Bookmarks upsert failed: \(error)")
-            throw error
+            return []
         }
     }
 
@@ -1231,7 +1517,7 @@ final class SyncService: ObservableObject {
         return encrypted
     }
 
-    private func createBookmarkPayload(_ bookmark: Bookmark) throws -> [String: AnyEncodable] {
+    func createBookmarkPayload(_ bookmark: Bookmark, omitCategoryId: Bool = false) throws -> [String: AnyEncodable] {
         // Check if encryption is enabled
         // Reads the Keychain if needed: the in-memory flag is false until something loads the key,
         // and uploads can run before that (e.g. the share inbox at launch).
@@ -1267,7 +1553,7 @@ final class SyncService: ObservableObject {
             payload["linked_bookmarks"] = AnyEncodable(linkedIds.map { $0.uuidString.lowercased() })
         }
 
-        if let categoryId = bookmark.categoryId {
+        if !omitCategoryId, let categoryId = bookmark.categoryId {
             payload["category_id"] = AnyEncodable(categoryId.uuidString.lowercased())
         }
         

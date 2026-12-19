@@ -592,6 +592,8 @@ extension SessionStore {
         
         do {
             // 1. Apple ile giriş yap (yeni hesap oluşturulacak veya mevcut hesaba bağlanacak)
+            // Note: signInWithApple replaces AuthTokenStore with the new account's token.
+            let oldGuestToken = AuthTokenStore.token
             let newUser = try await authService.signInWithApple(credential: credential)
             
             // 2. Yeni kullanıcı farklı mı kontrol et
@@ -603,8 +605,11 @@ extension SessionStore {
                 isLoading = false
                 return
             }
-            
 
+            // Eski misafir oturumunun token'ını cihazda tutma; eğer hala eski token kaldıysa sil.
+            if let oldGuestToken, AuthTokenStore.token == oldGuestToken {
+                try? AuthTokenStore.delete()
+            }
             
             let result = try await AccountMigrationService.shared.migrateAnonymousDataToAppleAccount(
                 from: anonymousUserId,
@@ -614,6 +619,7 @@ extension SessionStore {
             // 4. Kullanıcı state'ini güncelle
             updateUserState(from: newUser)
             await loadUserProfile()
+            await SyncService.shared.forceFullSync()
             
             Logger.auth.info("✅ [SessionStore] Migration completed! Categories: \(result.categoriesMigrated), Bookmarks: \(result.bookmarksMigrated)")
             

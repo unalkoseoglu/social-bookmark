@@ -82,7 +82,8 @@ final class BookmarkExtractionService {
     private func extractTwitter(from urlString: String) async throws -> ExtractedContent {
         do {
             let tweet = try await TwitterService.shared.fetchTweet(from: urlString)
-            let title = smartTitle(from: tweet.text)
+            let titleSource = (tweet.title?.isEmpty == false ? tweet.title : nil) ?? tweet.translatedText ?? tweet.text
+            let title = smartTitle(from: titleSource)
             let author = "@\(tweet.authorUsername)"
             return ExtractedContent(
                 title: title,

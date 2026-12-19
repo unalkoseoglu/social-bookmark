@@ -70,6 +70,7 @@ struct ShareExtensionView: View {
     
     // Generic Metadata
     @State private var fetchedMetadata: URLMetadataService.URLMetadata?
+    @State private var genericImageData: Data?
     
     @FocusState private var focusedField: Field?
     @Environment(\.openURL) private var openURL
@@ -1179,6 +1180,14 @@ extension ShareExtensionView {
                 fetchedMetadata = metadata
                 updateMetadata(title: metadata.title ?? "", note: metadata.description ?? "")
             }
+
+            if let imageURL = metadata.imageURL {
+                await downloadSingleImage(from: imageURL) { data in
+                    await MainActor.run {
+                        genericImageData = data
+                    }
+                }
+            }
             
             Logger.share.logDebug("✅ Metadata çekildi: \(metadata.title ?? "no title")")
             
@@ -1312,6 +1321,7 @@ extension ShareExtensionView {
             if let first = redditImagesData.first { return first }
             if let linkedin = linkedInImageData { return linkedin }
             if let medium = mediumImageData { return medium }
+            if let generic = genericImageData { return generic }
             return nil
         }()
         
@@ -1321,6 +1331,7 @@ extension ShareExtensionView {
             var collected: [Data] = []
             if let li = linkedInImageData { collected.append(li) }
             if let md = mediumImageData { collected.append(md) }
+            if let generic = genericImageData { collected.append(generic) }
             return collected.isEmpty ? nil : collected
         }()
 

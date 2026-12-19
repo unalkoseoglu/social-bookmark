@@ -250,7 +250,10 @@ struct EnhancedBookmarkRow: View {
             imageUrl: bookmark.imageUrls?.first,
             source: bookmark.source,
             size: thumbnailSize,
-            cornerRadius: 12
+            cornerRadius: 12,
+            onRemoteImageFailure: { failedURL in
+                MissingImageRecoveryService.shared.scheduleRecoveryIfNeeded(bookmarkId: bookmark.id, failedURL: failedURL)
+            }
         )
     }
 }
@@ -262,6 +265,7 @@ struct BookmarkThumbnailView: View {
     let source: BookmarkSource
     let size: CGFloat
     var cornerRadius: CGFloat = 12
+    var onRemoteImageFailure: ((String) -> Void)? = nil
 
     var body: some View {
         Group {
@@ -283,6 +287,8 @@ struct BookmarkThumbnailView: View {
                     }
                 } failure: {
                     fallbackIcon
+                } onFailure: {
+                    onRemoteImageFailure?(imageUrl)
                 }
             } else {
                 fallbackIcon
