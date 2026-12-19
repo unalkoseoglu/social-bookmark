@@ -20,7 +20,7 @@ struct MainTabView: View {
     
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
-    @StateObject private var sessionStore = SessionStore()
+    @EnvironmentObject private var sessionStore: SessionStore
     private let podcastPlayer = PodcastPlayer.shared
     @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
     @State private var showingPodcastPlayer = false
@@ -102,7 +102,7 @@ struct MainTabView: View {
 struct MainTabViewiOS18: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
-    @StateObject private var sessionStore = SessionStore()
+    @EnvironmentObject private var sessionStore: SessionStore
     private let podcastPlayer = PodcastPlayer.shared
     @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
     @State private var showingPodcastPlayer = false
@@ -180,7 +180,7 @@ struct MainTabViewiOS18: View {
 struct MainTabViewLegacy: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
-    @StateObject private var sessionStore = SessionStore()
+    @EnvironmentObject private var sessionStore: SessionStore
     private let podcastPlayer = PodcastPlayer.shared
     @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
     @State private var showingPodcastPlayer = false
@@ -321,5 +321,6 @@ struct AdaptiveMainTabView: View {
             categoryRepository: PreviewMockCategoryRepository.shared
         )
     )
+    .environmentObject(SessionStore.shared)
     .environmentObject(PodcastPlayer.shared)
 }
