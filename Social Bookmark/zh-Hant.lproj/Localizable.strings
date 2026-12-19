@@ -1180,3 +1180,15 @@
 /* Podcast Player UX-Perf-01 */
 "podcast.player.source_count %lld" = "%lld 個來源";
 "podcast.transcript.jump_to_current" = "跳轉到目前位置";
+
+/* UI-Polish-01 */
+"common.just_now" = "剛剛";
+"addBookmark.status.post_fetched" = "已取得貼文內容";
+"addBookmark.status.article_fetched" = "已取得文章內容";
+"addBookmark.preview.post" = "貼文預覽";
+"addBookmark.preview.article" = "文章預覽";
+"addBookmark.preview.read_more" = "展開";
+"addBookmark.preview.show_less" = "收合";
+"podcast.confirmation.ready_title" = "你的 Podcast 已準備好";
+"podcast.confirmation.ready_subtitle" = "現在就可以收聽。";
+"podcast.confirmation.listen" = "收聽";

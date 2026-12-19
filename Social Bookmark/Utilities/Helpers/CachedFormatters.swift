@@ -11,8 +11,14 @@ enum CachedFormatters {
         from date: Date,
         relativeTo reference: Date = Date(),
         unitsStyle: RelativeDateTimeFormatter.UnitsStyle = .abbreviated,
-        locale: Locale = .current
+        locale: Locale = .current,
+        justNowText: String? = nil
     ) -> String {
+        let elapsed = reference.timeIntervalSince(date)
+        if elapsed < 60 {
+            return justNowText ?? LanguageManager.shared.localized("common.just_now")
+        }
+
         let key = "\(locale.identifier)|\(unitsStyle.rawValue)"
         lock.lock()
         let formatter: RelativeDateTimeFormatter

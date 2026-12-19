@@ -608,10 +608,10 @@ struct BookmarkDetailView: View {
             }
             .font(.subheadline)
             .fontWeight(.bold)
-            .foregroundStyle(.purple)
+            .foregroundStyle(currentTextColor)
             .padding(.vertical, 12)
             .padding(.horizontal, 20)
-            .background(Color.purple.opacity(0.1))
+            .background(currentSecondaryTextColor.opacity(0.12))
             .clipShape(Capsule())
         }
         .accessibilityHint(LanguageManager.shared.localized("bookmarkDetail.make_podcast_hint"))
@@ -624,19 +624,19 @@ struct BookmarkDetailView: View {
                 Label(LanguageManager.shared.localized("bookmarkDetail.summary_title"), systemImage: "sparkles")
                     .font(.subheadline)
                     .fontWeight(.bold)
-                    .foregroundStyle(.purple)
+                    .foregroundStyle(currentTextColor)
 
                 Spacer()
 
                 Button(action: regenerateSummary) {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .foregroundStyle(.purple)
+                        .foregroundStyle(currentTextColor)
                 }
                 .disabled(isSummarizing)
 
                 Button(action: clearSummary) {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(currentSecondaryTextColor.opacity(0.3))
+                        .foregroundStyle(currentSecondaryTextColor.opacity(0.4))
                 }
             }
 
@@ -653,7 +653,7 @@ struct BookmarkDetailView: View {
                     ForEach(points, id: \.self) { point in
                         HStack(alignment: .top, spacing: 8) {
                             Circle()
-                                .fill(Color.purple.opacity(0.6))
+                                .fill(currentSecondaryTextColor.opacity(0.6))
                                 .frame(width: min(bulletSize, 10), height: min(bulletSize, 10))
                                 .padding(.top, 6)
                             Text(point)
@@ -680,11 +680,11 @@ struct BookmarkDetailView: View {
             }
         }
         .padding(16)
-        .background(Color.purple.opacity(0.05))
+        .background(currentSecondaryTextColor.opacity(0.06))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.purple.opacity(0.1), lineWidth: 1)
+                .stroke(currentSecondaryTextColor.opacity(0.14), lineWidth: 1)
         )
     }
 
@@ -700,10 +700,10 @@ struct BookmarkDetailView: View {
                 Text(tag)
                     .font(.footnote.weight(.medium))
             }
-            .foregroundStyle(isAdded ? Color.green : Color.purple)
+            .foregroundStyle(isAdded ? currentSecondaryTextColor : currentTextColor)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background((isAdded ? Color.green : Color.purple).opacity(0.1))
+            .background(currentSecondaryTextColor.opacity(isAdded ? 0.08 : 0.14))
             .clipShape(Capsule())
         }
         .disabled(isAdded)
@@ -718,10 +718,10 @@ struct BookmarkDetailView: View {
         }
         .font(.subheadline)
         .fontWeight(.bold)
-        .foregroundStyle(.purple)
+        .foregroundStyle(currentTextColor)
         .padding(.vertical, 12)
         .padding(.horizontal, 20)
-        .background(Color.purple.opacity(0.1))
+        .background(currentSecondaryTextColor.opacity(0.12))
         .clipShape(Capsule())
     }
 
@@ -753,10 +753,10 @@ struct BookmarkDetailView: View {
                 }
                 .font(.subheadline)
                 .fontWeight(.bold)
-                .foregroundStyle(.purple)
+                .foregroundStyle(currentBackgroundColor)
                 .padding(.vertical, 12)
                 .padding(.horizontal, 20)
-                .background(Color.purple.opacity(0.1))
+                .background(currentTextColor)
                 .clipShape(Capsule())
             }
         }
@@ -923,7 +923,7 @@ struct BookmarkDetailView: View {
                 Button(action: { showingShareSheet = true }) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.title3)
-                        .foregroundStyle(currentAccentColor)
+                        .foregroundStyle(.primary)
                         .frame(width: 44, height: 44)
                         .background(currentSecondaryTextColor.opacity(0.12))
                         .clipShape(Circle())

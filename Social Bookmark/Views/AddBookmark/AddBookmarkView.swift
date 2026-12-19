@@ -39,6 +39,7 @@ struct AddBookmarkView: View {
     @State private var showingCategoryPicker = false
     @State private var showingSourcePicker = false
     @State private var showingFileImporter = false
+    @State private var isTweetPreviewExpanded = false
     
     // MARK: - Computed Properties
     
@@ -255,24 +256,21 @@ struct AddBookmarkView: View {
                 } label: {
                     Image(systemName: "list.bullet.clipboard.fill")
                         .font(.title2)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(.primary)
                 }.padding(4)
 
                 if viewModel.isLinkedInURL(viewModel.url) {
-                    Image(systemName: "link")
-                        .foregroundStyle(.cyan)
+                    SourceIconView(source: .linkedin, size: 22)
                         .transition(.scale.combined(with: .opacity))
                 }
 
                 if viewModel.isRedditURL(viewModel.url) {
-                    Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .foregroundStyle(.orange)
+                    SourceIconView(source: .reddit, size: 22)
                         .transition(.scale.combined(with: .opacity))
                 }
 
                 if TwitterService.shared.isTwitterURL(viewModel.url) {
-                    Image(systemName: "bird.fill")
-                        .foregroundStyle(.blue)
+                    SourceIconView(source: .twitter, size: 22)
                         .transition(.scale.combined(with: .opacity))
                 }
                 
@@ -284,7 +282,7 @@ struct AddBookmarkView: View {
                         Task { await viewModel.fetchMetadata() }
                     }) {
                         Image(systemName: "arrow.clockwise")
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(.primary)
                     }
                 }
             }
@@ -326,20 +324,27 @@ struct AddBookmarkView: View {
                 .foregroundStyle(.orange)
                 .font(.caption)
                 .accessibilityLabel(redditPost.title)
-            } else if viewModel.fetchedTweet != nil {
-                HStack {
-                    Label(LanguageManager.shared.localized("addBookmark.status.tweet_fetched"), systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+            } else if let tweet = viewModel.fetchedTweet {
+                HStack(spacing: 6) {
+                    Label(
+                        LanguageManager.shared.localized(
+                            tweet.isArticle
+                                ? "addBookmark.status.article_fetched"
+                                : "addBookmark.status.post_fetched"
+                        ),
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    .foregroundStyle(.secondary)
 
                     if viewModel.tweetImagesData.count > 0 {
                         Text(LanguageManager.shared.localized("addBookmark.status.images_count %lld", Int64(viewModel.tweetImagesData.count)))
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .font(.caption)
             } else if let metadata = viewModel.fetchedMetadata, metadata.hasTitle {
                 Label(LanguageManager.shared.localized("addBookmark.status.page_filled"), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.secondary)
                     .font(.caption)
             }
         }
@@ -375,25 +380,32 @@ struct AddBookmarkView: View {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     // Başlık
-                    HStack {
-                        Image(systemName: "bird.fill")
-                            .foregroundStyle(.blue)
-                        Text(LanguageManager.shared.localized("addBookmark.preview.tweet"))
-                            .font(.headline)
+                    HStack(spacing: 8) {
+                        SourceIconView(source: .twitter, size: 20)
+                        Text(
+                            LanguageManager.shared.localized(
+                                tweet.isArticle
+                                    ? "addBookmark.preview.article"
+                                    : "addBookmark.preview.post"
+                            )
+                        )
+                        .font(.headline)
+                        .foregroundStyle(.primary)
                         Spacer()
                         
                         // Görsel sayısı badge
                         if viewModel.tweetImagesData.count > 1 {
                             Text(LanguageManager.shared.localized("addBookmark.preview.images %lld", Int64(viewModel.tweetImagesData.count)))
                                 .font(.caption)
+                                .foregroundStyle(.secondary)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background(Color.blue.opacity(0.2))
+                                .background(Color(.tertiarySystemFill))
                                 .clipShape(Capsule())
                         }
                         
-                        Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(.green)
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.secondary)
                             .font(.caption)
                     }
                     
@@ -425,22 +437,46 @@ struct AddBookmarkView: View {
                                 .foregroundStyle(.secondary)
                         }
                         
-                        Spacer()
+                        Spacer(minLength: 0)
                     }
                     
-                    // Tweet metni
-                    Text(tweet.text)
-                        .font(.body)
-                        .lineLimit(8)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // Gönderi / makale metni
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(tweet.text)
+                            .font(.body)
+                            .lineLimit(isTweetPreviewExpanded ? nil : 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if shouldShowPreviewExpandToggle(for: tweet) {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    isTweetPreviewExpanded.toggle()
+                                }
+                            } label: {
+                                Text(
+                                    LanguageManager.shared.localized(
+                                        isTweetPreviewExpanded
+                                            ? "addBookmark.preview.show_less"
+                                            : "addBookmark.preview.read_more"
+                                    )
+                                )
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                     
                     // ÇOKLU GÖRSEL GALERİ
                     if !viewModel.tweetImagesData.isEmpty {
                         tweetImagesGallery
+                            .frame(maxWidth: .infinity)
                     } else if tweet.hasMedia {
                         // Görseller yükleniyor
                         RoundedRectangle(cornerRadius: 12)
                             .fill(Color.gray.opacity(0.1))
+                            .frame(maxWidth: .infinity)
                             .frame(height: 100)
                             .overlay {
                                 VStack(spacing: 8) {
@@ -454,14 +490,12 @@ struct AddBookmarkView: View {
                     
                     // İstatistikler
                     HStack(spacing: 20) {
-                        Label(formatCount(tweet.likeCount), systemImage: "heart.fill")
-                            .foregroundStyle(.red)
+                        Label(formatCount(tweet.likeCount), systemImage: "heart")
                         Label(formatCount(tweet.retweetCount), systemImage: "arrow.2.squarepath")
-                            .foregroundStyle(.green)
-                        Label(formatCount(tweet.replyCount), systemImage: "bubble.right.fill")
-                            .foregroundStyle(.blue)
+                        Label(formatCount(tweet.replyCount), systemImage: "bubble.right")
                     }
                     .font(.caption)
+                    .foregroundStyle(.secondary)
                     
                     if let date = tweet.createdAt {
                         HStack {
@@ -473,12 +507,49 @@ struct AddBookmarkView: View {
                     }
                 }
                 .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.secondarySystemBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
+            .onChange(of: tweet.id) { _, _ in
+                isTweetPreviewExpanded = false
+            }
         }
+    }
+
+    private func shouldShowPreviewExpandToggle(for tweet: TwitterService.Tweet) -> Bool {
+        tweet.isArticle ||
+        tweet.text.count > 280 ||
+        tweet.text.split(whereSeparator: \.isNewline).count > 6
+    }
+
+    private func galleryImageCell(
+        _ image: UIImage,
+        height: CGFloat,
+        cornerRadius: CGFloat = 8,
+        overflowCount: Int? = nil
+    ) -> some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipped()
+            .overlay {
+                if let overflowCount {
+                    Color.black.opacity(0.5)
+                    Text("+\(overflowCount)")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .foregroundStyle(.white)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
     }
     
     @ViewBuilder
@@ -486,93 +557,51 @@ struct AddBookmarkView: View {
         let images = viewModel.tweetImages
         
         if images.count == 1 {
-            Image(uiImage: images[0])
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: .infinity)
-                .frame(maxHeight: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+            galleryImageCell(images[0], height: 200, cornerRadius: 12)
         } else if images.count == 2 {
             HStack(spacing: 4) {
-                ForEach(0..<2, id: \.self) { index in
-                    Image(uiImage: images[index])
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 150)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
+                galleryImageCell(images[0], height: 150)
+                galleryImageCell(images[1], height: 150)
             }
+            .frame(maxWidth: .infinity)
         } else if images.count == 3 {
             HStack(spacing: 4) {
-                Image(uiImage: images[0])
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 200)
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                galleryImageCell(images[0], height: 200)
                 
                 VStack(spacing: 4) {
-                    ForEach(1..<3, id: \.self) { index in
-                        Image(uiImage: images[index])
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 98)
-                            .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
+                    galleryImageCell(images[1], height: 98)
+                    galleryImageCell(images[2], height: 98)
                 }
                 .frame(maxWidth: .infinity)
             }
+            .frame(maxWidth: .infinity)
         } else if images.count >= 4 {
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
-                    ForEach(0..<2, id: \.self) { index in
-                        Image(uiImage: images[index])
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 100)
-                            .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
+                    galleryImageCell(images[0], height: 100)
+                    galleryImageCell(images[1], height: 100)
                 }
                 HStack(spacing: 4) {
-                    ForEach(2..<min(4, images.count), id: \.self) { index in
-                        Image(uiImage: images[index])
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 100)
-                            .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .overlay {
-                                if index == 3 && images.count > 4 {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .fill(.black.opacity(0.5))
-                                    Text("+\(images.count - 4)")
-                                        .font(.title2)
-                                        .fontWeight(.bold)
-                                        .foregroundStyle(.white)
-                                }
-                            }
-                    }
+                    galleryImageCell(images[2], height: 100)
+                    galleryImageCell(
+                        images[3],
+                        height: 100,
+                        overflowCount: images.count > 4 ? images.count - 4 : nil
+                    )
                 }
             }
+            .frame(maxWidth: .infinity)
         }
     }
     
     private func avatarPlaceholder(for tweet: TwitterService.Tweet) -> some View {
         Circle()
-            .fill(Color.blue.opacity(0.2))
+            .fill(Color(.tertiarySystemFill))
             .frame(width: 44, height: 44)
             .overlay {
                 Text(String(tweet.authorName.prefix(1)).uppercased())
                     .font(.headline)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.primary)
             }
     }
     
@@ -1062,6 +1091,7 @@ struct AddBookmarkView: View {
         withAnimation(.easeInOut(duration: 0.2)) {
             viewModel.clearAll()
             ocrExtractedText = nil
+            isTweetPreviewExpanded = false
         }
     }
     

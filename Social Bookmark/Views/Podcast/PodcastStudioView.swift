@@ -29,6 +29,7 @@ struct PodcastStudioView: View {
     @State private var language = Locale.current.language.languageCode?.identifier == "tr" ? "tr" : "en"
     @State private var isSubmitting = false
     @State private var submittedEpisode: PodcastEpisode?
+    @State private var openedReadyEpisode: PodcastEpisode?
     @State private var errorMessage: String?
     @State private var isPaywallError = false
     @State private var showingPaywall = false
@@ -73,6 +74,11 @@ struct PodcastStudioView: View {
         )
     }
 
+    private var liveSubmittedEpisode: PodcastEpisode? {
+        guard let submittedEpisode else { return nil }
+        return store.episodes.first(where: { $0.id == submittedEpisode.id }) ?? submittedEpisode
+    }
+
     private var settingsSummaryText: String {
         let styleText = languageManager.localized(style.titleKey)
         let durationText = languageManager.localized("podcast.minutes_short %lld", Int64(duration.rawValue))
@@ -103,6 +109,11 @@ struct PodcastStudioView: View {
             .sheet(isPresented: $showingPaywall) {
                 PaywallView(reason: paywallReason, customSubtitle: paywallCustomMessage)
                     .environmentObject(sessionStore)
+            }
+            .sheet(item: $openedReadyEpisode) { episode in
+                PodcastEpisodeView(episode: episode)
+                    .environmentObject(podcastPlayer)
+                    .presentationDragIndicator(.visible)
             }
             .alert(languageManager.localized("common.error"), isPresented: Binding(
                 get: { errorMessage != nil },
@@ -625,58 +636,112 @@ struct PodcastStudioView: View {
     // MARK: - Post-Submit Confirmation View
 
     private var confirmationView: some View {
-        ScrollView {
+        let episode = liveSubmittedEpisode
+        let isReady = episode?.status == .ready
+
+        return ScrollView {
             VStack(spacing: 24) {
                 Spacer(minLength: 28)
 
                 ZStack(alignment: .bottomTrailing) {
                     PodcastArtworkView(size: 88, cornerRadius: 24)
 
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: isReady ? "checkmark.circle.fill" : "clock.fill")
                         .font(.title2)
-                        .foregroundStyle(.white, .green)
+                        .foregroundStyle(Color(.systemBackground), Color.primary)
                         .background(Circle().fill(Color(.systemBackground)).padding(2))
                         .offset(x: 6, y: 6)
                         .accessibilityHidden(true)
                 }
 
                 VStack(spacing: 8) {
-                    Text(languageManager.localized("podcast.confirmation.title"))
-                        .font(.title2.weight(.bold))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        languageManager.localized(
+                            isReady
+                                ? "podcast.confirmation.ready_title"
+                                : "podcast.confirmation.title"
+                        )
+                    )
+                    .font(.title2.weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    Text(languageManager.localized("podcast.confirmation.subtitle"))
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        languageManager.localized(
+                            isReady
+                                ? "podcast.confirmation.ready_subtitle"
+                                : "podcast.confirmation.subtitle"
+                        )
+                    )
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 8)
 
                 VStack(spacing: 12) {
-                    Button {
-                        onGoToEpisodes?()
-                        dismiss()
-                    } label: {
-                        Text(languageManager.localized("podcast.confirmation.go_to_episodes"))
+                    if isReady, let episode {
+                        Button {
+                            store.dismissReadyBanner()
+                            openedReadyEpisode = episode
+                        } label: {
+                            Label(
+                                languageManager.localized("podcast.confirmation.listen"),
+                                systemImage: "play.fill"
+                            )
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Color(.systemBackground))
-                    .controlSize(.large)
-                    .tint(.primary)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Color(.systemBackground))
+                        .controlSize(.large)
+                        .tint(.primary)
 
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(languageManager.localized("podcast.confirmation.done"))
+                        Button {
+                            if let onGoToEpisodes {
+                                onGoToEpisodes()
+                            }
+                            dismiss()
+                        } label: {
+                            Text(
+                                languageManager.localized(
+                                    onGoToEpisodes != nil
+                                        ? "podcast.confirmation.go_to_episodes"
+                                        : "podcast.confirmation.done"
+                                )
+                            )
                             .fontWeight(.medium)
                             .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.primary)
+                        .controlSize(.large)
+                    } else {
+                        Button {
+                            onGoToEpisodes?()
+                            dismiss()
+                        } label: {
+                            Text(languageManager.localized("podcast.confirmation.go_to_episodes"))
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Color(.systemBackground))
+                        .controlSize(.large)
+                        .tint(.primary)
+
+                        Button {
+                            dismiss()
+                        } label: {
+                            Text(languageManager.localized("podcast.confirmation.done"))
+                                .fontWeight(.medium)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.primary)
+                        .controlSize(.large)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
                 }
                 .padding(.top, 8)
 

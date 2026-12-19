@@ -166,5 +166,48 @@ final class BookmarkModelTests: XCTestCase {
         
         // Then
         XCTAssertFalse(bookmark.relativeDate.isEmpty)
+        XCTAssertEqual(bookmark.relativeDate, LanguageManager.shared.localized("common.just_now"))
+    }
+
+    func testCachedRelativeDateHandlesFutureAndSubMinuteDates() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+
+        let future = reference.addingTimeInterval(15)
+        XCTAssertEqual(
+            CachedFormatters.relativeDate(from: future, relativeTo: reference, locale: Locale(identifier: "en"), justNowText: "now"),
+            "now"
+        )
+
+        let exactNow = reference
+        XCTAssertEqual(
+            CachedFormatters.relativeDate(from: exactNow, relativeTo: reference, locale: Locale(identifier: "en"), justNowText: "now"),
+            "now"
+        )
+
+        let thirtySecondsAgo = reference.addingTimeInterval(-30)
+        XCTAssertEqual(
+            CachedFormatters.relativeDate(from: thirtySecondsAgo, relativeTo: reference, locale: Locale(identifier: "en"), justNowText: "now"),
+            "now"
+        )
+
+        let fiftyNineSecondsAgo = reference.addingTimeInterval(-59.5)
+        XCTAssertEqual(
+            CachedFormatters.relativeDate(from: fiftyNineSecondsAgo, relativeTo: reference, locale: Locale(identifier: "en"), justNowText: "now"),
+            "now"
+        )
+
+        let twoMinutesAgo = reference.addingTimeInterval(-120)
+        let formatted = CachedFormatters.relativeDate(from: twoMinutesAgo, relativeTo: reference, locale: Locale(identifier: "en"), justNowText: "now")
+        XCTAssertNotEqual(formatted, "now")
+        XCTAssertFalse(formatted.isEmpty)
+    }
+
+    func testBookmarkDisplayModelRelativeDateUsesJustNowForFutureDate() {
+        let bookmark = Bookmark(title: "Future Test")
+        bookmark.createdAt = Date().addingTimeInterval(30)
+        let model = BookmarkDisplayModel(bookmark: bookmark)
+
+        XCTAssertEqual(model.relativeDate, LanguageManager.shared.localized("common.just_now"))
+        XCTAssertEqual(bookmark.relativeDate, LanguageManager.shared.localized("common.just_now"))
     }
 }

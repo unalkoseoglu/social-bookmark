@@ -230,8 +230,12 @@ extension Bookmark {
     
     /// "2 days ago" gibi relative format
     var relativeDate: String {
+        let now = Date()
+        if now.timeIntervalSince(createdAt) < 60 {
+            return LanguageManager.shared.localized("common.just_now")
+        }
         Self.dateFormatterLock.lock()
-        let result = Self.sharedRelativeDateFormatter.localizedString(for: createdAt, relativeTo: Date())
+        let result = Self.sharedRelativeDateFormatter.localizedString(for: createdAt, relativeTo: now)
         Self.dateFormatterLock.unlock()
         return result
     }
