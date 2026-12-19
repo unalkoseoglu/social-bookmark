@@ -79,3 +79,5 @@
 
 "extension.error.save_title" = "Save Failed";
 "extension.error.save_failed" = "The bookmark could not be saved. Your existing data was not changed. Please try again.";
+"extension.error.limit_title" = "Save Limit Reached";
+"extension.error.bookmark_limit" = "Free plan supports up to 50 bookmarks. Upgrade to Pro or delete older bookmarks in the app.";

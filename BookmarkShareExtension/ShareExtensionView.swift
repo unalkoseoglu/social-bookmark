@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import OSLog
 import Combine
 
@@ -18,6 +19,41 @@ final class ShareExtensionState: ObservableObject {
     init() {
         let defaults = UserDefaults(suiteName: APIConstants.appGroupId)
         self.isPro = defaults?.bool(forKey: "isProUser") ?? false
+    }
+
+    func refreshProStatus() {
+        let defaults = UserDefaults(suiteName: APIConstants.appGroupId)
+        let cached = defaults?.bool(forKey: SubscriptionManager.appGroupProKey) ?? false
+        self.isPro = cached || SubscriptionManager.shared.isPro
+    }
+}
+
+// MARK: - Shared Root View Builder
+
+/// Ensures Share and Action extensions always inject the exact same environment objects
+/// required by `ShareExtensionView`, `PaywallView`, and `SignInView`.
+@MainActor
+enum ShareExtensionRootView {
+    static func makeRootView(
+        url: URL,
+        extensionState: ShareExtensionState,
+        sessionStore: SessionStore = .shared,
+        modelContainer: ModelContainer? = nil,
+        onSave: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) -> AnyView {
+        let view = ShareExtensionView(
+            url: url,
+            extensionState: extensionState,
+            onSave: onSave,
+            onCancel: onCancel
+        )
+        .environmentObject(sessionStore)
+
+        if let modelContainer {
+            return AnyView(view.modelContainer(modelContainer))
+        }
+        return AnyView(view)
     }
 }
 
@@ -161,7 +197,7 @@ struct ShareExtensionView: View {
                     loadCategories()
                 }
             }
-            .sheet(isPresented: $showingPaywall) {
+            .sheet(isPresented: $showingPaywall, onDismiss: handlePaywallDismiss) {
                 PaywallView(reason: paywallReason)
             }
         }
@@ -832,6 +868,7 @@ extension ShareExtensionView {
         case linkedin(LinkedInService.LinkedInError)
         case medium(String)
         case network(String)
+        case bookmarkLimit(String)
         
         var localizedTitle: String {
             switch self {
@@ -840,6 +877,7 @@ extension ShareExtensionView {
             case .linkedin: return L("extension.error.linkedin")
             case .medium: return L("extension.error.medium")
             case .network: return L("extension.error.network")
+            case .bookmarkLimit: return L("extension.error.limit_title")
             }
         }
         
@@ -858,6 +896,7 @@ extension ShareExtensionView {
                 }
             case .medium(let msg): return msg
             case .network(let msg): return msg
+            case .bookmarkLimit(let msg): return msg
             }
         }
         
@@ -868,6 +907,7 @@ extension ShareExtensionView {
             case .linkedin: return "briefcase.fill"
             case .medium: return "doc.text"
             case .network: return "wifi.slash"
+            case .bookmarkLimit: return "exclamationmark.circle.fill"
             }
         }
         
@@ -878,6 +918,7 @@ extension ShareExtensionView {
             case .linkedin: return .cyan
             case .medium: return .green
             case .network: return .red
+            case .bookmarkLimit: return .orange
             }
         }
         
@@ -1290,6 +1331,14 @@ extension ShareExtensionView {
 // MARK: - Save Bookmark
 
 extension ShareExtensionView {
+
+    private func handlePaywallDismiss() {
+        isSaving = false
+        extensionState.refreshProStatus()
+        if paywallReason == .bookmarkLimit && !extensionState.isPro {
+            serviceError = .bookmarkLimit(L("extension.error.bookmark_limit"))
+        }
+    }
     
     private func saveBookmark() {
         guard let repository = repository else {

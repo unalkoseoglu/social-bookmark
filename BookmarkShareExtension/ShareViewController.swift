@@ -552,9 +552,11 @@ class ShareViewController: UIViewController {
             return
         }
         
-        let swiftUIView = ShareExtensionView(
+        let rootView = ShareExtensionRootView.makeRootView(
             url: url,
             extensionState: extensionState,
+            sessionStore: SessionStore.shared,
+            modelContainer: modelContainer,
             onSave: { [weak self] in
                 if self?.extensionState.repository == nil {
                     guard self?.persistToAppGroup(payload: payload) == true else {
@@ -569,10 +571,7 @@ class ShareViewController: UIViewController {
             }
         )
         
-        let hosting = UIHostingController(rootView: AnyView(
-            swiftUIView
-                .environmentObject(SessionStore.shared)
-        ))
+        let hosting = UIHostingController(rootView: rootView)
         self.hostingController = hosting
         
         addChild(hosting)

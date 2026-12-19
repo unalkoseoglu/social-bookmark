@@ -153,3 +153,5 @@
 
 "extension.error.save_title" = "Speichern fehlgeschlagen";
 "extension.error.save_failed" = "Das Lesezeichen konnte nicht gespeichert werden. Ihre vorhandenen Daten wurden nicht verändert. Bitte versuchen Sie es erneut.";
+"extension.error.limit_title" = "Speicherlimit erreicht";
+"extension.error.bookmark_limit" = "Im kostenlosen Plan sind maximal 50 Lesezeichen möglich. Wechsle zu Pro oder lösche ältere Lesezeichen in der App.";

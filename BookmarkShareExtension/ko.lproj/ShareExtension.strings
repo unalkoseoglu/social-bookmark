@@ -78,3 +78,5 @@
 
 "extension.error.save_title" = "저장 실패";
 "extension.error.save_failed" = "북마크를 저장할 수 없습니다. 기존 데이터는 변경되지 않았습니다. 다시 시도해 주세요.";
+"extension.error.limit_title" = "저장 한도 도달";
+"extension.error.bookmark_limit" = "무료 플랜에서는 최대 50개까지 저장할 수 있습니다. Pro로 업그레이드하거나 앱에서 오래된 북마크를 삭제하세요.";

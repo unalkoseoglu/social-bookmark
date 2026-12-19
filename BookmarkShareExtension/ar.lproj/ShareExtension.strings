@@ -78,3 +78,5 @@
 
 "extension.error.save_title" = "فشل الحفظ";
 "extension.error.save_failed" = "تعذر حفظ الإشارة المرجعية. لم يتم تغيير بياناتك الحالية. يرجى المحاولة مرة أخرى.";
+"extension.error.limit_title" = "تم الوصول إلى حد الحفظ";
+"extension.error.bookmark_limit" = "تتيح الخطة المجانية حفظ 50 إشارة مرجعية كحد أقصى. قم بالترقية إلى Pro أو احذف الإشارات القديمة من التطبيق.";
