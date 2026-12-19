@@ -293,6 +293,164 @@ final class TwitterServiceTests: XCTestCase {
         XCTAssertEqual(tweet.firstImageURL?.absoluteString, "https://pbs.twimg.com/media/string-cover.jpg")
     }
 
+    // MARK: - Real X Article Fixture & Edge Case Tests (X-Article-02)
+
+    func testDecodeTweet_RealXArticleFixture() throws {
+        let bundle = Bundle(for: Self.self)
+        let fixtureURL = bundle.url(forResource: "x-article", withExtension: "json")
+            ?? bundle.url(forResource: "x-article", withExtension: "json", subdirectory: "Fixtures")
+        let resolvedURL = try XCTUnwrap(fixtureURL, "x-article.json fixture must be present in the test bundle")
+        let data = try Data(contentsOf: resolvedURL)
+
+        let url = URL(string: "https://x.com/furkancavlakcom/status/2133963223011315767")!
+        let tweet = try service.decodeTweet(from: data, originalURL: url, targetLanguage: "tr")
+
+        XCTAssertTrue(tweet.isArticle)
+        XCTAssertNil(tweet.translatedText)
+        XCTAssertEqual(tweet.title, "2 günde 500 Takipçi. Tek yaptığım insanlara \"kaydet\" demek oldu")
+        XCTAssertTrue(tweet.text.hasPrefix("14-16 Aralık arasında, 2 günde X'e 5 post attım."))
+        XCTAssertFalse(tweet.text.contains("https://x.com/i/article/"))
+
+        // Unordered list formatting (single newline between items)
+        XCTAssertTrue(tweet.text.contains("\n\n• X'in kodunda hangi hareketin ne kadar ağır olduğu\n• 5 postun rakamları, tek tek\n• kopyalayıp kullanacağın post şablonu ve kendi oranını ölçme yolu"))
+
+        // Ordered list formatting (sequential numbers, single newline between items)
+        XCTAssertTrue(tweet.text.contains("\n\n1. Ne işe yarar? Tek cümle."))
+        XCTAssertTrue(tweet.text.contains("\n2. Durumu ne? Yıldız sayısı"))
+        XCTAssertTrue(tweet.text.contains("\n3. Bize ne ifade eder? Hangi projemde"))
+
+        // Header & blockquote formatting
+        XCTAssertTrue(tweet.text.contains("\n\nX'in kodunda kaydetmenin ağırlığı yok"))
+        XCTAssertTrue(tweet.text.contains("\n\n> [Okurun yaptığı iş] için [somut çıktı] gerekiyorsa bunu kaydedin."))
+
+        // No atomic whitespace blocks leaked
+        let lines = tweet.text.components(separatedBy: "\n")
+        XCTAssertFalse(lines.contains(" "))
+        XCTAssertFalse(tweet.text.contains("\n\n\n"))
+
+        // Media URLs: cover first + 4 media_entities in order, deduplicated
+        XCTAssertEqual(tweet.mediaURLs.first?.absoluteString, "https://pbs.twimg.com/media/HZ1a7UCWgAA4Hni.jpg")
+        XCTAssertEqual(tweet.mediaURLs.count, 5)
+        XCTAssertEqual(tweet.mediaURLs.map(\.absoluteString), [
+            "https://pbs.twimg.com/media/HZ1a7UCWgAA4Hni.jpg",
+            "https://pbs.twimg.com/media/HZ1bIwSXIAEw-HU.jpg",
+            "https://pbs.twimg.com/media/HZ1bTadWYAEc2tc.jpg",
+            "https://pbs.twimg.com/media/HZ1bYqiXwAAglNE.jpg",
+            "https://pbs.twimg.com/media/HZ1berQWQAA0ygT.jpg"
+        ])
+    }
+
+    func testDecodeTweet_XArticleWithTranslation_IgnoresTranslationAndKeepsArticleBody() throws {
+        let json = """
+        {
+          "code": 200,
+          "tweet": {
+            "id": "2001",
+            "text": "https://t.co/onlylink",
+            "lang": "en",
+            "author": { "name": "Author", "screen_name": "author" },
+            "translation": {
+              "text": "https://t.co/onlylink (translated)",
+              "source_lang": "en",
+              "target_lang": "tr",
+              "provider": "google"
+            },
+            "article": {
+              "title": "English Article",
+              "content": {
+                "blocks": [
+                  { "type": "unstyled", "text": "Real article body paragraph." }
+                ],
+                "entityMap": []
+              }
+            }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/author/status/2001")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "tr")
+
+        XCTAssertTrue(tweet.isArticle)
+        XCTAssertNil(tweet.translatedText)
+        XCTAssertEqual(tweet.text, "Real article body paragraph.")
+        XCTAssertFalse(tweet.text.contains("Orijinal:"))
+        XCTAssertFalse(tweet.text.contains("onlylink"))
+    }
+
+    func testDecodeTweet_XArticleFormatting_ResetsOrderedListAndHandlesVariants() throws {
+        let json = """
+        {
+          "code": 200,
+          "tweet": {
+            "id": "2002",
+            "text": "https://t.co/abc",
+            "lang": null,
+            "author": { "name": "Author", "screen_name": "author" },
+            "article": {
+              "title": "Edge Case Article",
+              "cover_media": {
+                "media_info": { "original_img_url": "https://pbs.twimg.com/media/dup.jpg" }
+              },
+              "media_entities": [
+                { "media_info": { "original_img_url": "https://pbs.twimg.com/media/dup.jpg" } },
+                { "media_info": { "original_img_url": "https://pbs.twimg.com/media/second.jpg" } }
+              ],
+              "content": {
+                "blocks": [
+                  { "type": "ordered-list-item", "text": "First" },
+                  { "type": "ordered-list-item", "text": "Second" },
+                  { "type": "atomic", "text": " " },
+                  { "type": "ordered-list-item", "text": "Restarted" },
+                  { "type": "unknown-custom-block", "text": "Plain fallback line" }
+                ],
+                "entityMap": {
+                  "0": { "type": "LINK", "data": { "url": "https://example.com" } }
+                }
+              }
+            }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/author/status/2002")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "tr")
+
+        XCTAssertEqual(tweet.text, "1. First\n2. Second\n\n1. Restarted\n\nPlain fallback line")
+        XCTAssertEqual(tweet.mediaURLs.map(\.absoluteString), [
+            "https://pbs.twimg.com/media/dup.jpg",
+            "https://pbs.twimg.com/media/second.jpg"
+        ])
+    }
+
+    func testDecodeTweet_XArticleWithMalformedEntityMap_DoesNotFail() throws {
+        let json = """
+        {
+          "code": 200,
+          "tweet": {
+            "id": "2003",
+            "text": "https://t.co/xyz",
+            "author": { "name": "Author", "screen_name": "author" },
+            "article": {
+              "title": "Malformed EntityMap",
+              "content": {
+                "blocks": [
+                  { "type": "unstyled", "text": "Still decodes cleanly." }
+                ],
+                "entityMap": "unexpected-string"
+              }
+            }
+          }
+        }
+        """.data(using: .utf8)!
+
+        let url = URL(string: "https://x.com/author/status/2003")!
+        let tweet = try service.decodeTweet(from: json, originalURL: url, targetLanguage: "tr")
+
+        XCTAssertTrue(tweet.isArticle)
+        XCTAssertEqual(tweet.text, "Still decodes cleanly.")
+    }
+
     // MARK: - URLMetadataService Image Extraction Tests (B5)
 
     func testURLMetadataExtractOGImage_SupportsAttributeOrdersAndEntities() {
