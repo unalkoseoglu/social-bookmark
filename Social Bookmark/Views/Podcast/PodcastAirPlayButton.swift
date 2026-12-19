@@ -4,7 +4,7 @@ import SwiftUI
 /// SwiftUI wrapper for `AVRoutePickerView` to let users select AirPlay or audio output routes.
 struct PodcastAirPlayButton: UIViewRepresentable {
     var tintColor: UIColor = .label
-    var activeTintColor: UIColor = .systemIndigo
+    var activeTintColor: UIColor = .label
 
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()

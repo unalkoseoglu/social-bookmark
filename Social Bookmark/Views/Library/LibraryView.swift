@@ -702,12 +702,7 @@ struct SourceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: source.systemIcon)
-                    .font(.title2)
-                    .foregroundStyle(source.color)
-                    .frame(width: 44, height: 44)
-                    .background(source.color.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                SourceIconView(source: source, size: 40)
                 
                 Spacer()
                 

@@ -1,9 +1,10 @@
 import SwiftUI
+import UIKit
 
-/// Full-screen podcast player sheet with large branded artwork, scrubber, playback controls
-/// (speed, 15s back, play/pause, 30s forward, sleep timer), AirPlay output picker,
-/// auto-play next toggle, synchronized clickable transcript, and source links.
-/// Uses the app-wide shared `PodcastPlayer` so playback continues after the sheet is dismissed.
+/// Full-screen podcast player sheet with large artwork, interactive scrubber,
+/// centered large transport controls, bottom utility bar (speed, sleep timer, transcript sheet,
+/// sources sheet, AirPlay), and clean black-and-white Apple Podcasts / Spotify styling.
+/// Legacy text-only episodes keep the transcript inline directly.
 struct PodcastEpisodeView: View {
     let episode: PodcastEpisode
 
@@ -13,6 +14,8 @@ struct PodcastEpisodeView: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     @State private var didBindToPlayer = false
+    @State private var showingTranscriptSheet = false
+    @State private var showingSourcesSheet = false
 
     /// For audio episodes, follow `player.currentEpisode` so next/previous track and auto-advance
     /// update the screen live. Legacy text-only episodes render independently without touching audio.
@@ -35,11 +38,6 @@ struct PodcastEpisodeView: View {
         player.currentEpisode?.id == displayedEpisode.id && player.isLoaded
     }
 
-    private var activeSegmentIndex: Int? {
-        guard hasPlayableAudio, isPlayerBoundToDisplayedEpisode else { return nil }
-        return displayedEpisode.activeSegmentIndex(at: player.currentTime)
-    }
-
     private var shareText: String {
         let hostLabel = { (speaker: Int) in
             languageManager.localized("podcast.host %lld", speaker)
@@ -52,40 +50,65 @@ struct PodcastEpisodeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        header
-                        if displayedEpisode.hasAudio {
-                            audioPlayerSection
-                        }
-                        transcript
-                        sources
-                    }
-                    .padding()
-                }
-                .onChange(of: activeSegmentIndex) { _, newIndex in
-                    guard player.isPlaying,
-                          let newIndex,
-                          displayedEpisode.segments.indices.contains(newIndex) else { return }
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        proxy.scrollTo(displayedEpisode.segments[newIndex].id, anchor: .center)
-                    }
+            Group {
+                if displayedEpisode.hasAudio {
+                    audioPlayerLayout
+                } else {
+                    textOnlyLayout
                 }
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(languageManager.localized("podcast.episode"))
+            .background(Color(.systemBackground).ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    ShareLink(item: shareText)
-                        .accessibilityLabel(languageManager.localized("podcast.share"))
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 32, height: 32)
+                    }
+                    .accessibilityLabel(languageManager.localized("common.done"))
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(languageManager.localized("common.done")) {
-                        dismiss()
+                    Menu {
+                        ShareLink(item: shareText) {
+                            Label(languageManager.localized("podcast.share"), systemImage: "square.and.arrow.up")
+                        }
+
+                        if displayedEpisode.hasAudio {
+                            Divider()
+                            Toggle(isOn: $player.autoPlayNextEnabled) {
+                                Label(
+                                    languageManager.localized("podcast.player.auto_next"),
+                                    systemImage: "text.line.first.and.arrowtriangle.forward"
+                                )
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 32, height: 32)
                     }
+                    .accessibilityLabel(languageManager.localized("podcast.share"))
                 }
+            }
+            .sheet(isPresented: $showingTranscriptSheet) {
+                PodcastTranscriptSheet(
+                    episode: displayedEpisode,
+                    hasPlayableAudio: hasPlayableAudio,
+                    player: player,
+                    progress: player.progress
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingSourcesSheet) {
+                PodcastSourcesSheet(sources: displayedEpisode.sources)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
             }
             .onAppear {
                 if episode.hasAudio {
@@ -108,193 +131,364 @@ struct PodcastEpisodeView: View {
         }
     }
 
-    // MARK: - Header (Artwork + Title + Metadata)
+    // MARK: - Audio Player Layout
 
-    private var header: some View {
-        let artworkSize: CGFloat = dynamicTypeSize.isAccessibilitySize ? 120 : 180
+    private var audioPlayerLayout: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                artworkHeader
+                titleAndMetadata
 
-        return VStack(alignment: displayedEpisode.hasAudio ? .center : .leading, spacing: 14) {
-            if displayedEpisode.hasAudio {
-                PodcastArtworkView(size: artworkSize, cornerRadius: 24)
-                    .shadow(color: Color.black.opacity(0.18), radius: 16, y: 8)
+                if hasPlayableAudio {
+                    PodcastInteractiveProgressBar(
+                        progress: player.progress,
+                        onScrubComplete: { target in
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            player.endScrubbing(at: target)
+                        },
+                        onScrubBegin: {
+                            player.beginScrubbing()
+                        },
+                        onSkipBackward: { player.skipBackward() },
+                        onSkipForward: { player.skipForward() }
+                    )
                     .padding(.top, 4)
-            }
 
-            VStack(alignment: displayedEpisode.hasAudio ? .center : .leading, spacing: 8) {
-                Text(displayedEpisode.title)
-                    .font(.title2.bold())
-                    .multilineTextAlignment(displayedEpisode.hasAudio ? .center : .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    mainTransportControls
+                        .padding(.vertical, 6)
 
-                if !displayedEpisode.summary.isEmpty {
-                    Text(displayedEpisode.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(displayedEpisode.hasAudio ? .center : .leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    bottomUtilityBar
+                        .padding(.top, 8)
+                } else {
+                    Label(
+                        player.loadError ?? languageManager.localized("podcast.player.file_missing"),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
 
-                HStack(spacing: 8) {
-                    Text(displayedEpisode.createdAt, style: .date)
-                    if let duration = displayedEpisode.durationSeconds, duration > 0 {
-                        Text("•")
-                            .accessibilityHidden(true)
-                        Text(PodcastPlayer.formatTime(duration))
-                            .monospacedDigit()
-                    } else if displayedEpisode.isLegacyTextOnly {
+    // MARK: - Text-Only Episode Layout (Transcript Inline)
+
+    private var textOnlyLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(displayedEpisode.title)
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !displayedEpisode.summary.isEmpty {
+                        Text(displayedEpisode.summary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    HStack(spacing: 8) {
+                        Text(displayedEpisode.createdAt, style: .date)
                         Text("•")
                             .accessibilityHidden(true)
                         Text(languageManager.localized("podcast.text_only"))
                     }
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
                 }
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: displayedEpisode.hasAudio ? .center : .leading)
-    }
 
-    // MARK: - Audio Player Card
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(languageManager.localized("podcast.transcript"))
+                        .font(.headline)
 
-    @ViewBuilder
-    private var audioPlayerSection: some View {
-        if hasPlayableAudio {
-            VStack(spacing: 16) {
-                progressSection
-                controlsRow
-                utilityBar
+                    ForEach(displayedEpisode.segments) { segment in
+                        PodcastSegmentRow(
+                            segment: segment,
+                            isActive: false,
+                            showTimestamp: false,
+                            onJump: nil
+                        )
+                    }
+                }
+
+                if !displayedEpisode.sources.isEmpty {
+                    PodcastSourcesListContent(sources: displayedEpisode.sources)
+                }
             }
             .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        } else {
-            Label(
-                player.loadError ?? languageManager.localized("podcast.player.file_missing"),
-                systemImage: "exclamationmark.triangle"
+        }
+    }
+
+    // MARK: - Artwork
+
+    private var artworkHeader: some View {
+        let baseWidth = UIScreen.main.bounds.width
+        let targetSize: CGFloat = dynamicTypeSize.isAccessibilitySize
+            ? min(baseWidth * 0.42, 160)
+            : min(baseWidth * 0.78, 340)
+
+        return PodcastArtworkView(size: targetSize, cornerRadius: 20)
+            .shadow(
+                color: Color.black.opacity(player.isPlaying ? 0.24 : 0.12),
+                radius: player.isPlaying ? 24 : 12,
+                y: player.isPlaying ? 12 : 6
             )
-            .font(.footnote)
+            .scaleEffect(player.isPlaying ? 1.0 : 0.90)
+            .animation(.spring(response: 0.42, dampingFraction: 0.78), value: player.isPlaying)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Title & Metadata
+
+    private var titleAndMetadata: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(displayedEpisode.title)
+                .font(.title3.bold())
+                .foregroundStyle(.primary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 6) {
+                Text(displayedEpisode.createdAt, style: .date)
+                if !displayedEpisode.sources.isEmpty {
+                    Text("·")
+                        .accessibilityHidden(true)
+                    Text(
+                        languageManager.localized(
+                            "podcast.player.source_count %lld",
+                            displayedEpisode.sources.count
+                        )
+                    )
+                }
+            }
+            .font(.subheadline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var progressSection: some View {
-        let effectiveDuration = max(player.duration, 1)
-        let sliderBinding = Binding<Double>(
-            get: { min(player.currentTime, effectiveDuration) },
-            set: { player.scrub(to: $0) }
-        )
+    // MARK: - Main Transport Controls
 
-        return VStack(spacing: 6) {
-            Slider(
-                value: sliderBinding,
-                in: 0...effectiveDuration,
-                onEditingChanged: { editing in
-                    if editing {
-                        player.beginScrubbing()
-                    } else {
-                        player.endScrubbing(at: player.currentTime)
-                    }
+    private var mainTransportControls: some View {
+        let showQueueControls = player.hasPreviousEpisode || player.hasNextEpisode
+        let playButtonSize: CGFloat = dynamicTypeSize.isAccessibilitySize ? 64 : 76
+
+        return HStack(spacing: 0) {
+            if showQueueControls {
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    player.playPreviousEpisode()
+                } label: {
+                    Image(systemName: "backward.end.fill")
+                        .font(.title3)
+                        .foregroundStyle(player.hasPreviousEpisode ? .primary : .tertiary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .disabled(!player.hasPreviousEpisode)
+                .accessibilityLabel(languageManager.localized("podcast.player.previous_episode"))
+            }
+
+            Spacer(minLength: 4)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                player.skipBackward()
+            } label: {
+                Image(systemName: "gobackward.15")
+                    .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 26 : 30, weight: .regular))
+                    .foregroundStyle(.primary)
+                    .frame(width: 56, height: 56)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(languageManager.localized("podcast.player.skip_backward"))
+
+            Spacer(minLength: 8)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                player.togglePlayPause()
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(Color.primary)
+                        .frame(width: playButtonSize, height: playButtonSize)
+
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: playButtonSize * 0.38, weight: .bold))
+                        .foregroundStyle(Color(.systemBackground))
+                        .offset(x: player.isPlaying ? 0 : 2)
+                }
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                languageManager.localized(
+                    player.isPlaying ? "podcast.player.pause" : "podcast.player.play"
+                )
             )
-            .tint(.primary)
-            .accessibilityLabel(languageManager.localized("podcast.player.progress"))
-            .accessibilityValue(progressAccessibilityValue)
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment:
-                    player.skipForward(seconds: PodcastPlayer.skipForwardInterval)
-                case .decrement:
-                    player.skipBackward(seconds: PodcastPlayer.skipBackwardInterval)
-                @unknown default:
-                    break
-                }
-            }
 
-            HStack {
-                Text(PodcastPlayer.formatTime(player.currentTime))
-                    .accessibilityLabel(
-                        languageManager.localized(
-                            "podcast.player.elapsed %@",
-                            PodcastPlayer.formatAccessibleDuration(player.currentTime)
-                        )
-                    )
-                Spacer()
-                Text("-\(PodcastPlayer.formatTime(player.remainingTime))")
-                    .accessibilityLabel(
-                        languageManager.localized(
-                            "podcast.player.remaining %@",
-                            PodcastPlayer.formatAccessibleDuration(player.remainingTime)
-                        )
-                    )
+            Spacer(minLength: 8)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                player.skipForward()
+            } label: {
+                Image(systemName: "goforward.30")
+                    .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 26 : 30, weight: .regular))
+                    .foregroundStyle(.primary)
+                    .frame(width: 56, height: 56)
+                    .contentShape(Rectangle())
             }
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .buttonStyle(.plain)
+            .accessibilityLabel(languageManager.localized("podcast.player.skip_forward"))
+
+            Spacer(minLength: 4)
+
+            if showQueueControls {
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    player.playNextEpisode()
+                } label: {
+                    Image(systemName: "forward.end.fill")
+                        .font(.title3)
+                        .foregroundStyle(player.hasNextEpisode ? .primary : .tertiary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!player.hasNextEpisode)
+                .accessibilityLabel(languageManager.localized("podcast.player.next_episode"))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Bottom Utility Bar
+
+    private var bottomUtilityBar: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 0) {
+                speedControl
+                    .frame(maxWidth: .infinity)
+
+                sleepTimerControl
+                    .frame(maxWidth: .infinity)
+
+                transcriptControl
+                    .frame(maxWidth: .infinity)
+
+                sourcesControl
+                    .frame(maxWidth: .infinity)
+
+                airPlayControl
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 
-    private var progressAccessibilityValue: String {
-        let elapsed = PodcastPlayer.formatAccessibleDuration(player.currentTime)
-        let total = PodcastPlayer.formatAccessibleDuration(player.duration)
-        return languageManager.localized("podcast.player.progress_value %@ %@", elapsed, total)
-    }
-
-    private var controlsRow: some View {
-        PodcastPlayerControlsRow(
-            formattedRate: player.formattedRate,
-            isPlaying: player.isPlaying,
-            sleepTimerState: player.sleepTimerState,
-            sleepTimerRemainingSeconds: player.sleepTimerRemainingSeconds,
-            onCycleRate: { player.cycleRate() },
-            onSkipBackward: { player.skipBackward() },
-            onTogglePlayPause: { player.togglePlayPause() },
-            onSkipForward: { player.skipForward() },
-            onSelectSleepTimer: { player.setSleepTimer($0) }
-        )
-    }
-
-    private var utilityBar: some View {
-        VStack(spacing: 10) {
-            if let badgeText = activeSleepTimerBadgeText {
-                HStack(spacing: 6) {
-                    Image(systemName: "moon.zzz.fill")
-                        .font(.caption)
-                    Text(badgeText)
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                }
+    private var speedControl: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            player.cycleRate()
+        } label: {
+            Text(player.formattedRate)
+                .font(.subheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(.primary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.primary.opacity(0.12), in: Capsule())
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(languageManager.localized("podcast.sleep.active %@", badgeText))
-            }
-
-            Divider()
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    autoPlayNextButton
-                    Spacer(minLength: 8)
-                    if player.hasPreviousEpisode || player.hasNextEpisode {
-                        queueStepButtons
-                    }
-                    airPlayControl
-                }
-
-                VStack(spacing: 10) {
-                    HStack(spacing: 12) {
-                        autoPlayNextButton
-                        Spacer(minLength: 8)
-                        airPlayControl
-                    }
-                    if player.hasPreviousEpisode || player.hasNextEpisode {
-                        queueStepButtons
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            ForEach(PodcastPlayer.supportedRates, id: \.self) { rate in
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    player.setRate(rate)
+                } label: {
+                    let label = rate == floor(rate) ? "\(Int(rate))×" : "\(rate)×"
+                    if abs(player.playbackRate - rate) < 0.01 {
+                        Label(label, systemImage: "checkmark")
+                    } else {
+                        Text(label)
                     }
                 }
             }
         }
+        .accessibilityLabel(languageManager.localized("podcast.player.speed"))
+        .accessibilityValue(player.formattedRate)
+    }
+
+    private var sleepTimerControl: some View {
+        Menu {
+            ForEach(PodcastSleepTimerOption.presetMinutes, id: \.self) { minutes in
+                Button {
+                    player.setSleepTimer(.minutes(minutes))
+                } label: {
+                    let label = languageManager.localized("podcast.sleep.minutes %lld", minutes)
+                    if case .countdown(_, let selectedMinutes) = player.sleepTimerState, selectedMinutes == minutes {
+                        Label(label, systemImage: "checkmark")
+                    } else {
+                        Text(label)
+                    }
+                }
+            }
+
+            Button {
+                player.setSleepTimer(.endOfEpisode)
+            } label: {
+                let label = languageManager.localized("podcast.sleep.end_of_episode")
+                if player.sleepTimerState == .endOfEpisode {
+                    Label(label, systemImage: "checkmark")
+                } else {
+                    Text(label)
+                }
+            }
+
+            if player.sleepTimerState.isActive {
+                Divider()
+                Button(role: .destructive) {
+                    player.setSleepTimer(nil)
+                } label: {
+                    Label(languageManager.localized("podcast.sleep.off"), systemImage: "xmark.circle")
+                }
+            }
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: player.sleepTimerState.isActive ? "moon.zzz.fill" : "moon.zzz")
+                    .font(.title3)
+                    .foregroundStyle(.primary)
+
+                if let badge = activeSleepTimerBadgeText {
+                    Text(badge)
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(languageManager.localized("podcast.sleep.title"))
+        .accessibilityValue(sleepTimerAccessibilityValue)
     }
 
     private var activeSleepTimerBadgeText: String? {
@@ -309,95 +503,261 @@ struct PodcastEpisodeView: View {
         }
     }
 
-    private var autoPlayNextButton: some View {
-        Button {
-            player.autoPlayNextEnabled.toggle()
-        } label: {
-            Label(
-                languageManager.localized("podcast.player.auto_next"),
-                systemImage: player.autoPlayNextEnabled ? "text.line.first.and.arrowtriangle.forward" : "stop.circle"
-            )
-            .font(.caption.weight(.medium))
-            .foregroundStyle(player.autoPlayNextEnabled ? .primary : .secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                (player.autoPlayNextEnabled ? Color.primary.opacity(0.12) : Color(.tertiarySystemGroupedBackground)),
-                in: Capsule()
-            )
+    private var sleepTimerAccessibilityValue: String {
+        switch player.sleepTimerState {
+        case .off:
+            return languageManager.localized("podcast.sleep.off")
+        case .endOfEpisode:
+            return languageManager.localized("podcast.sleep.end_of_episode")
+        case .countdown:
+            let remaining = player.sleepTimerRemainingSeconds ?? 0
+            return PodcastPlayer.formatAccessibleDuration(remaining)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(languageManager.localized("podcast.player.auto_next"))
-        .accessibilityValue(
-            languageManager.localized(
-                player.autoPlayNextEnabled ? "podcast.player.auto_next.on" : "podcast.player.auto_next.off"
-            )
-        )
     }
 
-    private var queueStepButtons: some View {
-        HStack(spacing: 12) {
-            Button {
-                player.playPreviousEpisode()
-            } label: {
-                Image(systemName: "backward.end.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(player.hasPreviousEpisode ? .primary : .tertiary)
-                    .frame(width: 32, height: 32)
-            }
-            .buttonStyle(.plain)
-            .disabled(!player.hasPreviousEpisode)
-            .accessibilityLabel(languageManager.localized("podcast.player.previous_episode"))
-
-            Button {
-                player.playNextEpisode()
-            } label: {
-                Image(systemName: "forward.end.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(player.hasNextEpisode ? .primary : .tertiary)
-                    .frame(width: 32, height: 32)
-            }
-            .buttonStyle(.plain)
-            .disabled(!player.hasNextEpisode)
-            .accessibilityLabel(languageManager.localized("podcast.player.next_episode"))
+    private var transcriptControl: some View {
+        Button {
+            showingTranscriptSheet = true
+        } label: {
+            Image(systemName: "text.quote")
+                .font(.title3)
+                .foregroundStyle(.primary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(languageManager.localized("podcast.transcript"))
+    }
+
+    private var sourcesControl: some View {
+        Button {
+            showingSourcesSheet = true
+        } label: {
+            Image(systemName: "doc.text")
+                .font(.title3)
+                .foregroundStyle(displayedEpisode.sources.isEmpty ? .tertiary : .primary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(displayedEpisode.sources.isEmpty)
+        .accessibilityLabel(languageManager.localized("podcast.sources"))
     }
 
     private var airPlayControl: some View {
-        PodcastAirPlayButton()
-            .frame(width: 36, height: 36)
+        PodcastAirPlayButton(tintColor: .label, activeTintColor: .label)
+            .frame(width: 44, height: 44)
+    }
+}
+
+// MARK: - Interactive Progress Bar (Isolated 4 Hz Observer)
+
+struct PodcastInteractiveProgressBar: View {
+    @ObservedObject var progress: PodcastPlaybackProgress
+    let onScrubComplete: (Double) -> Void
+    let onScrubBegin: () -> Void
+    let onSkipBackward: () -> Void
+    let onSkipForward: () -> Void
+
+    @ObservedObject private var languageManager = LanguageManager.shared
+    @State private var isDragging = false
+    @State private var dragTime: Double = 0
+
+    private var effectiveDuration: Double {
+        max(progress.duration, 1)
     }
 
-    // MARK: - Transcript
+    private var displayedTime: Double {
+        let raw = isDragging ? dragTime : progress.currentTime
+        return min(max(raw, 0), effectiveDuration)
+    }
 
-    private var transcript: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(languageManager.localized("podcast.transcript"))
-                .font(.headline)
+    private var displayedRemaining: Double {
+        max(0, effectiveDuration - displayedTime)
+    }
 
-            ForEach(Array(displayedEpisode.segments.enumerated()), id: \.element.id) { index, segment in
-                let isActive = activeSegmentIndex == index
-                segmentRow(segment: segment, isActive: isActive)
-                    .id(segment.id)
+    private var displayedFraction: Double {
+        guard effectiveDuration > 0 else { return 0 }
+        return min(max(displayedTime / effectiveDuration, 0), 1)
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            GeometryReader { geometry in
+                let width = max(1, geometry.size.width)
+                let trackHeight: CGFloat = isDragging ? 10 : 5
+                let fillWidth = max(0, width * displayedFraction)
+
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.primary.opacity(0.16))
+                        .frame(height: trackHeight)
+
+                    Capsule()
+                        .fill(Color.primary)
+                        .frame(width: fillWidth, height: trackHeight)
+                }
+                .frame(maxHeight: .infinity, alignment: .center)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            if !isDragging {
+                                isDragging = true
+                                onScrubBegin()
+                            }
+                            let fraction = min(max(value.location.x / width, 0), 1)
+                            dragTime = fraction * effectiveDuration
+                        }
+                        .onEnded { value in
+                            let fraction = min(max(value.location.x / width, 0), 1)
+                            let target = fraction * effectiveDuration
+                            isDragging = false
+                            dragTime = target
+                            onScrubComplete(target)
+                        }
+                )
             }
+            .frame(height: 28)
+            .animation(.easeOut(duration: 0.14), value: isDragging)
+            .accessibilityElement()
+            .accessibilityLabel(languageManager.localized("podcast.player.progress"))
+            .accessibilityValue(
+                languageManager.localized(
+                    "podcast.player.progress_value %@ %@",
+                    PodcastPlayer.formatAccessibleDuration(displayedTime),
+                    PodcastPlayer.formatAccessibleDuration(progress.duration)
+                )
+            )
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment:
+                    onSkipForward()
+                case .decrement:
+                    onSkipBackward()
+                @unknown default:
+                    break
+                }
+            }
+
+            HStack {
+                Text(PodcastPlayer.formatTime(displayedTime))
+                    .accessibilityLabel(
+                        languageManager.localized(
+                            "podcast.player.elapsed %@",
+                            PodcastPlayer.formatAccessibleDuration(displayedTime)
+                        )
+                    )
+                Spacer()
+                Text("-\(PodcastPlayer.formatTime(displayedRemaining))")
+                    .accessibilityLabel(
+                        languageManager.localized(
+                            "podcast.player.remaining %@",
+                            PodcastPlayer.formatAccessibleDuration(displayedRemaining)
+                        )
+                    )
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
         }
     }
+}
 
-    @ViewBuilder
-    private func segmentRow(segment: PodcastSegment, isActive: Bool) -> some View {
-        let speakerColor: Color = segment.speaker == 1 ? .primary : .secondary
+// MARK: - Transcript Sheet (No Auto-Scroll)
+
+struct PodcastTranscriptSheet: View {
+    let episode: PodcastEpisode
+    let hasPlayableAudio: Bool
+    @ObservedObject var player: PodcastPlayer
+    @ObservedObject var progress: PodcastPlaybackProgress
+
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    private var activeSegmentIndex: Int? {
+        guard hasPlayableAudio, player.currentEpisode?.id == episode.id, player.isLoaded else {
+            return nil
+        }
+        return episode.activeSegmentIndex(at: progress.currentTime)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(Array(episode.segments.enumerated()), id: \.element.id) { index, segment in
+                            let isActive = activeSegmentIndex == index
+                            PodcastSegmentRow(
+                                segment: segment,
+                                isActive: isActive,
+                                showTimestamp: hasPlayableAudio && segment.startSeconds != nil,
+                                onJump: hasPlayableAudio ? { start in
+                                    player.seek(to: start)
+                                    if !player.isPlaying {
+                                        player.play()
+                                    }
+                                } : nil
+                            )
+                            .id(segment.id)
+                        }
+                    }
+                    .padding()
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        if let activeIndex = activeSegmentIndex,
+                           episode.segments.indices.contains(activeIndex) {
+                            Button {
+                                let targetID = episode.segments[activeIndex].id
+                                withAnimation(.easeInOut(duration: 0.25)) {
+                                    proxy.scrollTo(targetID, anchor: .center)
+                                }
+                            } label: {
+                                Label(
+                                    languageManager.localized("podcast.transcript.jump_to_current"),
+                                    systemImage: "location"
+                                )
+                                .font(.subheadline)
+                            }
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(languageManager.localized("common.done")) {
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(languageManager.localized("podcast.transcript"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct PodcastSegmentRow: View {
+    let segment: PodcastSegment
+    let isActive: Bool
+    let showTimestamp: Bool
+    let onJump: ((Double) -> Void)?
+
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    var body: some View {
         let speakerLabel = languageManager.localized("podcast.host %lld", segment.speaker)
+        let isPrimarySpeaker = segment.speaker == 1
 
-        let rowContent = VStack(alignment: .leading, spacing: 6) {
+        let content = VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(speakerLabel)
                     .font(.caption.bold())
-                    .foregroundStyle(speakerColor)
+                    .foregroundStyle(isPrimarySpeaker ? .primary : .secondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(speakerColor.opacity(isActive ? 0.2 : 0.12), in: Capsule())
+                    .background(Color.primary.opacity(isActive ? 0.16 : 0.08), in: Capsule())
 
-                if let start = segment.startSeconds, hasPlayableAudio {
+                if showTimestamp, let start = segment.startSeconds {
                     Text(PodcastPlayer.formatTime(start))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -405,61 +765,118 @@ struct PodcastEpisodeView: View {
                 Spacer()
             }
 
-            if hasPlayableAudio && segment.startSeconds != nil {
+            if onJump == nil {
                 Text(segment.text)
                     .font(.body)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
+                    .textSelection(.enabled)
             } else {
                 Text(segment.text)
                     .font(.body)
                     .foregroundStyle(.primary)
-                    .textSelection(.enabled)
+                    .multilineTextAlignment(.leading)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isActive ? speakerColor.opacity(0.12) : Color(.secondarySystemGroupedBackground))
+                .fill(isActive ? Color.primary.opacity(0.08) : Color(.secondarySystemGroupedBackground))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(isActive ? speakerColor.opacity(0.6) : .clear, lineWidth: 1.5)
+                .strokeBorder(isActive ? Color.primary.opacity(0.35) : .clear, lineWidth: 1.5)
         )
 
-        if hasPlayableAudio, let start = segment.startSeconds {
+        if let onJump, let start = segment.startSeconds {
             Button {
-                player.seek(to: start)
-                if !player.isPlaying {
-                    player.play()
-                }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                onJump(start)
             } label: {
-                rowContent
+                content
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(speakerLabel), \(PodcastPlayer.formatAccessibleDuration(start)). \(segment.text)")
             .accessibilityHint(languageManager.localized("podcast.segment.jump_hint"))
             .accessibilityAddTraits(isActive ? .isSelected : [])
         } else {
-            rowContent
+            content
         }
     }
+}
 
-    // MARK: - Sources
+// MARK: - Sources Sheet
 
-    private var sources: some View {
+struct PodcastSourcesSheet: View {
+    let sources: [PodcastSource]
+
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(sources) { source in
+                    if let urlString = source.url, let url = URL(string: urlString) {
+                        Link(destination: url) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "link")
+                                    .foregroundStyle(.secondary)
+                                Text(source.title)
+                                    .foregroundStyle(.primary)
+                                    .multilineTextAlignment(.leading)
+                                Spacer()
+                                Image(systemName: "arrow.up.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    } else {
+                        HStack(spacing: 12) {
+                            Image(systemName: "doc.text")
+                                .foregroundStyle(.secondary)
+                            Text(source.title)
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(languageManager.localized("podcast.sources"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(languageManager.localized("common.done")) {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct PodcastSourcesListContent: View {
+    let sources: [PodcastSource]
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(languageManager.localized("podcast.sources"))
                 .font(.headline)
-            ForEach(displayedEpisode.sources) { source in
+            ForEach(sources) { source in
                 if let urlString = source.url, let url = URL(string: urlString) {
                     Link(destination: url) {
                         Label(source.title, systemImage: "link")
+                            .foregroundStyle(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
                     Label(source.title, systemImage: "doc.text")
+                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -467,7 +884,7 @@ struct PodcastEpisodeView: View {
     }
 }
 
-// MARK: - Player Controls
+// MARK: - Legacy Reusable Player Controls (Preserved for Unit Tests)
 
 struct PodcastSpeedPill: View {
     static let widestRateLabel = "1.25×"
@@ -475,7 +892,6 @@ struct PodcastSpeedPill: View {
 
     var body: some View {
         ZStack {
-            // Reserves the widest rate ("1.25×") width so cycling rates never shifts the layout.
             Text(Self.widestRateLabel)
                 .lineLimit(1)
                 .fixedSize()
@@ -542,7 +958,6 @@ struct PodcastPlayerControlsRow: View {
     @ViewBuilder
     private var trailingAccessorySlot: some View {
         if onSelectSleepTimer != nil {
-            // Mirrors the speed pill width footprint so transport buttons remain centered.
             ZStack(alignment: .trailing) {
                 PodcastSpeedPill(formattedRate: formattedRate)
                     .hidden()
@@ -634,7 +1049,7 @@ struct PodcastPlayerControlsRow: View {
         } label: {
             Image(systemName: sleepTimerState.isActive ? "moon.zzz.fill" : "moon.zzz")
                 .font(.title3)
-                .foregroundStyle(sleepTimerState.isActive ? .primary : .primary)
+                .foregroundStyle(.primary)
                 .padding(8)
                 .background(
                     sleepTimerState.isActive

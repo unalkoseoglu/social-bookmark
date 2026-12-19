@@ -87,9 +87,7 @@ private struct PodcastSelectedSourceChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: item.source.systemIcon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(item.source.color)
+            SourceIconView(source: item.source, size: 16)
                 .accessibilityHidden(true)
 
             Text(item.title)
@@ -233,7 +231,8 @@ struct PodcastSourceFilterBar: View {
                 ForEach(sources) { source in
                     PodcastSourceFilterChip(
                         title: languageManager.localized(source.localizationKey),
-                        icon: source.systemIcon,
+                        icon: nil,
+                        source: source,
                         tint: source.color,
                         isSelected: selectedFilter == .source(source)
                     ) {
@@ -250,6 +249,7 @@ struct PodcastSourceFilterBar: View {
 private struct PodcastSourceFilterChip: View {
     let title: String
     let icon: String?
+    var source: BookmarkSource? = nil
     let tint: Color
     let isSelected: Bool
     let action: () -> Void
@@ -257,7 +257,10 @@ private struct PodcastSourceFilterChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let icon {
+                if let source {
+                    SourceIconView(source: source, size: 16)
+                        .accessibilityHidden(true)
+                } else if let icon {
                     Image(systemName: icon)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(isSelected ? Color(.systemBackground) : tint)
@@ -496,9 +499,7 @@ struct PodcastSourceRow: View {
 
     private var sourceAndDateText: some View {
         HStack(spacing: 4) {
-            Image(systemName: item.source.systemIcon)
-                .font(.caption2)
-                .foregroundStyle(item.source.color)
+            SourceIconView(source: item.source, size: 14)
                 .accessibilityHidden(true)
 
             Text(languageManager.localized(item.source.localizationKey))

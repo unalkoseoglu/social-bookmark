@@ -170,10 +170,11 @@ struct ConnectedBrowsersSection: View {
 
     private func subtitle(for browser: ConnectedBrowser) -> String {
         guard let date = browser.lastUsedAt ?? browser.connectedAt else { return "" }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
-        formatter.locale = lm.currentLanguage.locale
-        let relative = formatter.localizedString(for: min(date, Date()), relativeTo: Date())
+        let relative = CachedFormatters.relativeDate(
+            from: min(date, Date()),
+            unitsStyle: .full,
+            locale: lm.currentLanguage.locale
+        )
         let key = browser.lastUsedAt != nil ? "browser_pair.connected.last_used %@" : "browser_pair.connected.connected_at %@"
         return String(format: lm.localized(key), relative)
     }

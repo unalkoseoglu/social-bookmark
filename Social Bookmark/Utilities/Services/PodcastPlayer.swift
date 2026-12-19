@@ -5,21 +5,59 @@ import MediaPlayer
 import OSLog
 import UIKit
 
+nonisolated final class PodcastPlaybackProgress: ObservableObject {
+    @Published var currentTime: Double = 0
+    @Published var duration: Double = 0
+
+    var progressFraction: Double {
+        guard duration > 0, currentTime.isFinite else { return 0 }
+        return min(max(currentTime / duration, 0), 1)
+    }
+
+    var remainingTime: Double {
+        max(0, duration - currentTime)
+    }
+}
+
 @MainActor
 final class PodcastPlayer: ObservableObject {
     static let shared = PodcastPlayer()
 
-    nonisolated static let supportedRates: [Float] = [1.0, 1.25, 1.5, 2.0]
+    nonisolated static let supportedRates: [Float] = [1.0, 1.25, 1.5, 2.0, 0.75]
     nonisolated static let skipBackwardInterval: Double = 15
     nonisolated static let skipForwardInterval: Double = 30
     nonisolated static let nowPlayingArtist = "Link Bookmark · AI Podcast"
 
     private static let autoPlayNextDefaultsKey = "podcast.player.auto_play_next"
 
+    private static let rateFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter
+    }()
+
+    private static var nowPlayingDateFormatters: [String: DateFormatter] = [:]
+
+    private static func cachedNowPlayingDateFormatter(for locale: Locale) -> DateFormatter {
+        let key = locale.identifier
+        if let existing = nowPlayingDateFormatters[key] {
+            return existing
+        }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        nowPlayingDateFormatters[key] = formatter
+        return formatter
+    }
+
+    /// Lightweight time-only observable so 4 Hz ticks never invalidate views observing `PodcastPlayer`.
+    let progress = PodcastPlaybackProgress()
+
     @Published private(set) var currentEpisode: PodcastEpisode?
     @Published private(set) var isPlaying: Bool = false
-    @Published private(set) var currentTime: Double = 0
-    @Published private(set) var duration: Double = 0
     @Published private(set) var playbackRate: Float = 1.0
     @Published private(set) var isLoaded: Bool = false
     @Published private(set) var loadError: String?
@@ -30,6 +68,19 @@ final class PodcastPlayer: ObservableObject {
             userDefaults.set(autoPlayNextEnabled, forKey: Self.autoPlayNextDefaultsKey)
         }
     }
+
+    var currentTime: Double {
+        get { progress.currentTime }
+        set { progress.currentTime = newValue }
+    }
+
+    var duration: Double {
+        get { progress.duration }
+        set { progress.duration = newValue }
+    }
+
+    private var cachedNowPlayingArtwork: MPMediaItemArtwork?
+    private var lastPublishedNowPlayingDuration: Double = -1
 
     private let store: PodcastEpisodeStore
     private let userDefaults: UserDefaults
@@ -120,11 +171,7 @@ final class PodcastPlayer: ObservableObject {
         if playbackRate == floor(playbackRate) {
             return "\(Int(playbackRate))×"
         }
-        let formatter = NumberFormatter()
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 0
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        let numberString = formatter.string(from: NSNumber(value: playbackRate)) ?? "\(playbackRate)"
+        let numberString = Self.rateFormatter.string(from: NSNumber(value: playbackRate)) ?? "\(playbackRate)"
         return "\(numberString)×"
     }
 
@@ -233,17 +280,19 @@ final class PodcastPlayer: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, !self.isScrubbing else { return }
                 let seconds = CMTimeGetSeconds(time)
-                if seconds.isFinite && seconds >= 0 {
-                    self.currentTime = seconds
+                if seconds.isFinite && seconds >= 0 && abs(seconds - self.progress.currentTime) > 0.01 {
+                    self.progress.currentTime = seconds
                 }
                 if let itemDuration = self.player?.currentItem?.duration {
                     let durationSec = CMTimeGetSeconds(itemDuration)
-                    if durationSec.isFinite && durationSec > 0 {
-                        self.duration = durationSec
+                    if durationSec.isFinite && durationSec > 0 && abs(durationSec - self.progress.duration) > 0.05 {
+                        self.progress.duration = durationSec
+                        if abs(durationSec - self.lastPublishedNowPlayingDuration) > 0.5 {
+                            self.updateNowPlayingInfo()
+                        }
                     }
                 }
                 self.persistProgressPeriodicallyIfNeeded()
-                self.updateNowPlayingInfo()
             }
         }
 
@@ -300,6 +349,7 @@ final class PodcastPlayer: ObservableObject {
 
         removeRemoteCommands()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        lastPublishedNowPlayingDuration = -1
 
         isPlaying = false
         isLoaded = false
@@ -453,7 +503,11 @@ final class PodcastPlayer: ObservableObject {
                 guard let self else { return }
                 let now = Date()
                 let remaining = PodcastSleepTimerLogic.remainingSeconds(for: self.sleepTimerState, now: now) ?? 0
-                self.sleepTimerRemainingSeconds = remaining
+                let currentDisplayed = self.sleepTimerRemainingSeconds.map { Int($0.rounded(.up)) }
+                let nextDisplayed = Int(remaining.rounded(.up))
+                if currentDisplayed != nextDisplayed {
+                    self.sleepTimerRemainingSeconds = remaining
+                }
 
                 if self.isPlaying {
                     self.player?.volume = PodcastSleepTimerLogic.fadeVolume(remainingSeconds: remaining)
@@ -728,21 +782,24 @@ final class PodcastPlayer: ObservableObject {
     private func updateNowPlayingInfo() {
         guard isLoaded, let episode = currentEpisode else { return }
         let locale = LanguageManager.shared.currentLanguage.locale
-        let albumTitle = episode.createdAt.formatted(
-            Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)
-        )
+        let albumTitle = Self.cachedNowPlayingDateFormatter(for: locale).string(from: episode.createdAt)
+        let currentDuration = progress.duration
+        lastPublishedNowPlayingDuration = currentDuration
 
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: episode.title,
             MPMediaItemPropertyArtist: Self.nowPlayingArtist,
             MPMediaItemPropertyAlbumTitle: albumTitle,
-            MPMediaItemPropertyPlaybackDuration: duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
+            MPMediaItemPropertyPlaybackDuration: currentDuration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: progress.currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(playbackRate) : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0
         ]
-        if let artwork = PodcastArtworkRenderer.lockScreenImage() {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
+        if cachedNowPlayingArtwork == nil, let artwork = PodcastArtworkRenderer.lockScreenImage() {
+            cachedNowPlayingArtwork = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
+        }
+        if let cachedNowPlayingArtwork {
+            info[MPMediaItemPropertyArtwork] = cachedNowPlayingArtwork
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }

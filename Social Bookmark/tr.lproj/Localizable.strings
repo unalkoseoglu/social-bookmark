@@ -1300,3 +1300,7 @@
 "browser_pair.connected.remove_message %@" = "%@ tarayıcısındaki oturum kapatılacak.";
 "browser_pair.connected.last_used %@" = "Son kullanım %@";
 "browser_pair.connected.connected_at %@" = "Bağlandı %@";
+
+/* Podcast Player UX-Perf-01 */
+"podcast.player.source_count %lld" = "%lld kaynak";
+"podcast.transcript.jump_to_current" = "Şu ana git";

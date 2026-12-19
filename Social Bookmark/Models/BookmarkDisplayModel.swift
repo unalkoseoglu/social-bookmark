@@ -63,10 +63,11 @@ struct BookmarkDisplayModel: Identifiable, Hashable {
     }
     
     var relativeDate: String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        formatter.locale = LanguageManager.shared.currentLanguage.locale
-        return formatter.localizedString(for: createdAt, relativeTo: Date())
+        CachedFormatters.relativeDate(
+            from: createdAt,
+            unitsStyle: .abbreviated,
+            locale: LanguageManager.shared.currentLanguage.locale
+        )
     }
     
     var categoryColor: Color {

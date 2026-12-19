@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - Tab Enum
@@ -20,7 +21,7 @@ struct MainTabView: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
     @StateObject private var sessionStore = SessionStore()
-    @EnvironmentObject private var podcastPlayer: PodcastPlayer
+    private let podcastPlayer = PodcastPlayer.shared
     @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
     @State private var showingPodcastPlayer = false
     
@@ -87,7 +88,7 @@ struct MainTabView: View {
                     .presentationDragIndicator(.visible)
             }
         }
-        .onChange(of: podcastPlayer.currentEpisode?.id) { _, newID in
+        .onReceive(podcastPlayer.$currentEpisode.map { $0?.id }.removeDuplicates()) { newID in
             if newID == nil {
                 showingPodcastPlayer = false
             }
@@ -102,7 +103,7 @@ struct MainTabViewiOS18: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
     @StateObject private var sessionStore = SessionStore()
-    @EnvironmentObject private var podcastPlayer: PodcastPlayer
+    private let podcastPlayer = PodcastPlayer.shared
     @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
     @State private var showingPodcastPlayer = false
     
@@ -166,7 +167,7 @@ struct MainTabViewiOS18: View {
                     .presentationDragIndicator(.visible)
             }
         }
-        .onChange(of: podcastPlayer.currentEpisode?.id) { _, newID in
+        .onReceive(podcastPlayer.$currentEpisode.map { $0?.id }.removeDuplicates()) { newID in
             if newID == nil {
                 showingPodcastPlayer = false
             }
@@ -180,7 +181,7 @@ struct MainTabViewLegacy: View {
     @Bindable var viewModel: HomeViewModel
     @State private var searchText = ""
     @StateObject private var sessionStore = SessionStore()
-    @EnvironmentObject private var podcastPlayer: PodcastPlayer
+    private let podcastPlayer = PodcastPlayer.shared
     @StateObject private var keyboardObserver = KeyboardVisibilityObserver()
     @State private var showingPodcastPlayer = false
     
@@ -252,7 +253,7 @@ struct MainTabViewLegacy: View {
                     .presentationDragIndicator(.visible)
             }
         }
-        .onChange(of: podcastPlayer.currentEpisode?.id) { _, newID in
+        .onReceive(podcastPlayer.$currentEpisode.map { $0?.id }.removeDuplicates()) { newID in
             if newID == nil {
                 showingPodcastPlayer = false
             }

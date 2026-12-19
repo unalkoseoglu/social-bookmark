@@ -526,9 +526,7 @@ struct BookmarkDetailView: View {
 
     private func detailSourceBadge(fixedHorizontal: Bool) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: bookmark.source.systemIcon)
-                .font(.subheadline)
-                .foregroundStyle(bookmark.source.color)
+            SourceIconView(source: bookmark.source, size: 18)
             if fixedHorizontal {
                 Text(bookmark.source.displayName)
                     .font(.subheadline)

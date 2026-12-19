@@ -23,7 +23,7 @@ struct RootView: View {
     @StateObject private var syncService = SyncService.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @StateObject private var notificationManager = NotificationManager.shared
-    @StateObject private var podcastPlayer = PodcastPlayer.shared
+    private let podcastPlayer = PodcastPlayer.shared
     @ObservedObject private var languageManager = LanguageManager.shared
     @ObservedObject private var notificationPrimer = NotificationPrimer.shared
     

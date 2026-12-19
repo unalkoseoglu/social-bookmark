@@ -98,9 +98,7 @@ struct EnhancedBookmarkRow: View {
     @ViewBuilder
     private func metaPrimaryItems(fixedHorizontal: Bool) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: bookmark.source.systemIcon)
-                .font(.caption2)
-                .foregroundStyle(bookmark.source.color)
+            SourceIconView(source: bookmark.source, size: 14)
             
             if fixedHorizontal {
                 Text(bookmark.source.displayName)
@@ -164,9 +162,7 @@ struct EnhancedBookmarkRow: View {
     private var stackedMetaPrimaryItems: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Image(systemName: bookmark.source.systemIcon)
-                    .font(.caption2)
-                    .foregroundStyle(bookmark.source.color)
+                SourceIconView(source: bookmark.source, size: 14)
                 Text(bookmark.source.displayName)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -267,13 +263,52 @@ struct BookmarkThumbnailView: View {
     var cornerRadius: CGFloat = 12
     var onRemoteImageFailure: ((String) -> Void)? = nil
 
+    @Environment(\.displayScale) private var displayScale
+    @State private var decodedThumbnail: UIImage?
+    @State private var decodedKey: String?
+
+    private var targetMaxPixelSize: CGFloat {
+        max(64, size * max(displayScale, 2.0))
+    }
+
+    private var currentCacheKey: String? {
+        guard let imageData else { return nil }
+        return ThumbnailCache.shared.cacheKey(for: imageData, maxPixelSize: targetMaxPixelSize)
+    }
+
+    private var resolvedLocalThumbnail: UIImage? {
+        guard let imageData else { return nil }
+        let key = ThumbnailCache.shared.cacheKey(for: imageData, maxPixelSize: targetMaxPixelSize)
+        if decodedKey == key, let decodedThumbnail {
+            return decodedThumbnail
+        }
+        return ThumbnailCache.shared.cachedImage(for: imageData, maxPixelSize: targetMaxPixelSize)
+    }
+
     var body: some View {
         Group {
-            if let imageData,
-               let uiImage = UIImage(data: imageData) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
+            if let imageData {
+                if let uiImage = resolvedLocalThumbnail {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    ZStack {
+                        Color(.systemGray6)
+                        fallbackIcon
+                            .opacity(0.35)
+                    }
+                    .task(id: currentCacheKey) {
+                        let key = ThumbnailCache.shared.cacheKey(for: imageData, maxPixelSize: targetMaxPixelSize)
+                        let image = await ThumbnailCache.shared.decodeThumbnail(
+                            for: imageData,
+                            maxPixelSize: targetMaxPixelSize
+                        )
+                        guard !Task.isCancelled else { return }
+                        decodedKey = key
+                        decodedThumbnail = image
+                    }
+                }
             } else if let imageUrl {
                 CachedAsyncImage(url: imageUrl) { image in
                     image
@@ -304,12 +339,8 @@ struct BookmarkThumbnailView: View {
 
     private var fallbackIcon: some View {
         ZStack {
-            source.color.opacity(0.15)
-            Image(systemName: source.systemIcon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: size * 0.42, height: size * 0.42)
-                .foregroundStyle(source.color)
+            Color(.secondarySystemBackground)
+            SourceIconView(source: source, size: size * 0.56)
         }
     }
 }

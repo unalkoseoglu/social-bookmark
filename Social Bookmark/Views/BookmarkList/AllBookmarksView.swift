@@ -230,8 +230,8 @@ struct AllBookmarksView: View {
                         Button {
                             selectedSource = selectedSource == source ? nil : source
                         } label: {
-                            HStack {
-                                Text(source.emoji)
+                            HStack(spacing: 10) {
+                                SourceIconView(source: source, size: 22)
                                 Text(source.displayName)
                                 Spacer()
                                 if selectedSource == source {

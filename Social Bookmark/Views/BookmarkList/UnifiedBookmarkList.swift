@@ -102,8 +102,7 @@ struct UnifiedBookmarkList: View {
                 }
             } header: {
                 HStack(spacing: 6) {
-                    Image(systemName: source.systemIcon)
-                        .foregroundStyle(source.color)
+                    SourceIconView(source: source, size: 18)
                     Text(source.displayName)
                         .foregroundStyle(.primary)
                     Spacer()

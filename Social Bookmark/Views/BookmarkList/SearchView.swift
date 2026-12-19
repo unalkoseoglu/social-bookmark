@@ -451,14 +451,7 @@ struct SourceShortcutCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: source.systemIcon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: iconBoxSize * 0.56, height: iconBoxSize * 0.56)
-                    .foregroundStyle(source.color)
-                    .frame(width: iconBoxSize, height: iconBoxSize)
-                    .background(source.color.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                SourceIconView(source: source, size: iconBoxSize)
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(source.displayName)
@@ -498,9 +491,7 @@ struct SearchResultRow: View {
         VStack(alignment: .leading, spacing: 8) {
             // Title row
             HStack(spacing: 8) {
-                Image(systemName: bookmark.source.systemIcon)
-                    .font(.caption)
-                    .foregroundStyle(bookmark.source.color)
+                SourceIconView(source: bookmark.source, size: 16)
                 
                 Text(bookmark.title)
                     .font(.subheadline)

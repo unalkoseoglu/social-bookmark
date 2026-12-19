@@ -67,10 +67,25 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
         }
     }
     
-    /// SF Symbol ikonu
+    /// Gerçek platform logosu asset adı (varsa `SourceIconView` bunu kullanır)
+    var logoAssetName: String? {
+        switch self {
+        case .twitter: return "logo_x"
+        case .reddit: return "logo_reddit"
+        case .linkedin: return "logo_linkedin"
+        case .medium: return "logo_medium"
+        case .youtube: return "logo_youtube"
+        case .instagram: return "logo_instagram"
+        case .github: return "logo_github"
+        case .article, .document, .manual, .other:
+            return nil
+        }
+    }
+
+    /// SF Symbol ikonu (logo olmayan kaynaklar ve yardımcı yerler için)
     var systemIcon: String {
         switch self {
-        case .twitter: return "bird"
+        case .twitter: return "xmark"
         case .reddit: return "bubble.left.and.bubble.right"
         case .linkedin: return "briefcase.fill"
         case .medium: return "text.alignleft"

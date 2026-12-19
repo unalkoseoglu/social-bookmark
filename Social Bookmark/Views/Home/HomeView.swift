@@ -46,10 +46,11 @@ struct HomeView: View {
     }
     
     private var formattedDate: String {
-        let formatter = DateFormatter()
-        formatter.locale = languageManager.currentLanguage.locale
-        formatter.dateFormat = "d MMMM, EEEE"
-        return formatter.string(from: Date())
+        CachedFormatters.formattedDate(
+            Date(),
+            dateFormat: "d MMMM, EEEE",
+            locale: languageManager.currentLanguage.locale
+        )
     }
     
     // MARK: - Body

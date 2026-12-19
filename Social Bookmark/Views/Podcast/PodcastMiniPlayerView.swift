@@ -40,12 +40,35 @@ final class KeyboardVisibilityObserver: ObservableObject {
     }
 }
 
+// MARK: - Mini Player Progress Line (Isolated 4 Hz Observer)
+
+struct PodcastMiniPlayerProgressLine: View {
+    @ObservedObject var progress: PodcastPlaybackProgress
+
+    var body: some View {
+        let fraction = progress.progressFraction
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.10))
+
+                Rectangle()
+                    .fill(Color.primary)
+                    .frame(width: max(0, geometry.size.width * fraction))
+            }
+        }
+        .frame(height: 2.5)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Mini Player Bar
 
 struct PodcastMiniPlayerBar: View {
     let episodeTitle: String
     let isPlaying: Bool
-    let progress: Double
+    var progress: PodcastPlaybackProgress? = nil
+    var staticProgress: Double = 0
     let onOpenPlayer: () -> Void
     let onTogglePlayPause: () -> Void
     let onSkipForward: () -> Void
@@ -54,86 +77,146 @@ struct PodcastMiniPlayerBar: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var languageManager = LanguageManager.shared
 
-    private var clampedProgress: Double {
-        guard progress.isFinite else { return 0 }
-        return min(max(progress, 0), 1)
+    init(
+        episodeTitle: String,
+        isPlaying: Bool,
+        progress: PodcastPlaybackProgress?,
+        onOpenPlayer: @escaping () -> Void,
+        onTogglePlayPause: @escaping () -> Void,
+        onSkipForward: @escaping () -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.episodeTitle = episodeTitle
+        self.isPlaying = isPlaying
+        self.progress = progress
+        self.staticProgress = 0
+        self.onOpenPlayer = onOpenPlayer
+        self.onTogglePlayPause = onTogglePlayPause
+        self.onSkipForward = onSkipForward
+        self.onClose = onClose
+    }
+
+    init(
+        episodeTitle: String,
+        isPlaying: Bool,
+        progress: Double,
+        onOpenPlayer: @escaping () -> Void,
+        onTogglePlayPause: @escaping () -> Void,
+        onSkipForward: @escaping () -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.episodeTitle = episodeTitle
+        self.isPlaying = isPlaying
+        self.progress = nil
+        self.staticProgress = progress
+        self.onOpenPlayer = onOpenPlayer
+        self.onTogglePlayPause = onTogglePlayPause
+        self.onSkipForward = onSkipForward
+        self.onClose = onClose
+    }
+
+    private var clampedStaticProgress: Double {
+        guard staticProgress.isFinite else { return 0 }
+        return min(max(staticProgress, 0), 1)
     }
 
     var body: some View {
-        let rowContent = HStack(spacing: 10) {
-            Button(action: onOpenPlayer) {
-                HStack(spacing: 10) {
-                    PodcastArtworkView(size: 38, cornerRadius: 9)
+        let content = VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button(action: onOpenPlayer) {
+                    HStack(spacing: 10) {
+                        PodcastArtworkView(size: 40, cornerRadius: 8)
 
-                    VStack(alignment: .leading, spacing: 4) {
                         Text(episodeTitle)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                             .truncationMode(.tail)
-
-                        progressBar
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .layoutPriority(1)
-            .accessibilityLabel(
-                languageManager.localized("podcast.mini_player.now_playing %@", episodeTitle)
-            )
-            .accessibilityHint(languageManager.localized("podcast.mini_player.open_hint"))
-
-            HStack(spacing: dynamicTypeSize.isAccessibilitySize ? 2 : 4) {
-                Button(action: onTogglePlayPause) {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityLabel(
-                    languageManager.localized(
-                        isPlaying ? "podcast.player.pause" : "podcast.player.play"
-                    )
+                    languageManager.localized("podcast.mini_player.now_playing %@", episodeTitle)
                 )
+                .accessibilityHint(languageManager.localized("podcast.mini_player.open_hint"))
 
-                Button(action: onSkipForward) {
-                    Image(systemName: "goforward.30")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 34, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(languageManager.localized("podcast.player.skip_forward"))
+                HStack(spacing: dynamicTypeSize.isAccessibilitySize ? 2 : 4) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onTogglePlayPause()
+                    } label: {
+                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        languageManager.localized(
+                            isPlaying ? "podcast.player.pause" : "podcast.player.play"
+                        )
+                    )
 
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 30, height: 36)
-                        .contentShape(Rectangle())
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onSkipForward()
+                    } label: {
+                        Image(systemName: "goforward.30")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 34, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(languageManager.localized("podcast.player.skip_forward"))
+
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 30, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(languageManager.localized("podcast.mini_player.close"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(languageManager.localized("podcast.mini_player.close"))
+                .fixedSize(horizontal: true, vertical: false)
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            // Thin progress line along the bottom edge, observing progress independently.
+            if let progress {
+                PodcastMiniPlayerProgressLine(progress: progress)
+            } else {
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.10))
+                        Rectangle()
+                            .fill(Color.primary)
+                            .frame(width: max(0, geometry.size.width * clampedStaticProgress))
+                    }
+                }
+                .frame(height: 2.5)
+                .accessibilityHidden(true)
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .clipShape(RoundedRectangle(cornerRadius: containerCornerRadius, style: .continuous))
 
         Group {
             if #available(iOS 26.0, *) {
-                rowContent
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                content
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: containerCornerRadius, style: .continuous))
             } else {
-                rowContent
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                content
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: containerCornerRadius, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: containerCornerRadius, style: .continuous)
                             .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
                     )
                     .shadow(color: Color.black.opacity(0.10), radius: 8, y: 2)
@@ -143,19 +226,11 @@ struct PodcastMiniPlayerBar: View {
         .padding(.bottom, 6)
     }
 
-    private var progressBar: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Color.primary.opacity(0.14))
-
-                Capsule()
-                    .fill(Color.primary)
-                    .frame(width: max(0, geometry.size.width * clampedProgress))
-            }
+    private var containerCornerRadius: CGFloat {
+        if #available(iOS 26.0, *) {
+            return 22
         }
-        .frame(height: 3)
-        .accessibilityHidden(true)
+        return 14
     }
 }
 
@@ -173,7 +248,7 @@ struct PodcastMiniPlayerSafeAreaInset: ViewModifier {
                     PodcastMiniPlayerBar(
                         episodeTitle: episode.title,
                         isPlaying: player.isPlaying,
-                        progress: player.progressFraction,
+                        progress: player.progress,
                         onOpenPlayer: onOpenPlayer,
                         onTogglePlayPause: { player.togglePlayPause() },
                         onSkipForward: { player.skipForward() },

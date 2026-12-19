@@ -152,6 +152,20 @@ final class PodcastStudioViewModel {
 
     // MARK: - Configuration & Indexing
 
+    private static var relativeDateFormatters: [String: RelativeDateTimeFormatter] = [:]
+
+    private static func cachedRelativeDateFormatter(for locale: Locale) -> RelativeDateTimeFormatter {
+        let key = locale.identifier
+        if let existing = relativeDateFormatters[key] {
+            return existing
+        }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.locale = locale
+        relativeDateFormatters[key] = formatter
+        return formatter
+    }
+
     func configure(
         bookmarks: [Bookmark],
         categories: [Category],
@@ -160,9 +174,7 @@ final class PodcastStudioViewModel {
     ) {
         self.referenceDate = referenceDate
 
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        formatter.locale = locale
+        let formatter = Self.cachedRelativeDateFormatter(for: locale)
 
         let sortedCategories = categories.sorted { lhs, rhs in
             if lhs.order != rhs.order { return lhs.order < rhs.order }

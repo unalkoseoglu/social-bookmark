@@ -220,7 +220,7 @@ struct AddBookmarkView: View {
         BookmarkSource.allCases.map { source in
             SelectionPickerItem(
                 id: source.rawValue,
-                emoji: source.emoji,
+                source: source,
                 iconColor: source.color,
                 title: source.displayName,
                 subtitle: source.sourceDescription
@@ -617,7 +617,7 @@ struct AddBookmarkView: View {
             
             // Kaynak Seçici
             SelectionRowButton(
-                emoji: viewModel.selectedSource.emoji,
+                source: viewModel.selectedSource,
                 iconColor: viewModel.selectedSource.color,
                 label: LanguageManager.shared.localized("addBookmark.field.source"),
                 value: viewModel.selectedSource.displayName
@@ -1076,6 +1076,7 @@ struct SelectionPickerItem: Identifiable {
     let id: String?
     var icon: String?
     var emoji: String?
+    var source: BookmarkSource?
     let iconColor: Color
     let title: String
     let subtitle: String?
@@ -1084,6 +1085,7 @@ struct SelectionPickerItem: Identifiable {
         self.id = id
         self.icon = icon
         self.emoji = nil
+        self.source = nil
         self.iconColor = iconColor
         self.title = title
         self.subtitle = subtitle
@@ -1093,6 +1095,17 @@ struct SelectionPickerItem: Identifiable {
         self.id = id
         self.icon = nil
         self.emoji = emoji
+        self.source = nil
+        self.iconColor = iconColor
+        self.title = title
+        self.subtitle = subtitle
+    }
+
+    init(id: String?, source: BookmarkSource, iconColor: Color, title: String, subtitle: String?) {
+        self.id = id
+        self.icon = nil
+        self.emoji = nil
+        self.source = source
         self.iconColor = iconColor
         self.title = title
         self.subtitle = subtitle
@@ -1118,20 +1131,25 @@ struct SelectionPickerSheet: View {
                         dismiss()
                     } label: {
                         HStack(spacing: 14) {
-                            // İkon veya Emoji
-                            Group {
-                                if let icon = item.icon {
-                                    Image(systemName: icon)
-                                        .font(.body)
-                                        .foregroundStyle(.white)
-                                } else if let emoji = item.emoji {
-                                    Text(emoji)
-                                        .font(.title3)
+                            // İkon, Logo veya Emoji
+                            if let source = item.source {
+                                SourceIconView(source: source, size: 36)
+                                    .frame(width: 40, height: 40)
+                            } else {
+                                Group {
+                                    if let icon = item.icon {
+                                        Image(systemName: icon)
+                                            .font(.body)
+                                            .foregroundStyle(.white)
+                                    } else if let emoji = item.emoji {
+                                        Text(emoji)
+                                            .font(.title3)
+                                    }
                                 }
+                                .frame(width: 40, height: 40)
+                                .background(item.icon != nil ? item.iconColor : item.iconColor.opacity(0.15))
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
                             }
-                            .frame(width: 40, height: 40)
-                            .background(item.icon != nil ? item.iconColor : item.iconColor.opacity(0.15))
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
                             
                             // Başlık ve Alt başlık
                             VStack(alignment: .leading, spacing: 2) {
@@ -1181,6 +1199,7 @@ struct SelectionPickerSheet: View {
 struct SelectionRowButton: View {
     var icon: String?
     var emoji: String?
+    var source: BookmarkSource?
     let iconColor: Color
     let label: String
     let value: String
@@ -1189,6 +1208,7 @@ struct SelectionRowButton: View {
     init(icon: String, iconColor: Color, label: String, value: String, action: @escaping () -> Void) {
         self.icon = icon
         self.emoji = nil
+        self.source = nil
         self.iconColor = iconColor
         self.label = label
         self.value = value
@@ -1198,6 +1218,17 @@ struct SelectionRowButton: View {
     init(emoji: String, iconColor: Color, label: String, value: String, action: @escaping () -> Void) {
         self.icon = nil
         self.emoji = emoji
+        self.source = nil
+        self.iconColor = iconColor
+        self.label = label
+        self.value = value
+        self.action = action
+    }
+
+    init(source: BookmarkSource, iconColor: Color, label: String, value: String, action: @escaping () -> Void) {
+        self.icon = nil
+        self.emoji = nil
+        self.source = source
         self.iconColor = iconColor
         self.label = label
         self.value = value
@@ -1208,20 +1239,24 @@ struct SelectionRowButton: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 // İkon
-                Group {
-                    if let icon = icon {
-                        Image(systemName: icon)
-                            .font(.body)
-                            .foregroundStyle(.white)
-                            .frame(width: 32, height: 32)
-                            .background(iconColor)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    } else if let emoji = emoji {
-                        Text(emoji)
-                            .font(.title3)
-                            .frame(width: 32, height: 32)
-                            .background(iconColor.opacity(0.15))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                if let source = source {
+                    SourceIconView(source: source, size: 32)
+                } else {
+                    Group {
+                        if let icon = icon {
+                            Image(systemName: icon)
+                                .font(.body)
+                                .foregroundStyle(.white)
+                                .frame(width: 32, height: 32)
+                                .background(iconColor)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        } else if let emoji = emoji {
+                            Text(emoji)
+                                .font(.title3)
+                                .frame(width: 32, height: 32)
+                                .background(iconColor.opacity(0.15))
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
                     }
                 }
                 

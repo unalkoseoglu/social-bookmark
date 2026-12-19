@@ -31,12 +31,7 @@ struct PlatformBreakdownCard: View {
                         let barColor = item.source.color
 
                         HStack(spacing: 12) {
-                            Image(systemName: item.source.systemIcon)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(barColor)
-                                .frame(width: iconBoxSize, height: iconBoxSize)
-                                .background(barColor.opacity(0.15))
-                                .clipShape(.rect(cornerRadius: 8, style: .continuous))
+                            SourceIconView(source: item.source, size: iconBoxSize)
 
                             VStack(alignment: .leading, spacing: 6) {
                                 ViewThatFits(in: .horizontal) {
