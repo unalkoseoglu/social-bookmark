@@ -36,9 +36,12 @@ final class NetworkManager {
     private let session: URLSession
     private let decoder: JSONDecoder
     private let onProForbidden: @Sendable () async -> Void
+    private let defaults: UserDefaults
+    private let tokenProvider: @Sendable () -> String?
 
     private let sessionExpiredLock = NSLock()
     private var lastSessionExpiredNotice: Date?
+    private var sessionVerificationTask: Task<Bool, Never>?
     private static let sessionExpiredNoticeInterval: TimeInterval = 600
     
     convenience private init() {
@@ -56,10 +59,14 @@ final class NetworkManager {
         session: URLSession,
         onProForbidden: @escaping @Sendable () async -> Void = {
             await SubscriptionManager.shared.refreshCustomerInfoIfConfigured()
-        }
+        },
+        defaults: UserDefaults = UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard,
+        tokenProvider: @escaping @Sendable () -> String? = { AuthTokenStore.token }
     ) {
         self.session = session
         self.onProForbidden = onProForbidden
+        self.defaults = defaults
+        self.tokenProvider = tokenProvider
 
         self.decoder = JSONDecoder()
         self.decoder.keyDecodingStrategy = .useDefaultKeys
@@ -96,8 +103,9 @@ final class NetworkManager {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         
         // Auth token
-        let sentToken = AuthTokenStore.token != nil
-        if let token = AuthTokenStore.token {
+        let tokenValue = tokenProvider()
+        let sentToken = tokenValue != nil
+        if let token = tokenValue {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         
@@ -143,7 +151,11 @@ final class NetworkManager {
                     throw NetworkError.decodingError
                 }
             case 401:
-                reportSessionExpired(sentToken: sentToken)
+                reportSessionExpired(
+                    sentToken: sentToken,
+                    token: tokenValue,
+                    skipVerification: method == "GET" && endpoint == APIConstants.Endpoints.profile
+                )
                 throw NetworkError.unauthorized
             case 403:
                 await onProForbidden()
@@ -195,9 +207,11 @@ final class NetworkManager {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         
-        let sentToken = AuthTokenStore.token != nil
-        if let token = AuthTokenStore.token {
+        let tokenValue = tokenProvider()
+        let sentToken = tokenValue != nil
+        if let token = tokenValue {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         
@@ -245,22 +259,36 @@ final class NetworkManager {
                 throw NetworkError.serverError("Geçersiz yanıt")
             }
             
-            if httpResponse.statusCode >= 200 && httpResponse.statusCode < 300 {
-                return try decoder.decode(T.self, from: data)
-            } else if httpResponse.statusCode == 401 {
-                reportSessionExpired(sentToken: sentToken)
+            switch httpResponse.statusCode {
+            case 200...299:
+                if let contentType = httpResponse.value(forHTTPHeaderField: "Content-Type")?.lowercased(),
+                   contentType.contains("text/html") {
+                    throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
+                }
+                do {
+                    return try decoder.decode(T.self, from: data)
+                } catch {
+                    Logger.network.error("❌ [Network] Upload Decoding Error: \(error)")
+                    throw NetworkError.decodingError
+                }
+            case 401:
+                reportSessionExpired(sentToken: sentToken, token: tokenValue, skipVerification: false)
                 throw NetworkError.unauthorized
-            } else if httpResponse.statusCode == 403 {
+            case 403:
                 await onProForbidden()
                 if let limitError = Self.planLimitError(from: data) {
                     throw limitError
                 }
-                if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
+                if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data),
+                   !serverError.message.isEmpty {
                     throw NetworkError.serverError(serverError.message)
                 }
                 throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
-            } else {
-                if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data) {
+            case 300...399:
+                throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
+            default:
+                if let serverError = try? JSONDecoder().decode(ServerErrorResponse.self, from: data),
+                   !serverError.message.isEmpty {
                     throw NetworkError.serverError(serverError.message)
                 }
                 throw NetworkError.unexpectedStatusCode(httpResponse.statusCode)
@@ -284,17 +312,67 @@ final class NetworkManager {
 }
 
 extension NetworkManager {
-    /// A 401 for a request that carried a token means the stored session is no longer valid.
-    /// Throttled so a burst of failing requests produces one notice.
-    fileprivate func reportSessionExpired(sentToken: Bool) {
-        guard sentToken else { return }
+    /// A single 401 on a non-profile endpoint can be a transient proxy/upload glitch rather than a
+    /// revoked token. Verify `GET /profile` once with the same token before announcing expiration,
+    /// sharing one in-flight verification across concurrent 401s.
+    fileprivate func reportSessionExpired(sentToken: Bool, token: String?, skipVerification: Bool) {
+        guard sentToken, let token else { return }
 
-        let defaults = UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
         if defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous) {
             Logger.network.info("🔒 [Network] Server rejected anonymous token (401); skipping sign-in prompt")
             return
         }
 
+        if skipVerification {
+            postSessionExpiredIfAllowed()
+            return
+        }
+
+        sessionExpiredLock.lock()
+        if let last = lastSessionExpiredNotice,
+           Date().timeIntervalSince(last) <= Self.sessionExpiredNoticeInterval {
+            sessionExpiredLock.unlock()
+            return
+        }
+        if sessionVerificationTask != nil {
+            sessionExpiredLock.unlock()
+            return
+        }
+        let verificationTask = Task<Bool, Never> { [session] in
+            guard let url = URL(string: APIConstants.baseURLString + APIConstants.Endpoints.profile) else {
+                return false
+            }
+            var verifyRequest = URLRequest(url: url)
+            verifyRequest.httpMethod = "GET"
+            verifyRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+            verifyRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            do {
+                let (_, response) = try await session.data(for: verifyRequest)
+                guard let httpResponse = response as? HTTPURLResponse else { return false }
+                return httpResponse.statusCode == 401
+            } catch {
+                return false
+            }
+        }
+        sessionVerificationTask = verificationTask
+        sessionExpiredLock.unlock()
+
+        Task { [weak self] in
+            let isExpired = await verificationTask.value
+            guard let self else { return }
+            self.sessionExpiredLock.lock()
+            self.sessionVerificationTask = nil
+            self.sessionExpiredLock.unlock()
+
+            if isExpired {
+                self.postSessionExpiredIfAllowed()
+            } else {
+                Logger.network.info("🔒 [Network] Ignoring isolated 401 because profile check did not return 401")
+            }
+        }
+    }
+
+    private func postSessionExpiredIfAllowed() {
         sessionExpiredLock.lock()
         let now = Date()
         let shouldNotify = lastSessionExpiredNotice.map {

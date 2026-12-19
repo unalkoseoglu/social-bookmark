@@ -95,7 +95,8 @@ final class ImageUploadService: ObservableObject {
                     fileName: fileName,
                     mimeType: "image/jpeg",
                     fieldName: "file"
-                )]
+                )],
+                additionalFields: ["type": "image"]
             )
             
             uploadProgress = 1.0
@@ -160,7 +161,8 @@ final class ImageUploadService: ObservableObject {
                 fileName: "thumbnail_\(bookmarkId.uuidString).jpg",
                 mimeType: "image/jpeg",
                 fieldName: "file"
-            )]
+            )],
+            additionalFields: ["type": "image"]
         )
         
         Logger.network.info("Thumbnail uploaded: \(response.url)")
