@@ -336,6 +336,156 @@ final class TwitterServiceTests: XCTestCase {
         XCTAssertTrue(MissingImageRecoveryService.isOwnStorageURL("https://linkbookmark.tarikmaden.com/storage/bookmarks/images/foo.jpg"))
         XCTAssertFalse(MissingImageRecoveryService.isOwnStorageURL("https://pbs.twimg.com/media/foo.jpg"))
     }
+
+    @MainActor
+    func testMissingImageRecovery_404RemovesOnlyDeadURLAndKeepsOthers() async {
+        let suiteName = "test.recovery.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let deadURL = "https://linkbookmark.tarikmaden.com/storage/bookmarks/images/dead.jpg"
+        let healthyOwnURL = "https://linkbookmark.tarikmaden.com/storage/bookmarks/images/healthy.jpg"
+        let externalURL = "https://pbs.twimg.com/media/keep.jpg"
+        let expectedData = Data([0x01, 0x02, 0x03])
+
+        let bookmark = Bookmark(
+            title: "Test",
+            url: "https://example.com/article",
+            imageUrls: [deadURL, healthyOwnURL, externalURL]
+        )
+
+        let recovery = MissingImageRecoveryService(
+            defaults: defaults,
+            isConnected: { true },
+            statusChecker: { url in
+                XCTAssertEqual(url.absoluteString, deadURL)
+                return 404
+            },
+            extractor: { _ in [URL(string: "https://example.com/new.jpg")!] },
+            imageDownloader: { _ in expectedData }
+        )
+
+        await recovery.performRecoveryNow(for: bookmark, failedURL: deadURL)
+
+        XCTAssertEqual(bookmark.imageUrls, [healthyOwnURL, externalURL])
+        XCTAssertEqual(bookmark.imageData, expectedData)
+        XCTAssertTrue(recovery.hasAttempted(bookmark.id))
+    }
+
+    @MainActor
+    func testMissingImageRecovery_410MarksAttemptedWhenNoImageFound() async {
+        let suiteName = "test.recovery.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let deadURL = "https://linkbookmark.tarikmaden.com/storage/bookmarks/images/gone.jpg"
+        let otherURL = "https://linkbookmark.tarikmaden.com/storage/bookmarks/images/other.jpg"
+
+        let bookmark = Bookmark(
+            title: "Test",
+            url: "https://example.com/no-image",
+            imageUrls: [deadURL, otherURL]
+        )
+
+        let recovery = MissingImageRecoveryService(
+            defaults: defaults,
+            isConnected: { true },
+            statusChecker: { _ in 410 },
+            extractor: { _ in [] },
+            imageDownloader: { _ in Data() }
+        )
+
+        await recovery.performRecoveryNow(for: bookmark, failedURL: deadURL)
+
+        XCTAssertEqual(bookmark.imageUrls, [otherURL])
+        XCTAssertNil(bookmark.imageData)
+        XCTAssertTrue(recovery.hasAttempted(bookmark.id))
+    }
+
+    @MainActor
+    func testMissingImageRecovery_NetworkErrorOr500LeavesURLsUntouchedAndNotAttempted() async {
+        let suiteName = "test.recovery.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let urlString = "https://linkbookmark.tarikmaden.com/storage/bookmarks/images/temp.jpg"
+        let originalURLs = [urlString]
+        let statuses: [Int?] = [nil, 500, 403]
+
+        for status in statuses {
+            var currentTime = Date(timeIntervalSince1970: 1_000_000)
+            var statusChecks = 0
+            var extractorCalls = 0
+            let bookmark = Bookmark(
+                title: "Test",
+                url: "https://example.com/article",
+                imageUrls: originalURLs
+            )
+
+            let recovery = MissingImageRecoveryService(
+                defaults: defaults,
+                isConnected: { true },
+                statusChecker: { _ in
+                    statusChecks += 1
+                    return status
+                },
+                extractor: { _ in
+                    extractorCalls += 1
+                    return []
+                },
+                imageDownloader: { _ in Data() },
+                now: { currentTime }
+            )
+
+            await recovery.performRecoveryNow(for: bookmark, failedURL: urlString)
+
+            XCTAssertEqual(bookmark.imageUrls, originalURLs, "Status \(String(describing: status)) must not delete URLs")
+            XCTAssertFalse(recovery.hasAttempted(bookmark.id), "Status \(String(describing: status)) must not mark attempted")
+            XCTAssertEqual(statusChecks, 1)
+            XCTAssertEqual(extractorCalls, 0)
+
+            // Backoff: immediate retry is skipped
+            await recovery.performRecoveryNow(for: bookmark, failedURL: urlString)
+            XCTAssertEqual(statusChecks, 1, "Immediate retry should be blocked by 10-minute backoff")
+
+            // After 10 minutes, retry is allowed again
+            currentTime = currentTime.addingTimeInterval(601)
+            await recovery.performRecoveryNow(for: bookmark, failedURL: urlString)
+            XCTAssertEqual(statusChecks, 2, "Retry should proceed after 10-minute backoff expires")
+        }
+    }
+
+    @MainActor
+    func testMissingImageRecovery_OfflineSkipsCompletely() async {
+        let suiteName = "test.recovery.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let urlString = "https://linkbookmark.tarikmaden.com/storage/bookmarks/images/offline.jpg"
+        let bookmark = Bookmark(
+            title: "Test",
+            url: "https://example.com/article",
+            imageUrls: [urlString]
+        )
+        var statusChecks = 0
+
+        let recovery = MissingImageRecoveryService(
+            defaults: defaults,
+            isConnected: { false },
+            statusChecker: { _ in
+                statusChecks += 1
+                return 404
+            },
+            extractor: { _ in [] },
+            imageDownloader: { _ in Data() }
+        )
+
+        await recovery.performRecoveryNow(for: bookmark, failedURL: urlString)
+
+        XCTAssertEqual(statusChecks, 0)
+        XCTAssertEqual(bookmark.imageUrls, [urlString])
+        XCTAssertFalse(recovery.hasAttempted(bookmark.id))
+    }
     
     // MARK: - Helper Methods
     
