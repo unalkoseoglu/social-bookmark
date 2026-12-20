@@ -1091,3 +1091,16 @@
 "browser_pair.error.expired" = "此 QR 碼已過期或已被使用。請在瀏覽器中產生新碼後重新掃描。";
 "browser_pair.error.mismatch" = "此 QR 碼與工作階段不符。請重新掃描。";
 "browser_pair.error.not_signed_in" = "請先在 App 中登入，再連接瀏覽器。";
+
+// Podcast audio
+"podcast.audio.title" = "音訊節目";
+"podcast.audio.create" = "製作音訊節目";
+"podcast.audio.create_hint" = "在裝置上以兩種不同聲音朗讀腳本，不需網路。";
+"podcast.audio.rendering" = "正在製作音訊…";
+"podcast.audio.play" = "播放";
+"podcast.audio.pause" = "暫停";
+"podcast.audio.share" = "分享 / 儲存音訊";
+"podcast.audio.share_hint" = "透過訊息傳送，或用「儲存到檔案」保存在手機中。";
+"podcast.audio.error.no_voice" = "此語言沒有已安裝的語音。可在 設定 > 輔助使用 > 語音內容 中下載。";
+"podcast.audio.error.failed" = "無法製作音訊檔案，請再試一次。";
+"podcast.share_transcript" = "分享逐字稿";

@@ -1089,3 +1089,16 @@
 "browser_pair.error.expired" = "Kodun süresi dolmuş ya da kullanılmış. Tarayıcıda yeni kod oluşturup tekrar tara.";
 "browser_pair.error.mismatch" = "Bu kod bu oturumla eşleşmiyor. Tekrar tara.";
 "browser_pair.error.not_signed_in" = "Tarayıcıyı bağlamak için önce uygulamada giriş yap.";
+
+// Podcast audio
+"podcast.audio.title" = "Sesli bölüm";
+"podcast.audio.create" = "Sesli bölüm oluştur";
+"podcast.audio.create_hint" = "Senaryo cihazında iki farklı sesle seslendirilir; internet gerekmez.";
+"podcast.audio.rendering" = "Ses hazırlanıyor…";
+"podcast.audio.play" = "Oynat";
+"podcast.audio.pause" = "Duraklat";
+"podcast.audio.share" = "Sesi paylaş / kaydet";
+"podcast.audio.share_hint" = "Mesajla gönder ya da “Dosyalar’a Kaydet” ile telefonuna indir.";
+"podcast.audio.error.no_voice" = "Bu dil için cihazda ses bulunamadı. Ayarlar > Erişilebilirlik > Sesli İçerik’ten ses indirebilirsin.";
+"podcast.audio.error.failed" = "Ses dosyası oluşturulamadı. Lütfen tekrar dene.";
+"podcast.share_transcript" = "Metni paylaş";

@@ -1089,3 +1089,16 @@
 "browser_pair.error.expired" = "انتهت صلاحية هذا الرمز أو استُخدم من قبل. أنشئ رمزًا جديدًا في المتصفح وامسحه مجددًا.";
 "browser_pair.error.mismatch" = "هذا الرمز لا يطابق الجلسة. امسحه مجددًا.";
 "browser_pair.error.not_signed_in" = "سجّل الدخول إلى التطبيق أولًا لربط متصفح.";
+
+// Podcast audio
+"podcast.audio.title" = "حلقة صوتية";
+"podcast.audio.create" = "إنشاء حلقة صوتية";
+"podcast.audio.create_hint" = "يُقرأ النص على جهازك بصوتين مختلفين دون الحاجة إلى الإنترنت.";
+"podcast.audio.rendering" = "جارٍ تجهيز الصوت…";
+"podcast.audio.play" = "تشغيل";
+"podcast.audio.pause" = "إيقاف مؤقت";
+"podcast.audio.share" = "مشاركة / حفظ الصوت";
+"podcast.audio.share_hint" = "أرسله في رسالة أو استخدم «حفظ في الملفات» للاحتفاظ به على هاتفك.";
+"podcast.audio.error.no_voice" = "لا يوجد صوت مثبت لهذه اللغة. يمكنك تنزيله من الإعدادات > تسهيلات الاستخدام > المحتوى المنطوق.";
+"podcast.audio.error.failed" = "تعذر إنشاء الملف الصوتي. حاول مرة أخرى.";
+"podcast.share_transcript" = "مشاركة النص";

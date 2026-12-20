@@ -1091,3 +1091,16 @@
 "browser_pair.error.expired" = "코드가 만료되었거나 이미 사용되었습니다. 브라우저에서 새 코드를 만들어 다시 스캔하세요.";
 "browser_pair.error.mismatch" = "이 코드는 세션과 일치하지 않습니다. 다시 스캔하세요.";
 "browser_pair.error.not_signed_in" = "브라우저를 연결하려면 먼저 앱에 로그인하세요.";
+
+// Podcast audio
+"podcast.audio.title" = "오디오 에피소드";
+"podcast.audio.create" = "오디오 에피소드 만들기";
+"podcast.audio.create_hint" = "대본을 기기에서 두 가지 목소리로 읽어 줍니다. 인터넷이 필요 없습니다.";
+"podcast.audio.rendering" = "오디오 준비 중…";
+"podcast.audio.play" = "재생";
+"podcast.audio.pause" = "일시정지";
+"podcast.audio.share" = "오디오 공유 / 저장";
+"podcast.audio.share_hint" = "메시지로 보내거나 ‘파일에 저장’으로 휴대폰에 보관하세요.";
+"podcast.audio.error.no_voice" = "이 언어의 음성이 설치되어 있지 않습니다. 설정 > 손쉬운 사용 > 음성 콘텐츠에서 다운로드할 수 있습니다.";
+"podcast.audio.error.failed" = "오디오 파일을 만들 수 없습니다. 다시 시도해 주세요.";
+"podcast.share_transcript" = "대본 공유";

@@ -1091,3 +1091,16 @@
 "browser_pair.error.expired" = "此二维码已过期或已被使用。请在浏览器中生成新码后重新扫描。";
 "browser_pair.error.mismatch" = "此二维码与会话不匹配。请重新扫描。";
 "browser_pair.error.not_signed_in" = "请先在应用中登录，再连接浏览器。";
+
+// Podcast audio
+"podcast.audio.title" = "音频节目";
+"podcast.audio.create" = "生成音频节目";
+"podcast.audio.create_hint" = "在设备上用两种不同声音朗读脚本，无需联网。";
+"podcast.audio.rendering" = "正在生成音频…";
+"podcast.audio.play" = "播放";
+"podcast.audio.pause" = "暂停";
+"podcast.audio.share" = "分享 / 保存音频";
+"podcast.audio.share_hint" = "通过消息发送，或用“存储到文件”保存到手机。";
+"podcast.audio.error.no_voice" = "此语言没有已安装的语音。可在 设置 > 辅助功能 > 朗读内容 中下载。";
+"podcast.audio.error.failed" = "无法生成音频文件，请重试。";
+"podcast.share_transcript" = "分享文字稿";

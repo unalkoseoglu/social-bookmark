@@ -1133,3 +1133,16 @@
 "browser_pair.error.expired" = "This code expired or was already used. Create a new code in the browser and scan again.";
 "browser_pair.error.mismatch" = "This code doesn't match the session. Scan again.";
 "browser_pair.error.not_signed_in" = "Sign in to the app first to connect a browser.";
+
+// Podcast audio
+"podcast.audio.title" = "Audio episode";
+"podcast.audio.create" = "Create audio episode";
+"podcast.audio.create_hint" = "The script is voiced on your device with two different voices; no internet needed.";
+"podcast.audio.rendering" = "Preparing audio…";
+"podcast.audio.play" = "Play";
+"podcast.audio.pause" = "Pause";
+"podcast.audio.share" = "Share / save audio";
+"podcast.audio.share_hint" = "Send it in a message, or use “Save to Files” to keep it on your phone.";
+"podcast.audio.error.no_voice" = "No voice is installed for this language. You can download one in Settings > Accessibility > Spoken Content.";
+"podcast.audio.error.failed" = "The audio file could not be created. Please try again.";
+"podcast.share_transcript" = "Share transcript";

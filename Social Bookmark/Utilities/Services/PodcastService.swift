@@ -171,6 +171,7 @@ final class PodcastEpisodeStore: ObservableObject {
     func delete(_ episode: PodcastEpisode) {
         episodes.removeAll { $0.id == episode.id }
         persist()
+        PodcastAudioRenderer.shared.deleteAudio(for: episode)
     }
 
     private func load() {
