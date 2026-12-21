@@ -1104,3 +1104,9 @@
 "podcast.audio.error.no_voice" = "此語言沒有已安裝的語音。可在 設定 > 輔助使用 > 語音內容 中下載。";
 "podcast.audio.error.failed" = "無法製作音訊檔案，請再試一次。";
 "podcast.share_transcript" = "分享逐字稿";
+
+// Podcast background generation
+"podcast.generating.title" = "正在製作播客…";
+"podcast.generating.hint" = "你可以離開 App，完成後我們會通知你。";
+"podcast.notification.ready.title" = "你的播客已完成 🎧";
+"podcast.notification.failed.title" = "無法製作播客";

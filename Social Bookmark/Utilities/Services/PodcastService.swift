@@ -49,7 +49,7 @@ struct CloudPodcastScriptGenerator: PodcastScriptGenerating {
             PodcastScriptRequest.Source(
                 id: bookmark.id,
                 title: bookmark.title,
-                text: sourceText(for: bookmark),
+                text: Self.sourceText(for: bookmark),
                 url: bookmark.url
             )
         }
@@ -67,27 +67,12 @@ struct CloudPodcastScriptGenerator: PodcastScriptGenerating {
                 method: "POST",
                 body: body
             )
-            let segments = response.segments.compactMap { segment -> PodcastSegment? in
-                let text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { return nil }
-                return PodcastSegment(
-                    speaker: segment.speaker,
-                    text: text,
-                    sourceIDs: segment.sourceIDs
-                )
-            }
-            guard !segments.isEmpty else { throw PodcastGenerationError.invalidResponse }
-
-            return PodcastEpisode(
-                id: UUID(),
-                title: response.title,
-                summary: response.summary,
-                language: language,
-                style: style,
-                targetDurationMinutes: duration.rawValue,
+            return try Self.episode(
+                from: response,
                 sources: bookmarks.map { PodcastSource(id: $0.id, title: $0.title, url: $0.url) },
-                segments: segments,
-                createdAt: Date()
+                style: style,
+                durationMinutes: duration.rawValue,
+                language: language
             )
         } catch let error as PodcastGenerationError {
             throw error
@@ -103,7 +88,35 @@ struct CloudPodcastScriptGenerator: PodcastScriptGenerating {
         }
     }
 
-    private func sourceText(for bookmark: Bookmark) -> String {
+    /// Turns the API response into an episode; shared with the background generator.
+    static func episode(
+        from response: PodcastScriptResponse,
+        sources: [PodcastSource],
+        style: PodcastStyle,
+        durationMinutes: Int,
+        language: String
+    ) throws -> PodcastEpisode {
+        let segments = response.segments.compactMap { segment -> PodcastSegment? in
+            let text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return nil }
+            return PodcastSegment(speaker: segment.speaker, text: text, sourceIDs: segment.sourceIDs)
+        }
+        guard !segments.isEmpty else { throw PodcastGenerationError.invalidResponse }
+
+        return PodcastEpisode(
+            id: UUID(),
+            title: response.title,
+            summary: response.summary,
+            language: language,
+            style: style,
+            targetDurationMinutes: durationMinutes,
+            sources: sources,
+            segments: segments,
+            createdAt: Date()
+        )
+    }
+
+    static func sourceText(for bookmark: Bookmark) -> String {
         [bookmark.aiSummary, bookmark.contentForSummary]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -111,7 +124,7 @@ struct CloudPodcastScriptGenerator: PodcastScriptGenerating {
     }
 }
 
-private struct PodcastScriptRequest: Encodable {
+struct PodcastScriptRequest: Encodable {
     struct Source: Encodable {
         let id: UUID
         let title: String
@@ -130,7 +143,7 @@ private struct PodcastScriptRequest: Encodable {
     }
 }
 
-private struct PodcastScriptResponse: Decodable {
+struct PodcastScriptResponse: Decodable {
     struct Segment: Decodable {
         let speaker: Int
         let text: String

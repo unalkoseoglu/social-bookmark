@@ -1102,3 +1102,9 @@
 "podcast.audio.error.no_voice" = "Bu dil için cihazda ses bulunamadı. Ayarlar > Erişilebilirlik > Sesli İçerik’ten ses indirebilirsin.";
 "podcast.audio.error.failed" = "Ses dosyası oluşturulamadı. Lütfen tekrar dene.";
 "podcast.share_transcript" = "Metni paylaş";
+
+// Podcast background generation
+"podcast.generating.title" = "Podcast hazırlanıyor…";
+"podcast.generating.hint" = "Uygulamadan çıkabilirsin; hazır olunca bildirim göndereceğiz.";
+"podcast.notification.ready.title" = "Podcast'in hazır 🎧";
+"podcast.notification.failed.title" = "Podcast oluşturulamadı";

@@ -15,6 +15,7 @@ import Combine
 enum NotificationRoute: Equatable {
     case bookmark(UUID)
     case dailyReview
+    case podcastEpisode(UUID)
 }
 
 class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
@@ -90,6 +91,9 @@ class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterD
         let route: NotificationRoute?
         if let rawID = userInfo["bookmarkID"] as? String, let id = UUID(uuidString: rawID) {
             route = .bookmark(id)
+        } else if let rawID = userInfo[PodcastGenerationManager.episodeIDUserInfoKey] as? String,
+                  let id = UUID(uuidString: rawID) {
+            route = .podcastEpisode(id)
         } else if userInfo["dailyReview"] as? Bool == true {
             route = .dailyReview
         } else {

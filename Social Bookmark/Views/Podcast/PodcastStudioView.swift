@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 struct PodcastStudioView: View {
@@ -5,6 +6,7 @@ struct PodcastStudioView: View {
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = PodcastEpisodeStore.shared
+    @ObservedObject private var generator = PodcastGenerationManager.shared
     @StateObject private var subscriptionManager = SubscriptionManager.shared
 
     @State private var selectedIDs: Set<UUID> = []
@@ -12,9 +14,7 @@ struct PodcastStudioView: View {
     @State private var duration: PodcastDuration = .medium
     @State private var language = Locale.current.language.languageCode?.identifier == "tr" ? "tr" : "en"
     @State private var searchText = ""
-    @State private var isGenerating = false
     @State private var generatedEpisode: PodcastEpisode?
-    @State private var errorMessage: String?
     @State private var showingPaywall = false
 
     private var filteredBookmarks: [Bookmark] {
@@ -28,6 +28,10 @@ struct PodcastStudioView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if generator.isGenerating {
+                    generatingSection
+                }
+
                 if !store.episodes.isEmpty {
                     previousEpisodesSection
                 }
@@ -47,14 +51,14 @@ struct PodcastStudioView: View {
                     Button {
                         generate()
                     } label: {
-                        if isGenerating {
+                        if generator.isGenerating {
                             ProgressView()
                         } else {
                             Text("podcast.generate")
                                 .fontWeight(.semibold)
                         }
                     }
-                    .disabled(selectedIDs.isEmpty || selectedIDs.count > 5 || isGenerating)
+                    .disabled(selectedIDs.isEmpty || selectedIDs.count > 5 || generator.isGenerating)
                 }
             }
             .sheet(item: $generatedEpisode) { episode in
@@ -64,14 +68,43 @@ struct PodcastStudioView: View {
                 PaywallView(reason: String(localized: "podcast.pro_required"))
             }
             .alert("common.error", isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
+                get: { generator.errorMessage != nil },
+                set: { if !$0 { generator.errorMessage = nil } }
             )) {
                 Button("common.ok", role: .cancel) { }
             } message: {
-                Text(errorMessage ?? "")
+                Text(generator.errorMessage ?? "")
+            }
+            .onAppear {
+                generator.isStudioVisible = true
+                showFinishedEpisode()
+            }
+            .onDisappear { generator.isStudioVisible = false }
+            .onReceive(generator.$finishedEpisode.compactMap { $0 }) { _ in
+                showFinishedEpisode()
             }
         }
+    }
+
+    private var generatingSection: some View {
+        Section {
+            HStack(spacing: 12) {
+                ProgressView()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("podcast.generating.title")
+                        .font(.subheadline.weight(.semibold))
+                    Text("podcast.generating.hint")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func showFinishedEpisode() {
+        guard let episode = generator.finishedEpisode else { return }
+        generator.finishedEpisode = nil
+        generatedEpisode = episode
     }
 
     private var previousEpisodesSection: some View {
@@ -176,21 +209,10 @@ struct PodcastStudioView: View {
         }
 
         let selected = bookmarks.filter { selectedIDs.contains($0.id) }
-        isGenerating = true
-        Task {
-            do {
-                let episode = try await CloudPodcastScriptGenerator().generate(
-                    from: selected,
-                    style: style,
-                    duration: duration,
-                    language: language
-                )
-                store.save(episode)
-                generatedEpisode = episode
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-            isGenerating = false
+        do {
+            try generator.start(bookmarks: selected, style: style, duration: duration, language: language)
+        } catch {
+            generator.errorMessage = error.localizedDescription
         }
     }
 }

@@ -18,8 +18,22 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         // Sadece teknik kayıt (Authorized ise token döner)
         application.registerForRemoteNotifications()
-        
+
+        // Reattach to a podcast request that kept running while the app was gone.
+        _ = PodcastGenerationManager.shared
+
         return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        PodcastGenerationManager.shared.handleBackgroundEvents(
+            identifier: identifier,
+            completionHandler: completionHandler
+        )
     }
     
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

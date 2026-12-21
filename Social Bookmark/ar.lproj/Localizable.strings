@@ -1102,3 +1102,9 @@
 "podcast.audio.error.no_voice" = "لا يوجد صوت مثبت لهذه اللغة. يمكنك تنزيله من الإعدادات > تسهيلات الاستخدام > المحتوى المنطوق.";
 "podcast.audio.error.failed" = "تعذر إنشاء الملف الصوتي. حاول مرة أخرى.";
 "podcast.share_transcript" = "مشاركة النص";
+
+// Podcast background generation
+"podcast.generating.title" = "جارٍ تجهيز البودكاست…";
+"podcast.generating.hint" = "يمكنك مغادرة التطبيق؛ سنرسل لك إشعارًا عندما يصبح جاهزًا.";
+"podcast.notification.ready.title" = "البودكاست جاهز 🎧";
+"podcast.notification.failed.title" = "تعذر إنشاء البودكاست";

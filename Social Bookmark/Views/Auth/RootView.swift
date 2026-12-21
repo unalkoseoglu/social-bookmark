@@ -40,6 +40,7 @@ struct RootView: View {
     @State private var showPaywall = false
     @State private var justFinishedOnboarding = false
     @State private var notificationBookmark: Bookmark?
+    @State private var notificationPodcast: PodcastEpisode?
     @State private var showingNotificationReview = false
 
     // MARK: - Body
@@ -82,6 +83,9 @@ struct RootView: View {
                         NavigationStack {
                             BookmarkDetailView(bookmark: bookmark, viewModel: homeViewModel)
                         }
+                    }
+                    .sheet(item: $notificationPodcast) { episode in
+                        PodcastEpisodeView(episode: episode)
                     }
                     .sheet(isPresented: $showingNotificationReview) {
                         DailyReviewView(viewModel: homeViewModel)
@@ -126,6 +130,8 @@ struct RootView: View {
                 notificationBookmark = homeViewModel.bookmark(with: id)
             case .dailyReview:
                 showingNotificationReview = true
+            case .podcastEpisode(let id):
+                notificationPodcast = PodcastEpisodeStore.shared.episodes.first { $0.id == id }
             }
             notificationManager.consumePendingRoute()
         }

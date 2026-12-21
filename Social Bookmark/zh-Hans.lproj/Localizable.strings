@@ -1104,3 +1104,9 @@
 "podcast.audio.error.no_voice" = "此语言没有已安装的语音。可在 设置 > 辅助功能 > 朗读内容 中下载。";
 "podcast.audio.error.failed" = "无法生成音频文件，请重试。";
 "podcast.share_transcript" = "分享文字稿";
+
+// Podcast background generation
+"podcast.generating.title" = "正在生成播客…";
+"podcast.generating.hint" = "你可以离开应用，完成后我们会通知你。";
+"podcast.notification.ready.title" = "你的播客已就绪 🎧";
+"podcast.notification.failed.title" = "无法生成播客";

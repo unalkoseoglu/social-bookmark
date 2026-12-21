@@ -1146,3 +1146,9 @@
 "podcast.audio.error.no_voice" = "No voice is installed for this language. You can download one in Settings > Accessibility > Spoken Content.";
 "podcast.audio.error.failed" = "The audio file could not be created. Please try again.";
 "podcast.share_transcript" = "Share transcript";
+
+// Podcast background generation
+"podcast.generating.title" = "Preparing your podcast…";
+"podcast.generating.hint" = "You can leave the app; we'll notify you when it's ready.";
+"podcast.notification.ready.title" = "Your podcast is ready 🎧";
+"podcast.notification.failed.title" = "Podcast couldn't be created";
