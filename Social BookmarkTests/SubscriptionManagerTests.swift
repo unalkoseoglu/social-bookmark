@@ -300,14 +300,75 @@ final class SubscriptionManagerTests: XCTestCase {
         manager.identifyRevenueCatUser("user-a")
         manager.identifyRevenueCatUser(nil)
         manager.identifyRevenueCatUser("user-b")
-        XCTAssertEqual(identity.logInCalls.map(\.id), ["user-b"])
+        XCTAssertEqual(identity.logInCalls.count, 0, "Login waits for the pending logout")
 
-        identity.logInCalls[0].completion(.success(ProEntitlementSnapshot(isPro: true)))
+        identity.finishLogOut(0)
         await drainMainActor()
-        identity.logOutCompletions[0](.success(ProEntitlementSnapshot(isPro: false)))
+        XCTAssertEqual(identity.logInCalls.map(\.id), ["user-b"])
+        identity.finishLogIn(0, isPro: true)
         await drainMainActor()
 
         XCTAssertTrue(manager.isPro)
+    }
+
+    func testSigningBackInDuringLogOutStillLogsIn() async {
+        let identity = FakeRevenueCatIdentity(appUserID: "user-a")
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser("user-a")
+        manager.identifyRevenueCatUser(nil)
+        manager.identifyRevenueCatUser("user-a")
+        identity.finishLogOut(0)
+        await drainMainActor()
+
+        XCTAssertEqual(identity.logInCalls.map(\.id), ["user-a"])
+    }
+
+    func testActiveStorePurchaseIsAttachedToSignedInUser() async {
+        let identity = FakeRevenueCatIdentity(appUserID: "$RCAnonymousID:1")
+        identity.hasActiveStorePurchase = true
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser("user-a")
+        identity.finishLogIn(0, isPro: false)
+        await drainMainActor()
+        XCTAssertEqual(identity.syncCompletions.count, 1)
+
+        identity.syncCompletions[0](.success(ProEntitlementSnapshot(isPro: true)))
+        await drainMainActor()
+        XCTAssertTrue(manager.isPro)
+        XCTAssertTrue(defaults.bool(forKey: SubscriptionManager.appGroupProKey))
+    }
+
+    func testPurchaseSyncRunsWhenIdentityIsAlreadyCorrectAndOnlyOnce() async {
+        let identity = FakeRevenueCatIdentity(appUserID: "user-a")
+        identity.hasActiveStorePurchase = true
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        // RevenueCat answers before the session is restored.
+        manager.applyEntitlement(ProEntitlementSnapshot(isPro: false))
+        await drainMainActor()
+        XCTAssertEqual(identity.syncCompletions.count, 0)
+
+        manager.identifyRevenueCatUser("user-a")
+        await drainMainActor()
+        identity.syncCompletions.first?(.success(ProEntitlementSnapshot(isPro: false)))
+        await drainMainActor()
+        manager.applyEntitlement(ProEntitlementSnapshot(isPro: false))
+        await drainMainActor()
+        XCTAssertEqual(identity.syncCompletions.count, 1)
+    }
+
+    func testNoPurchaseSyncWithoutActiveStorePurchase() async {
+        let identity = FakeRevenueCatIdentity(appUserID: "user-a")
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser("user-a")
+        manager.applyEntitlement(ProEntitlementSnapshot(isPro: false))
+        await drainMainActor()
+
+        XCTAssertEqual(identity.syncCompletions.count, 0)
+        XCTAssertFalse(manager.isPro)
     }
 
     func testFailedLoginKeepsLastKnownProStatus() async {
@@ -323,7 +384,7 @@ final class SubscriptionManagerTests: XCTestCase {
     }
 
     private func drainMainActor() async {
-        for _ in 0..<5 { await Task.yield() }
+        for _ in 0..<20 { await Task.yield() }
     }
 }
 
@@ -332,9 +393,22 @@ private final class FakeRevenueCatIdentity {
     var appUserID: String
     var logInCalls: [(id: String, completion: RevenueCatIdentityClient.Completion)] = []
     var logOutCompletions: [RevenueCatIdentityClient.Completion] = []
+    var syncCompletions: [RevenueCatIdentityClient.Completion] = []
+    var hasActiveStorePurchase = false
 
     init(appUserID: String) {
         self.appUserID = appUserID
+    }
+
+    /// Like the SDK, the identity changes only when the call finishes.
+    func finishLogOut(_ index: Int) {
+        appUserID = "$RCAnonymousID:test"
+        logOutCompletions[index](.success(ProEntitlementSnapshot(isPro: false)))
+    }
+
+    func finishLogIn(_ index: Int, isPro: Bool) {
+        appUserID = logInCalls[index].id
+        logInCalls[index].completion(.success(ProEntitlementSnapshot(isPro: isPro)))
     }
 
     var client: RevenueCatIdentityClient {
@@ -345,8 +419,11 @@ private final class FakeRevenueCatIdentity {
                 self.logInCalls.append((id, completion))
             },
             logOut: { completion in
-                self.appUserID = "$RCAnonymousID:test"
                 self.logOutCompletions.append(completion)
+            },
+            hasActiveStorePurchase: { self.hasActiveStorePurchase },
+            syncPurchases: { completion in
+                self.syncCompletions.append(completion)
             }
         )
     }

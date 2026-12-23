@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import RevenueCat
+import StoreKit
 import SwiftUI
 import Combine
 
@@ -33,6 +34,10 @@ struct RevenueCatIdentityClient {
     let isAnonymous: () -> Bool
     let logIn: (String, @escaping Completion) -> Void
     let logOut: (@escaping Completion) -> Void
+    /// Apple hesabında geçerli bir abonelik / satın alma var mı? (App Store girişi istemez)
+    let hasActiveStorePurchase: () async -> Bool
+    /// Apple'daki satın alımları şu anki RevenueCat kullanıcısına bağlar.
+    let syncPurchases: (@escaping Completion) -> Void
 
     static let live = RevenueCatIdentityClient(
         appUserID: { Purchases.shared.appUserID },
@@ -48,6 +53,23 @@ struct RevenueCatIdentityClient {
         },
         logOut: { completion in
             Purchases.shared.logOut { customerInfo, error in
+                if let customerInfo {
+                    completion(.success(ProEntitlementSnapshot(customerInfo: customerInfo)))
+                } else if let error {
+                    completion(.failure(error))
+                }
+            }
+        },
+        hasActiveStorePurchase: {
+            for await entitlement in StoreKit.Transaction.currentEntitlements {
+                if case .verified(let transaction) = entitlement, transaction.revocationDate == nil {
+                    return true
+                }
+            }
+            return false
+        },
+        syncPurchases: { completion in
+            Purchases.shared.syncPurchases { customerInfo, error in
                 if let customerInfo {
                     completion(.success(ProEntitlementSnapshot(customerInfo: customerInfo)))
                 } else if let error {
@@ -94,6 +116,13 @@ final class SubscriptionManager: NSObject, ObservableObject {
     private var hasSeenSignedInUser = false
     /// Her kimlik değişiminde artar; eski logIn/logOut yanıtları bununla elenir.
     private var identityGeneration = 0
+    /// logOut sürerken gelen kullanıcı; SDK kimliği ancak logOut bitince değişir.
+    private var isLoggingOut = false
+    private var userIDAfterLogOut: String?
+    /// Oturumu açık kullanıcının RevenueCat kimliği.
+    private var signedInAppUserID: String?
+    /// Aboneliği bu çalışmada zaten bağlanmaya çalışılan kullanıcı.
+    private var purchaseSyncAttemptedFor: String?
     private let identityClient: RevenueCatIdentityClient
     private let defaults: UserDefaults
     private let isExtensionProvider: () -> Bool
@@ -151,17 +180,64 @@ final class SubscriptionManager: NSObject, ObservableObject {
             // logOut çağırmak aboneyi anonim (FREE) kullanıcıya düşürür.
             guard hasSeenSignedInUser else { return }
             hasSeenSignedInUser = false
+            signedInAppUserID = nil
+            userIDAfterLogOut = nil
+            purchaseSyncAttemptedFor = nil
             identityGeneration += 1
-            guard !identityClient.isAnonymous() else { return }
-            identityClient.logOut(identityCompletion(operation: "logOut"))
+            guard !isLoggingOut, !identityClient.isAnonymous() else { return }
+            isLoggingOut = true
+            let applyResult = identityCompletion(operation: "logOut")
+            identityClient.logOut { [weak self] result in
+                applyResult(result)
+                Task { @MainActor [weak self] in self?.finishLogOut() }
+            }
             return
         }
 
         hasSeenSignedInUser = true
         identityGeneration += 1
         let appUserID = userId.lowercased()
-        guard identityClient.appUserID() != appUserID else { return }
+        signedInAppUserID = appUserID
+        guard !isLoggingOut else {
+            // SDK hâlâ eski kimliği gösterir; şimdi karşılaştırmak logIn'i atlatıp kullanıcıyı anonim bırakabilir.
+            userIDAfterLogOut = appUserID
+            return
+        }
+        logInIfNeeded(appUserID)
+    }
+
+    private func finishLogOut() {
+        isLoggingOut = false
+        guard let appUserID = userIDAfterLogOut else { return }
+        userIDAfterLogOut = nil
+        logInIfNeeded(appUserID)
+    }
+
+    private func logInIfNeeded(_ appUserID: String) {
+        guard identityClient.appUserID() != appUserID else {
+            // Kimlik zaten doğru; abonelik başka bir kimlikte kalmış olabilir.
+            if hasReceivedRevenueCatResponse && !isPro { syncStorePurchasesIfNeeded() }
+            return
+        }
         identityClient.logIn(appUserID, identityCompletion(operation: "logIn"))
+    }
+
+    /// Apple aboneliği aktif görüyor ama RevenueCat bu kullanıcıda bulamıyorsa (ör. satın alma anonim
+    /// kimliğe yazıldıysa) aboneliği kullanıcıya bağlar. Kullanıcı başına çalışmada en fazla bir kez dener.
+    private func syncStorePurchasesIfNeeded() {
+        guard !isExtensionProvider(), !isLoggingOut,
+              let appUserID = signedInAppUserID,
+              purchaseSyncAttemptedFor != appUserID,
+              identityClient.appUserID() == appUserID else { return }
+        purchaseSyncAttemptedFor = appUserID
+        let generation = identityGeneration
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let hasPurchase = await self.identityClient.hasActiveStorePurchase()
+            guard self.identityGeneration == generation, !self.isPro, hasPurchase else { return }
+            Logger.app.logWarning("⚠️ [IAP] App Store purchase is active but missing on this user; syncing")
+            self.identityClient.syncPurchases(self.identityCompletion(operation: "syncPurchases"))
+        }
     }
 
     /// Yanıt gelene kadar kullanıcı değiştiyse sonucu yok sayar.
@@ -393,6 +469,8 @@ final class SubscriptionManager: NSObject, ObservableObject {
         // App Group'a kaydet (Share Extension da hemen görsün)
         defaults.set(proActive, forKey: Self.appGroupProKey)
         Logger.app.logDebug("💾 [IAP] Pro status synced to App Group: \(proActive ? "PRO" : "FREE")")
+
+        if !proActive { syncStorePurchasesIfNeeded() }
     }
     
     private func updateProStatus(from customerInfo: CustomerInfo) {
