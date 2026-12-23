@@ -3,6 +3,8 @@ import SwiftUI
 /// Automatically maintained views over existing bookmark fields.
 struct SmartListsOverview: View {
     @Bindable var viewModel: HomeViewModel
+    @ObservedObject private var podcastStore = PodcastEpisodeStore.shared
+    @ObservedObject private var languageManager = LanguageManager.shared
 
     private let columns = [
         GridItem(.adaptive(minimum: 150), spacing: 12)
@@ -12,9 +14,9 @@ struct SmartListsOverview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(LanguageManager.shared.localized("smart.overview.title"))
+                    Text(languageManager.localized("smart.overview.title"))
                         .font(.title2.bold())
-                    Text(LanguageManager.shared.localized("smart.overview.subtitle"))
+                    Text(languageManager.localized("smart.overview.subtitle"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -33,10 +35,103 @@ struct SmartListsOverview: View {
                         .buttonStyle(.plain)
                     }
                 }
+
+                NavigationLink {
+                    PodcastEpisodesListView(bookmarks: viewModel.bookmarks, categories: viewModel.categories)
+                } label: {
+                    PodcastLibraryCard(episodes: podcastStore.episodes)
+                }
+                .buttonStyle(.plain)
             }
             .padding(16)
         }
-        .background(Color(.systemGroupedBackground))
+    }
+}
+
+struct PodcastLibraryCard: View {
+    let episodes: [PodcastEpisode]
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ObservedObject private var languageManager = LanguageManager.shared
+
+    private var state: PodcastLibraryCardState {
+        PodcastLibraryCardState.resolve(episodes: episodes)
+    }
+
+    private var strings: PodcastCardStrings {
+        state.strings(
+            localized: { languageManager.localized($0) },
+            localizedCount: { languageManager.localized($0, $1) }
+        )
+    }
+
+    var body: some View {
+        let copy = strings
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        podcastIcon
+                        Spacer()
+                        countBadge
+                    }
+                    titleAndSubtitle(copy)
+                }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    podcastIcon
+                    titleAndSubtitle(copy)
+                    Spacer(minLength: 8)
+                    countBadge
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(copy.accessibilityLabel)
+        .accessibilityHint(copy.accessibilityHint)
+    }
+
+    private var podcastIcon: some View {
+        Image(systemName: "waveform")
+            .font(.title2)
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
+            .background(
+                LinearGradient(
+                    colors: [.purple, .pink],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
+
+    private func titleAndSubtitle(_ copy: PodcastCardStrings) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(copy.title)
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(copy.subtitle)
+                .font(.caption)
+                .foregroundStyle(state.pendingCount > 0 ? .indigo : .secondary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var countBadge: some View {
+        Text("\(state.totalCount)")
+            .font(.title2.bold())
+            .foregroundStyle(.primary)
+            .contentTransition(.numericText())
+            .accessibilityHidden(true)
     }
 }
 

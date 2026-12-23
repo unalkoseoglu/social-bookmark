@@ -2,6 +2,9 @@
 import Foundation
 import OSLog
 import Combine
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Auth event types (mirrors Supabase for compatibility)
 enum AuthEvent {
@@ -26,6 +29,66 @@ protocol AuthRepositoryProtocol: Sendable {
     var authStateChanges: AsyncStream<AuthEvent> { get }
 }
 
+/// Payload sent when registering an anonymous account.
+/// `device_id` and `app_version` are optional analytics metadata.
+struct AnonymousRegisterRequest: Encodable, Equatable {
+    let isAnonymous: Bool
+    let deviceId: String?
+    let appVersion: String?
+
+    enum CodingKeys: String, CodingKey {
+        case isAnonymous = "is_anonymous"
+        case deviceId = "device_id"
+        case appVersion = "app_version"
+    }
+
+    init(
+        isAnonymous: Bool = true,
+        deviceId: String?,
+        appVersion: String?
+    ) {
+        self.isAnonymous = isAnonymous
+        self.deviceId = deviceId
+        self.appVersion = appVersion
+    }
+
+    @MainActor
+    static func current(bundle: Bundle = .main) -> AnonymousRegisterRequest {
+        AnonymousRegisterRequest(
+            isAnonymous: true,
+            deviceId: currentDeviceId(),
+            appVersion: currentAppVersion(bundle: bundle)
+        )
+    }
+
+    @MainActor
+    static func currentDeviceId() -> String? {
+        #if canImport(UIKit)
+        return UIDevice.current.identifierForVendor?.uuidString
+        #else
+        return nil
+        #endif
+    }
+
+    static func currentAppVersion(bundle: Bundle = .main) -> String? {
+        let shortVersion = (bundle.infoDictionary?["CFBundleShortVersionString"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let buildNumber = (bundle.infoDictionary?["CFBundleVersion"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        switch (shortVersion, buildNumber) {
+        case let (short?, build?) where !short.isEmpty && !build.isEmpty:
+            return "\(short) (\(build))"
+        case let (short?, _) where !short.isEmpty:
+            return short
+        case let (_, build?) where !build.isEmpty:
+            return build
+        default:
+            return nil
+        }
+    }
+}
+
 /// Laravel implementation of AuthRepository
 final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     
@@ -42,11 +105,12 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
     
     func signInAnonymously() async throws -> AuthUser {
         Logger.auth.info("Attempting anonymous sign in with Laravel API")
-        
+
+        let payload = await AnonymousRegisterRequest.current()
         let response: AuthResponse = try await network.request(
             endpoint: APIConstants.Endpoints.register,
             method: "POST",
-            body: try JSONEncoder().encode(["is_anonymous": true])
+            body: try JSONEncoder().encode(payload)
         )
         
         
@@ -151,8 +215,8 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         
         if isExtension {
              Logger.auth.info("🚀 [AuthRepo] Extension mode: Attempting shallow session restoration")
-             if let token = token, let lastId = defaults.string(forKey: "session_last_user_id"), let uuid = UUID(uuidString: lastId) {
-                 let isAnon = defaults.bool(forKey: "session_is_anonymous")
+             if let token = token, let lastId = defaults.string(forKey: APIConstants.Keys.sessionLastUserId), let uuid = UUID(uuidString: lastId) {
+                 let isAnon = defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous)
                  let user = AuthUser(id: uuid, email: nil, isAnonymous: isAnon)
                  Logger.auth.info("✅ [AuthRepo] Shallow session restored for: \(lastId)")
                  return user
@@ -166,13 +230,18 @@ final class AuthRepository: AuthRepositoryProtocol, @unchecked Sendable {
         do {
             profile = try await network.request(endpoint: APIConstants.Endpoints.profile)
         } catch NetworkError.unauthorized {
-            profile = nil // The server rejected the token: there is no session.
+            // The server rejected the token: clear stored token and caches so there is no session.
+            try? AuthTokenStore.delete()
+            clearUserCache()
+            Logger.auth.warning("🔒 Token rejected (401); cleared stored token and user cache")
+            return nil
         } catch {
             // Offline, timeout or a server error says nothing about the session. Treating it as
-            // "no user" made the app open a new account and wipe local data, so keep the last user.
-            if let lastId = defaults.string(forKey: "session_last_user_id"), let uuid = UUID(uuidString: lastId) {
+            // "no user" made the app open a new account and wipe local data, so keep the last user
+            // without caching it so the next call retries against the server.
+            if let lastId = defaults.string(forKey: APIConstants.Keys.sessionLastUserId), let uuid = UUID(uuidString: lastId) {
                 Logger.auth.warning("⚠️ Profile fetch failed (\(error.localizedDescription)); keeping last session offline")
-                return AuthUser(id: uuid, email: nil, isAnonymous: defaults.bool(forKey: "session_is_anonymous"))
+                return AuthUser(id: uuid, email: nil, isAnonymous: defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous))
             }
             profile = nil
         }

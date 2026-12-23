@@ -160,6 +160,7 @@
 				Utilities/Services/RedditService.swift,
 				Utilities/Services/TwitterService.swift,
 				Utilities/Services/URLMetadataService.swift,
+				ViewModels/PaywallViewModel.swift,
 				Views/Auth/SignInView.swift,
 				Views/Paywall/PaywallView.swift,
 			);
@@ -230,6 +231,7 @@
 				Utilities/Services/TwitterService.swift,
 				Utilities/Services/URLMetadataService.swift,
 				ViewModels/AddBookmarkViewModel.swift,
+				ViewModels/PaywallViewModel.swift,
 				Views/Auth/SignInView.swift,
 				Views/Paywall/PaywallView.swift,
 			);
@@ -273,11 +275,15 @@
 		};
 		C0867F0B2EE9A86F000C8D7D /* Social BookmarkTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = "Social BookmarkTests";
 			sourceTree = "<group>";
 		};
 		C0867F152EE9A86F000C8D7D /* Social BookmarkUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = "Social BookmarkUITests";
 			sourceTree = "<group>";
 		};
@@ -680,13 +686,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Social Bookmark/Pods-Social Bookmark-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Social Bookmark/Pods-Social Bookmark-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -789,13 +791,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Social Bookmark-Social BookmarkUITests/Pods-Social Bookmark-Social BookmarkUITests-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Social Bookmark-Social BookmarkUITests/Pods-Social Bookmark-Social BookmarkUITests-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -884,7 +882,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -897,7 +895,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark.OneSignalNotificationServiceExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -917,7 +915,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -930,7 +928,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark.OneSignalNotificationServiceExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -950,7 +948,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = BookmarkActionExtension/BookmarkActionExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -963,7 +961,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark.BookmarkActionExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -986,7 +984,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = BookmarkActionExtension/BookmarkActionExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -999,7 +997,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark.BookmarkActionExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1151,7 +1149,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Social Bookmark/Social Bookmark.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				ENABLE_APP_SANDBOX = YES;
@@ -1162,7 +1160,7 @@
 				INFOPLIST_FILE = "Social-Bookmark-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Link Bookmark";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is required to take photos and add images to your bookmarks.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is used to take photos for your bookmarks and to scan the QR code that connects your browser extension.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used optionally to deliver region-relevant notifications and reminders while using the app.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Bookmark'a resim eklemek için galeri erişimi gereklidir.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -1179,7 +1177,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1206,7 +1204,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Social Bookmark/Social Bookmark.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				ENABLE_APP_SANDBOX = YES;
@@ -1217,7 +1215,7 @@
 				INFOPLIST_FILE = "Social-Bookmark-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Link Bookmark";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is required to take photos and add images to your bookmarks.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is used to take photos for your bookmarks and to scan the QR code that connects your browser extension.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Used optionally to deliver region-relevant notifications and reminders while using the app.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Bookmark'a resim eklemek için galeri erişimi gereklidir.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -1234,7 +1232,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1359,7 +1357,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = BookmarkShareExtension/BookmarkShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BookmarkShareExtension/Info.plist;
@@ -1371,7 +1369,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark.BookmarkShareExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1394,7 +1392,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = BookmarkShareExtension/BookmarkShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = 2NR24646H4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BookmarkShareExtension/Info.plist;
@@ -1406,7 +1404,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.5;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.unal.Social-Bookmark.BookmarkShareExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

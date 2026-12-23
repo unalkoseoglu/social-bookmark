@@ -11,120 +11,158 @@ import AuthenticationServices
 
 struct SignInView: View {
     @EnvironmentObject private var sessionStore: SessionStore
+    @ObservedObject private var languageManager = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingError = false
     @State private var isSigningIn = false
-    
+
     var isPresented: Bool = false
     var isFromPaywall: Bool = false
-    var reason: String?
-    
+    var paywallReason: PaywallReason = .general
+    var customSubtitle: String? = nil
+
     var body: some View {
-        NavigationStack {
-            contentView
+        Group {
+            if isFromPaywall {
+                paywallSignInContent
+            } else {
+                NavigationStack {
+                    mainStack
+                        .modifier(SignInToolbarModifier(isPresented: isPresented, dismiss: dismiss))
+                }
+            }
         }
-    }
-    
-    private var contentView: some View {
-        mainStack
-            .modifier(SignInToolbarModifier(isPresented: isPresented, dismiss: dismiss))
-            .modifier(SignInLoadingModifier(isLoading: isSigningIn))
-            .modifier(SignInAlertModifier(showingError: $showingError, error: sessionStore.error, sessionStore: sessionStore))
-            .modifier(SignInLogicModifier(isPresented: isPresented, sessionStore: sessionStore, dismiss: dismiss, showingError: $showingError))
+        .modifier(SignInLoadingModifier(isLoading: isSigningIn))
+        .modifier(SignInAlertModifier(showingError: $showingError, error: sessionStore.error, sessionStore: sessionStore))
+        .modifier(SignInLogicModifier(
+            isPresented: isPresented,
+            isFromPaywall: isFromPaywall,
+            sessionStore: sessionStore,
+            dismiss: dismiss,
+            showingError: $showingError
+        ))
     }
 
     private var mainStack: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: 24) {
             Spacer()
-            SignInHeader(isFromPaywall: isFromPaywall, reason: reason)
+            SignInHeader()
             Spacer()
-            SignInButtons(sessionStore: sessionStore, onCompletion: handleAppleSignIn)
+            SignInButtons(sessionStore: sessionStore, cornerRadius: 16, onCompletion: handleAppleSignIn)
             footerSection
         }
+        .frame(maxWidth: .infinity)
+        .background(PaywallPalette.background.ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var paywallSignInContent: some View {
+        VStack(spacing: 0) {
+            PaywallScrollArea {
+                VStack(spacing: dynamicTypeSize.isAccessibilitySize ? 20 : 16) {
+                    PaywallHeroHeader(reason: paywallReason)
+                    PaywallHeadlineSection(
+                        reason: paywallReason,
+                        customSubtitle: customSubtitle
+                    )
+                    PaywallBenefitsSection(
+                        benefits: PaywallViewModel.orderedBenefits(for: paywallReason)
+                    )
+                }
+                .padding(.top, 52)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
+            }
+
+            paywallSignInBottomSection
+        }
+        .background(PaywallPalette.background.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            PaywallCloseButton(isDisabled: isSigningIn) {
+                dismiss()
+            }
+            .padding(.top, 12)
+            .padding(.trailing, 14)
+        }
+        .environment(\.colorScheme, .dark)
+        .interactiveDismissDisabled(isSigningIn)
+    }
+
+    private var paywallSignInBottomSection: some View {
+        VStack(spacing: 12) {
+            Text(languageManager.localized("paywall.signin_prompt"))
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(PaywallPalette.secondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            SignInButtons(
+                sessionStore: sessionStore,
+                horizontalPadding: 0,
+                cornerRadius: 16,
+                onCompletion: handleAppleSignIn
+            )
+
+            legalLinksFooter
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(PaywallPalette.background)
+    }
+
+    private var legalLinksFooter: some View {
+        VStack(spacing: 6) {
+            Text(languageManager.localized("auth.terms_notice"))
+                .font(.caption2)
+                .foregroundStyle(PaywallPalette.tertiaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                Link(languageManager.localized("paywall.legal.terms"), destination: APIConstants.Legal.termsOfUseURL)
+                Text("·")
+                    .accessibilityHidden(true)
+                Link(languageManager.localized("paywall.legal.privacy"), destination: APIConstants.Legal.privacyPolicyURL)
+            }
+            .font(.caption.weight(.medium))
+            .tint(PaywallPalette.secondaryText)
+        }
     }
 }
 
 // MARK: - Subviews
 
 struct SignInHeader: View {
-    let isFromPaywall: Bool
-    let reason: String?
+    @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        VStack(spacing: 16) {
-            if isFromPaywall {
-                paywallHeader
-            } else {
-                normalHeader
-            }
-        }
-    }
-
-    private var paywallHeader: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "crown.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(.yellow)
-            Text(LanguageManager.shared.localized("paywall.unauthenticated_title"))
-                .font(.title)
-                .fontWeight(.bold)
+        VStack(spacing: 14) {
+            Image("logo_light_app_icon")
+                .resizable()
+                .scaledToFit()
+                .padding(18)
+                .frame(width: 88, height: 88)
+                .background(Color.black, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                )
+                .padding(.bottom, 6)
+                .accessibilityHidden(true)
+            Text(languageManager.localized("auth.signin_title"))
+                .font(.title.weight(.bold))
+                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            if let reason = reason {
-                Text(reason)
-                    .font(.headline)
-                    .foregroundStyle(.yellow)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-            }
-            Text(LanguageManager.shared.localized("paywall.unauthenticated_subtitle"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Text(languageManager.localized("auth.welcome_subtitle"))
+                .font(.body)
+                .foregroundStyle(PaywallPalette.secondaryText)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 32)
-            featuresList
-        }
-    }
-
-    private var featuresList: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            featureRow(icon: "star.fill", text: "paywall.feature.unlimited_bookmarks")
-            featureRow(icon: "folder.fill", text: "paywall.feature.custom_categories")
-            featureRow(icon: "text.viewfinder", text: "paywall.feature.ocr")
-            featureRow(icon: "photo.stack.fill", text: "paywall.feature.multi_image")
-            featureRow(icon: "cloud.fill", text: "paywall.feature.cloud_sync")
-            featureRow(icon: "nosign", text: "paywall.feature.ad_free")
-        }
-        .padding(.top, 8)
-    }
-
-    private var normalHeader: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "bookmark.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(.blue)
-                .foregroundStyle(.blue)
-            Text(LanguageManager.shared.localized("auth.welcome_title"))
-                .font(.title)
-                .fontWeight(.bold)
-            Text(LanguageManager.shared.localized("auth.welcome_subtitle"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-        }
-    }
-
-    private func featureRow(icon: String, text: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(.yellow)
-                .font(.system(size: 16, weight: .semibold))
-            Text(LanguageManager.shared.localized(text))
-                .font(.subheadline)
-                .foregroundStyle(.primary)
         }
     }
 }
@@ -132,6 +170,8 @@ struct SignInHeader: View {
 struct SignInButtons: View {
     @ObservedObject var sessionStore: SessionStore
     @Environment(\.colorScheme) private var colorScheme
+    var horizontalPadding: CGFloat = 24
+    var cornerRadius: CGFloat = 12
     let onCompletion: (Result<ASAuthorization, Error>) -> Void
 
     var body: some View {
@@ -143,9 +183,9 @@ struct SignInButtons: View {
             }
             .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
             .frame(height: 50)
-            .cornerRadius(12)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, horizontalPadding)
     }
 }
 
@@ -206,6 +246,7 @@ struct SignInAlertModifier: ViewModifier {
 
 struct SignInLogicModifier: ViewModifier {
     let isPresented: Bool
+    let isFromPaywall: Bool
     @ObservedObject var sessionStore: SessionStore
     let dismiss: DismissAction
     @Binding var showingError: Bool
@@ -213,7 +254,7 @@ struct SignInLogicModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: sessionStore.isAuthenticated) { _, isAuthenticated in
-                if isAuthenticated && isPresented {
+                if isAuthenticated && isPresented && !isFromPaywall {
                     dismiss()
                 }
             }
@@ -229,14 +270,11 @@ struct SignInLogicModifier: ViewModifier {
 
 extension SignInView {
     private var footerSection: some View {
-        Text(LanguageManager.shared.localized("auth.terms_notice"))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+        legalLinksFooter
             .padding(.horizontal, 32)
             .padding(.bottom, 16)
     }
-    
+
     private func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) {
         switch result {
         case .success(let authorization):
@@ -261,5 +299,10 @@ extension SignInView {
 
 #Preview("Sign In - Presented") {
     SignInView(isPresented: true)
+        .environmentObject(SessionStore())
+}
+
+#Preview("Sign In - From Paywall") {
+    SignInView(isPresented: true, isFromPaywall: true, paywallReason: .podcast)
         .environmentObject(SessionStore())
 }

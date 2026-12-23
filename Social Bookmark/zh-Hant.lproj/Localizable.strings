@@ -50,6 +50,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "請先登入";
+"auth.error.session_expired" = "您的工作階段已過期。您的資料仍保留在此裝置上；請重新登入以繼續同步。";
 "auth.error.not_anonymous" = "此操作僅適用於匿名帳戶";
 "auth.error.sign_up_failed" = "註冊失敗";
 "auth.error.apple_sign_in_failed" = "Apple 登入失敗";
@@ -104,6 +105,7 @@
 "home.empty.add_category_desc" = "建立分類來整理您的書籤";
 "home.limit.approaching" = "即將達到上限";
 "home.limit.approaching_desc" = "升級至 Pro 版即可獲得無限空間與進階功能。";
+"home.pending_inbox.banner" = "升級至 Pro 後將加入 %d 個書籤";
 "home.action.upgrade" = "升級";
 
 // MARK: - Library View
@@ -124,6 +126,7 @@
 "all.stats.total" = "總計";
 "library.stats.category_count" = "分類數量";
 "library.stats.bookmark_count" = "書籤總數";
+"library.items_count %lld" = "%lld 筆記錄";
 "all.stats.read" = "已讀";
 "all.stats.unread" = "未讀";
 "all.sort.newest" = "從新到舊";
@@ -408,13 +411,13 @@
 "settings.pro_banner_subtitle" = "解鎖所有限制，隨時隨地存取。";
 "settings.notifications" = "通知";
 "settings.notifications_header" = "通知設定";
-"settings.notifications_footer" = "獲取新功能、提示與重要更新的通知。";
 
 "appearance.font.system" = "系統字體";
 "appearance.font.serif" = "襯線體";
 "appearance.font.mono" = "等寬體";
 "appearance.font.rounded" = "圓體";
 
+"appearance.theme.system" = "跟隨系統";
 "appearance.theme.light" = "淺色";
 "appearance.theme.sepia" = "羊皮紙色";
 "appearance.theme.dark" = "深色";
@@ -482,6 +485,7 @@
 
 "sync.error.not_authenticated" = "請登入";
 "sync.error.session_expired" = "工作階段已過期，請重新登入";
+"sync.notice.offline_queued" = "離線 — 恢復連線後將自動同步";
 "sync.encryption_key_missing_hint" = "此裝置上沒有你的加密金鑰，因此無法讀取你的資料。請在另一台裝置的「設定 > 同步 > 加密」中匯出金鑰，然後在此處匯入。如果已開啟 iCloud 鑰匙圈，金鑰也可能會自動同步過來。";
 "sync.error.network" = "無網路連接";
 "sync.error.failed" = "同步失敗";
@@ -515,9 +519,7 @@
 "settings.version" = "版本";
 "settings.build" = "編譯版本";
 "settings.source_code" = "原始碼";
-"settings.contact" = "聯絡我們";
 "settings.github" = "GitHub";
-"settings.feedback" = "意見回饋";
 "settings.about" = "關於";
 "settings.rate_app" = "評價應用程式";
 "settings.rate_app_desc" = "如果您喜歡 Link Bookmark，請給我們好評！";
@@ -786,7 +788,6 @@
 "paywall.feature.ocr" = "圖片內文搜尋 (OCR)";
 "paywall.feature.multi_image" = "支援多張圖片";
 "paywall.feature.cloud_sync" = "跨設備雲端同步";
-"paywall.feature.ad_free" = "無廣告體驗";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "已達到免費限額。升級至 Pro 以獲得無限存取。";
@@ -854,7 +855,7 @@
 "analytics.category_analysis" = "分類分析";
 "analytics.no_categories" = "無分類數據";
 "analytics.bookmark_not_found" = "找不到書籤";
-"analytics.highlights" = "🌟 重點統計";
+"analytics.highlights" = "重點統計";
 "analytics.most_favorited" = "最常收藏";
 "analytics.oldest_unread" = "最舊的未讀項";
 "analytics.current_streak" = "當前連續天數";
@@ -865,8 +866,18 @@
 "analytics.productivity_hours" = "生產力時段";
 "analytics.peak_time_template %@" = "您通常在 **%@** 時段享受閱讀。";
 "analytics.last_30_days_activity" = "最近 30 天活動";
+"analytics.last_n_days_activity %lld" = "最近 %lld 天活動";
 "analytics.most_active_day_template %@" = "您最活躍的一天是：%@";
 "analytics.overview.title" = "統計";
+"analytics.empty.title" = "尚無可分析的書籤";
+"analytics.empty.description" = "儲存書籤後，您的統計資料將顯示於此。";
+"analytics.refresh" = "重新整理";
+"analytics.chart.date" = "日期";
+"analytics.chart.bookmarks" = "書籤";
+"analytics.filtered.stale.empty.title" = "沒有陳舊書籤";
+"analytics.filtered.stale.empty.description" = "儲存超過 6 個月的書籤會顯示於此。";
+"analytics.filtered.uncategorized.empty.title" = "沒有未分類書籤";
+"analytics.filtered.uncategorized.empty.description" = "您的所有書籤都已分配到分類。";
 
 // MARK: - Developer
 "settings.developer.title" = "開發者設定";
@@ -986,7 +997,6 @@
 "data_transfer.error.invalid_record" = "備份包含無效或重複記錄。";
 "data_transfer.error.unreadable_file" = "無法讀取所選檔案。";
 "reminders.title" = "閱讀提醒";
-"reminders.settings_row" = "提醒與每日回顧";
 "reminders.add" = "提醒我";
 "reminders.edit" = "編輯提醒";
 "reminders.current" = "目前提醒";
@@ -1001,7 +1011,6 @@
 "reminders.open_settings" = "開啟系統設定";
 "reminders.permission_footer" = "通知已關閉。請在系統設定中啟用以接收提醒。";
 "reminders.active_count" = "有效的書籤提醒";
-"reminders.privacy_footer" = "通知預覽不會顯示書籤標題、連結或筆記。";
 "reminders.notification.title" = "要重溫已儲存的內容嗎？";
 "reminders.notification.body" = "有一則已儲存的書籤正在等你。";
 "reminders.error.permission" = "需要通知權限。你可以在系統設定中啟用。";
@@ -1075,6 +1084,235 @@
 "error.limit.category_reached" = "已達到分類上限。升級至 Pro 即可建立更多。";
 "error.limit.pro_required" = "這是 Pro 功能。請升級以繼續。";
 
+/* Podcast audio player & async generation */
+"podcast.preparing" = "正在準備…";
+"podcast.status.queued" = "已排隊";
+"podcast.status.scripting" = "正在撰寫腳本";
+"podcast.status.voicing" = "正在產生語音";
+"podcast.status.ready" = "已就緒";
+"podcast.status.failed" = "失敗";
+"podcast.retry" = "重試";
+"podcast.upgrade_pro" = "升級至 Pro";
+"podcast.text_only" = "僅文字";
+"podcast.ready_toast" = "Podcast 已就緒";
+"podcast.ready_toast.hint" = "點一下開啟播放器";
+"podcast.share" = "分享";
+"podcast.player.play" = "播放";
+"podcast.player.pause" = "暫停";
+"podcast.player.skip_backward" = "倒轉 15 秒";
+"podcast.player.skip_forward" = "快轉 30 秒";
+"podcast.player.speed" = "播放速度";
+"podcast.player.progress" = "播放進度";
+"podcast.player.progress_value %@ %@" = "%@ / %@";
+"podcast.player.elapsed %@" = "已播放 %@";
+"podcast.player.remaining %@" = "剩餘 %@";
+"podcast.player.file_missing" = "無法在此裝置上找到音訊檔案。";
+"podcast.segment.jump_hint" = "點一下跳至此時間點";
+"podcast.error.not_found" = "找不到該 Podcast 單集。";
+"podcast.error.timeout" = "Podcast 產生逾時，請再試一次。";
+"podcast.error.audio_download" = "無法下載 Podcast 音訊，請再試一次。";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "我的 Podcast";
+"podcast.library.hint" = "開啟你的 Podcast 節目列表";
+"podcast.library.empty_subtitle" = "尚無節目";
+"podcast.episode_count %lld" = "%lld 集";
+"podcast.card.preparing %lld" = "正在準備 %lld 集…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld 集 · 最新：%@";
+"podcast.new_episode" = "新增節目";
+"podcast.empty.title" = "還沒有 Podcast";
+"podcast.empty.subtitle" = "根據你儲存的內容建立一場雙主持人對談。";
+"podcast.empty.action" = "建立 Podcast";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "正在播放：%@";
+"podcast.mini_player.open_hint" = "點一下開啟全螢幕播放器";
+"podcast.mini_player.close" = "關閉播放器";
+"podcast.progress.remaining_minutes %lld" = "剩餘 %lld 分鐘";
+"podcast.progress.finished" = "已聽完 ✓";
+"podcast.sleep.title" = "睡眠計時器";
+"podcast.sleep.minutes %lld" = "%lld 分鐘";
+"podcast.sleep.end_of_episode" = "本集結束時";
+"podcast.sleep.off" = "關閉";
+"podcast.sleep.active %@" = "睡眠計時器：%@";
+"podcast.player.airplay" = "AirPlay 與音訊輸出";
+"podcast.player.auto_next" = "自動播放下一集";
+"podcast.player.auto_next.on" = "開啟";
+"podcast.player.auto_next.off" = "關閉";
+"podcast.player.previous_episode" = "上一集";
+"podcast.player.next_episode" = "下一集";
+"paywall.signin_prompt" = "請先建立帳號以升級至 Pro";
+"paywall.legal.terms" = "使用條款";
+"paywall.legal.privacy" = "隱私權";
+"settings.privacy_policy" = "隱私權政策";
+
+/* Shared */
+"auth.signin_title" = "登入你的帳號";
+"bookmarkDetail.make_podcast" = "製作 Podcast";
+"bookmarkDetail.make_podcast_hint" = "開啟 Podcast 工作室並選取此內容";
+"common.close" = "關閉";
+
+/* Paywall */
+"paywall.action.restore" = "恢復購買";
+"paywall.action.retry" = "重試";
+"paywall.badge.best_value" = "最超值";
+"paywall.badge.save_percent %lld" = "節省 %lld%%";
+"paywall.badge.trial_days %lld" = "%lld 天免費";
+"paywall.benefit.ai_podcast.subtitle" = "以簡短的雙主持人節目收聽你儲存的內容。";
+"paywall.benefit.ai_podcast.title" = "AI Podcast";
+"paywall.benefit.ai_summaries.subtitle" = "幾秒掌握文章、影片和 PDF 的重點。";
+"paywall.benefit.ai_summaries.title" = "AI 摘要";
+"paywall.benefit.sync.subtitle" = "你的資料庫在所有裝置上保持最新。";
+"paywall.benefit.sync.title" = "在 iPhone 和 iPad 間同步";
+"paywall.benefit.unlimited.subtitle" = "儲存、分類和文件皆無限制。";
+"paywall.benefit.unlimited.title" = "無限儲存與分類";
+"paywall.billing.auto_renew %@ %@" = "%@/%@，自動續訂，直至取消。";
+"paywall.billing.cancel_anytime" = "可隨時取消。";
+"paywall.billing.lifetime %@" = "一次性付款。";
+"paywall.billing.trial_subscription %lld %@ %@" = "%lld 天免費，之後 %@/%@。自動續訂，直至取消。";
+"paywall.cta.buy_lifetime" = "繼續";
+"paywall.cta.continue_annual" = "繼續";
+"paywall.cta.continue_monthly" = "繼續";
+"paywall.cta.continue_pro" = "繼續";
+"paywall.cta.start_trial" = "開始免費試用";
+"paywall.error.load_failed" = "無法載入方案，請再試一次。";
+"paywall.error.no_plans" = "目前沒有可用的訂閱方案。";
+"paywall.error.purchase_failed" = "無法完成購買，請再試一次。";
+"paywall.error.restore_failed" = "無法恢復購買，請再試一次。";
+"paywall.loading_plans" = "正在載入方案";
+"paywall.period.day_short" = "天";
+"paywall.period.month_short" = "月";
+"paywall.period.week_short" = "週";
+"paywall.period.year_short" = "年";
+"paywall.plan.annual" = "年度";
+"paywall.plan.lifetime" = "終身";
+"paywall.plan.lifetime_subtitle" = "一次性付款";
+"paywall.plan.monthly" = "月度";
+"paywall.plan.monthly_subtitle" = "可隨時取消";
+"paywall.plan.per_month %@" = "每月 %@";
+"paywall.plan.period_label.month" = "每月";
+"paywall.plan.period_label.once" = "一次性";
+"paywall.plan.period_label.year" = "每年";
+"paywall.plan.pro" = "Pro";
+"paywall.preview.item_1" = "M5 MacBook 評測";
+"paywall.preview.item_2" = "SwiftUI 列表技巧";
+"paywall.preview.item_3" = "生產力 App";
+"paywall.preview.podcast_meta" = "5 個來源 · 6 分鐘";
+"paywall.preview.podcast_title" = "本週閱讀";
+"paywall.preview.summary_1" = "一句話概括主旨";
+"paywall.preview.summary_2" = "條列重點";
+"paywall.preview.summary_3" = "判斷是否值得一讀";
+"paywall.preview.summary_label" = "AI 摘要";
+"paywall.reason.ai_summary.subtitle" = "在一個畫面上掌握文章、影片和 PDF 的重點。";
+"paywall.reason.ai_summary.title" = "幾秒總結長文";
+"paywall.reason.bookmark_limit.subtitle" = "你已達到免費方案的儲存上限。";
+"paywall.reason.bookmark_limit.title" = "無限儲存";
+"paywall.reason.category_limit.subtitle" = "你已達到免費方案的分類上限。";
+"paywall.reason.category_limit.title" = "無限分類";
+"paywall.reason.document.subtitle" = "擷取 PDF 和圖片中的文字，然後搜尋和總結。";
+"paywall.reason.document.title" = "文件也能儲存";
+"paywall.reason.general.subtitle" = "讓你儲存的一切真正派上用場。";
+"paywall.reason.general.title" = "儲存。總結。收聽。";
+"paywall.reason.ocr.subtitle" = "擷取 PDF 和圖片中的文字，然後搜尋和總結。";
+"paywall.reason.ocr.title" = "擷取任何圖片中的文字";
+"paywall.reason.podcast.subtitle" = "你選擇的內容會變成一集簡短的雙主持人節目。";
+"paywall.reason.podcast.title" = "把閱讀清單變成 Podcast";
+"paywall.reason.sync.subtitle" = "讓你的 iPhone 和 iPad 保持同步。";
+"paywall.reason.sync.title" = "所有裝置，同一資料庫";
+"paywall.restore.not_found_message" = "找不到與此 Apple ID 相關的有效 Pro 訂閱。";
+"paywall.restore.not_found_title" = "找不到有效訂閱";
+"paywall.scroll_hint" = "查看所有功能";
+"paywall.success.welcome_title" = "歡迎使用 Pro";
+"paywall.timeline.day_n %lld" = "第 %lld 天";
+"paywall.timeline.full_access" = "解鎖所有 Pro 功能";
+"paywall.timeline.reminder" = "我們會向你傳送提醒";
+"paywall.timeline.title" = "試用流程";
+"paywall.timeline.today" = "今天";
+"paywall.timeline.two_days_before" = "結束前 2 天";
+
+/* Onboarding */
+"onboarding.progress %lld %lld" = "第 %lld 步，共 %lld 步";
+"onboarding.v2.podcast.subtitle" = "你選擇的內容會變成一集簡短的雙主持人 Podcast。";
+"onboarding.v2.podcast.title" = "隨時隨地收聽你儲存的內容";
+"onboarding.v2.share.saved" = "已儲存";
+"onboarding.v2.share.subtitle" = "在 Safari、YouTube、X 或 Instagram 中點一下「分享」，然後選擇 Link Bookmark。";
+"onboarding.v2.share.tip" = "沒有看到？可在分享選單的「更多」中加入。";
+"onboarding.v2.share.title" = "在任何 App 中一鍵儲存";
+"onboarding.v2.summary.subtitle" = "AI 摘要讓你立刻知道內容是否值得一讀。";
+"onboarding.v2.summary.title" = "幾秒總結長文";
+"onboarding.v2.welcome.subtitle" = "儲存連結、影片和文章，隨時從上次停下的地方繼續。";
+"onboarding.v2.welcome.title" = "你讀的一切，盡在一處";
+
+/* Podcast studio & hero card */
+"podcast.confirmation.done" = "完成";
+"podcast.confirmation.go_to_episodes" = "前往「我的 Podcast」";
+"podcast.confirmation.subtitle" = "通常需要 2–4 分鐘。準備好後我們會通知你。";
+"podcast.confirmation.title" = "正在準備你的 Podcast";
+"podcast.error.trial_used" = "你本月的免費試用已用完。升級至 Pro 即可無限製作 Podcast。";
+"podcast.hero.create" = "建立 Podcast";
+"podcast.hero.create_hint" = "開啟 Podcast 工作室";
+"podcast.hero.free_trial_badge" = "1 次免費試用";
+"podcast.hero.hide" = "隱藏";
+"podcast.hero.my_podcasts_count %lld" = "我的 Podcast · %lld";
+"podcast.hero.my_podcasts_hint" = "開啟你的 Podcast 節目列表";
+"podcast.hero.show_featured" = "顯示精選卡片";
+"podcast.hero.stage_preparing %@" = "%@…";
+"podcast.hero.subtitle" = "把你選擇的內容變成簡短的 Podcast。";
+"podcast.hero.title" = "收聽你儲存的內容";
+"podcast.minutes_short %lld" = "%lld 分鐘";
+"podcast.settings.expand_hint" = "展開或收合節目風格、時長和語言設定";
+"podcast.sources.already_selected_toast" = "最新內容已被選取";
+"podcast.sources.clear_filter" = "清除篩選";
+"podcast.sources.context_add_latest_five" = "加入此分類中最新的 5 項";
+"podcast.sources.empty_hint" = "最多選擇 5 項內容";
+"podcast.sources.empty_library_subtitle" = "請先儲存一個書籤，再將其製作成 Podcast。";
+"podcast.sources.empty_library_title" = "還沒有儲存的內容";
+"podcast.sources.empty_results_subtitle" = "請嘗試其他搜尋字詞或清除目前的篩選。";
+"podcast.sources.empty_results_title" = "沒有符合的內容";
+"podcast.sources.filter.all" = "全部";
+"podcast.sources.limit_partial_added %lld" = "已達 5 項上限 · 已加入 %lld 項";
+"podcast.sources.limited_content" = "內容有限";
+"podcast.sources.max_limit_toast" = "最多可選擇 5 項內容";
+"podcast.sources.not_selected_value" = "未選取";
+"podcast.sources.other_group" = "其他";
+"podcast.sources.remove_format %@" = "移除 %@";
+"podcast.sources.search_clear" = "清除搜尋";
+"podcast.sources.search_placeholder" = "搜尋標題、網域或筆記";
+"podcast.sources.see_all_count %lld" = "查看全部（%lld）";
+"podcast.sources.select_latest_five" = "選擇最新 5 項";
+"podcast.sources.selected_count_a11y %lld %lld" = "已選擇 %lld 項，共 %lld 項";
+"podcast.sources.selected_value" = "已選取";
+"podcast.sources.show_less" = "收合";
+"podcast.studio.create_with_pro" = "使用 Pro 建立";
+"podcast.studio.duration_pro_only" = "10 分鐘時長可透過 Pro 使用";
+"podcast.studio.reason.max_five" = "最多可選擇 5 項內容";
+"podcast.studio.reason.min_one" = "請至少選擇一項內容";
+"podcast.studio.trial_note %lld" = "免費試用 · 最長 %lld 分鐘";
+
+/* Notification primer */
+"primer.notifications.title" = "需要提醒你嗎？";
+"primer.notifications.subtitle" = "只在真正有用時才通知你。";
+"primer.notifications.point_podcast" = "Podcast 準備好時通知你";
+"primer.notifications.point_reminder" = "提醒你閱讀已儲存的內容";
+"primer.notifications.point_quiet" = "沒有廣告，沒有打擾";
+"primer.notifications.allow" = "開啟通知";
+"primer.notifications.later" = "稍後再說";
+
+/* Server errors & language names */
+"auth.error.invalid_url" = "伺服器位址無效。";
+"auth.error.no_data" = "伺服器未傳回任何資料，請再試一次。";
+"auth.error.decoding" = "無法讀取伺服器回應，請再試一次。";
+"auth.error.unauthorized" = "無法驗證登入，請重新登入。";
+"auth.error.forbidden" = "你沒有執行此操作的權限。";
+"settings.language.german" = "德語";
+"settings.language.german_desc" = "使用德語界面";
+"settings.language.simplified_chinese" = "簡體中文";
+"settings.language.simplified_chinese_desc" = "使用簡體中文界面";
+"settings.language.traditional_chinese" = "繁體中文";
+"settings.language.traditional_chinese_desc" = "使用繁體中文界面";
+"settings.language.arabic" = "阿拉伯語";
+"settings.language.arabic_desc" = "使用阿拉伯語界面";
+
 /* Browser extension QR pairing */
 "browser_pair.title" = "連接瀏覽器";
 "browser_pair.scan_hint" = "掃描電腦上 Social Bookmark 擴充功能顯示的 QR 碼。";
@@ -1092,21 +1330,168 @@
 "browser_pair.error.mismatch" = "此 QR 碼與工作階段不符。請重新掃描。";
 "browser_pair.error.not_signed_in" = "請先在 App 中登入，再連接瀏覽器。";
 
-// Podcast audio
-"podcast.audio.title" = "音訊節目";
-"podcast.audio.create" = "製作音訊節目";
-"podcast.audio.create_hint" = "在裝置上以兩種不同聲音朗讀腳本，不需網路。";
-"podcast.audio.rendering" = "正在製作音訊…";
-"podcast.audio.play" = "播放";
-"podcast.audio.pause" = "暫停";
-"podcast.audio.share" = "分享 / 儲存音訊";
-"podcast.audio.share_hint" = "透過訊息傳送，或用「儲存到檔案」保存在手機中。";
-"podcast.audio.error.no_voice" = "此語言沒有已安裝的語音。可在 設定 > 輔助使用 > 語音內容 中下載。";
-"podcast.audio.error.failed" = "無法製作音訊檔案，請再試一次。";
-"podcast.share_transcript" = "分享逐字稿";
+/* Connected browsers */
+"browser_pair.connected.title" = "已連線的瀏覽器";
+"browser_pair.connected.empty" = "沒有已連線的瀏覽器。";
+"browser_pair.connected.footer" = "移除的瀏覽器會立即登出。重新掃描 QR 碼即可再次連線。";
+"browser_pair.connected.remove" = "移除";
+"browser_pair.connected.remove_title" = "移除瀏覽器";
+"browser_pair.connected.remove_message %@" = "你將在 %@ 上登出。";
+"browser_pair.connected.last_used %@" = "上次使用 %@";
+"browser_pair.connected.connected_at %@" = "已連線 %@";
 
-// Podcast background generation
-"podcast.generating.title" = "正在製作播客…";
-"podcast.generating.hint" = "你可以離開 App，完成後我們會通知你。";
-"podcast.notification.ready.title" = "你的播客已完成 🎧";
-"podcast.notification.failed.title" = "無法製作播客";
+/* Podcast Player UX-Perf-01 */
+"podcast.player.source_count %lld" = "%lld 個來源";
+"podcast.transcript.jump_to_current" = "跳轉到目前位置";
+
+/* UI-Polish-01 */
+"common.just_now" = "剛剛";
+"addBookmark.status.post_fetched" = "已取得貼文內容";
+"addBookmark.status.article_fetched" = "已取得文章內容";
+"addBookmark.preview.post" = "貼文預覽";
+"addBookmark.preview.article" = "文章預覽";
+"addBookmark.preview.read_more" = "展開";
+"addBookmark.preview.show_less" = "收合";
+"podcast.confirmation.ready_title" = "你的 Podcast 已準備好";
+"podcast.confirmation.ready_subtitle" = "現在就可以收聽。";
+"podcast.confirmation.listen" = "收聽";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "你有 1 則未讀內容。";
+"notifications.daily.body_many" = "你有 %lld 則未讀內容，可以從最早的開始。";
+"notifications.daily.titled_one" = "「%@」還在等你。";
+"notifications.daily.titled_many" = "「%@」和另外 %lld 則內容在等你。";
+"notifications.weekly.title" = "本週收藏";
+"notifications.weekly.body" = "本週儲存：%lld。未讀：%lld。";
+"notifications.action.snooze_hour" = "1 小時後提醒";
+"notifications.action.snooze_tomorrow" = "明天提醒";
+"notifications.status.off" = "已關閉";
+"notifications.settings_footer" = "選擇要接收哪些通知以及何時接收。";
+"notifications.section.kinds" = "通知內容";
+"notifications.kinds_footer" = "沒有未讀內容時，閱讀通知會停止；如果你不開啟 App，通知會逐漸減少。";
+"notifications.kind.reminders" = "書籤提醒";
+"notifications.kind.reminders_detail" = "你為書籤設定的提醒";
+"notifications.kind.daily" = "每日閱讀";
+"notifications.kind.daily_detail" = "在你選擇的時間提醒未讀內容";
+"notifications.kind.podcast" = "Podcast 已就緒";
+"notifications.kind.podcast_detail" = "你製作的單集完成時";
+"notifications.kind.weekly" = "每週摘要";
+"notifications.kind.weekly_detail" = "週日晚上彙整已儲存和未讀內容";
+"notifications.kind.news" = "產品消息";
+"notifications.kind.news_footer" = "偶爾傳送新功能和優惠消息。除非你主動開啟，否則保持關閉，你可以隨時在此關閉。";
+"notifications.quiet.toggle" = "安靜時段";
+"notifications.quiet.start" = "開始";
+"notifications.quiet.end" = "結束";
+"notifications.quiet.footer" = "每週摘要會等到安靜時段結束，Podcast 通知會靜音送達。書籤提醒和每日閱讀仍會在你選擇的時間送達。";
+"notifications.limit" = "每日上限";
+"notifications.limit_footer" = "你設定的提醒一定會送達，並計入上限。每日閱讀和每週摘要只使用剩餘次數。";
+"notifications.titles" = "顯示標題";
+"notifications.titles_footer" = "標題可能會顯示在鎖定畫面上。關閉後，通知不會包含標題、連結或備註。";
+"notifications.denied.title" = "通知已關閉";
+"notifications.recovery.podcast" = "通知已關閉，因此這一集準備好時我們無法通知你。";
+"settings.feedback" = "傳送意見回饋";
+"settings.feedback.copy" = "拷貝地址";
+"settings.feedback.no_mail" = "此裝置未設定郵件 App。你可以寫信至 %@。";
+
+/* Notification primer */
+"primer.notifications.title" = "需要提醒你嗎？";
+"primer.notifications.subtitle" = "只在真正有用時才通知你。";
+"primer.notifications.point_podcast" = "Podcast 準備好時通知你";
+"primer.notifications.point_reminder" = "提醒你閱讀已儲存的內容";
+"primer.notifications.point_quiet" = "沒有廣告，沒有打擾";
+"primer.notifications.allow" = "開啟通知";
+"primer.notifications.later" = "稍後再說";
+
+// Onboarding v3
+"onboarding.v3.progress %lld %lld" = "第 %lld 步，共 %lld 步";
+"onboarding.v3.back" = "返回";
+"onboarding.v3.welcome.title" = "收藏的內容，不再石沉大海";
+"onboarding.v3.welcome.subtitle" = "把你收藏的 AI、理財和個人成長內容，變成穩定的習慣。先回答三個小問題。";
+"onboarding.v3.welcome.start" = "開始吧";
+"onboarding.v3.welcome.old_1" = "YouTube，4 個月前";
+"onboarding.v3.welcome.old_2" = "Instagram，6 週前";
+"onboarding.v3.welcome.today %@" = "今天 %@ 閱讀";
+"onboarding.v3.sources.title" = "你最常從哪裡收藏？";
+"onboarding.v3.sources.subtitle" = "可以多選。";
+"onboarding.v3.sources.web" = "網站";
+"onboarding.v3.problem.title" = "收藏之後，它們怎麼樣了？";
+"onboarding.v3.problem.subtitle" = "選一個最像你的。";
+"onboarding.v3.problem.forget" = "轉頭就忘了";
+"onboarding.v3.problem.forget.reply" = "我們會提醒你。接下來說說怎麼讀完。";
+"onboarding.v3.problem.forget.promise" = "收藏的內容不會再被遺忘。";
+"onboarding.v3.problem.find" = "想找的時候找不到";
+"onboarding.v3.problem.find.reply" = "一次搜尋就能找到。接下來說說怎麼讀完。";
+"onboarding.v3.problem.find.promise" = "你要找的，都在一個地方。";
+"onboarding.v3.problem.time" = "沒時間讀";
+"onboarding.v3.problem.time.reply" = "那就縮短它，或者讀給你聽。";
+"onboarding.v3.problem.time.promise" = "再忙也能堅持的節奏。";
+"onboarding.v3.problem.scattered" = "到處都是，很分散";
+"onboarding.v3.problem.scattered.reply" = "我們把它們集中到一個列表。接下來說說怎麼讀完。";
+"onboarding.v3.problem.scattered.promise" = "分散的收藏，歸到一個列表。";
+"onboarding.v3.mode.title" = "怎樣讀完對你最輕鬆？";
+"onboarding.v3.mode.read" = "閱讀";
+"onboarding.v3.mode.read.detail" = "一篇一篇，專心地讀";
+"onboarding.v3.mode.summary" = "看摘要";
+"onboarding.v3.mode.summary.detail" = "先看重點，值得再讀全文";
+"onboarding.v3.mode.listen" = "收聽";
+"onboarding.v3.mode.listen.detail" = "路上聽，像一段短 Podcast";
+"onboarding.v3.save.title" = "來完成第一次收藏";
+"onboarding.v3.save.subtitle" = "今天想讀哪一個？";
+"onboarding.v3.save.placeholder" = "或貼上你自己的連結";
+"onboarding.v3.save.link" = "儲存此連結";
+"onboarding.v3.save.invalid" = "這好像不是連結，請檢查網址。";
+"onboarding.v3.save.saved" = "已儲存";
+"onboarding.v3.save.link_note" = "它會在你的資料庫中等你。";
+"onboarding.v3.starter.ai.topic" = "AI";
+"onboarding.v3.starter.ai.title" = "如何讓 AI 給出更好的回答";
+"onboarding.v3.starter.ai.point1" = "給出背景：為誰而寫，用來做什麼。";
+"onboarding.v3.starter.ai.point2" = "用一個簡短的例子說明你想要的格式。";
+"onboarding.v3.starter.ai.point3" = "重要資訊要查證來源，AI 也會出錯。";
+"onboarding.v3.starter.finance.topic" = "理財";
+"onboarding.v3.starter.finance.title" = "複利是如何運作的？";
+"onboarding.v3.starter.finance.point1" = "收益併入本金，下一次收益按更大的金額計算。";
+"onboarding.v3.starter.finance.point2" = "真正放大效果的是時間。";
+"onboarding.v3.starter.finance.point3" = "債務也一樣：未還的利息會繼續生息。";
+"onboarding.v3.starter.growth.topic" = "個人成長";
+"onboarding.v3.starter.growth.title" = "我們為什麼會拖延？";
+"onboarding.v3.starter.growth.point1" = "拖延不是懶，往往是在逃避不舒服的情緒。";
+"onboarding.v3.starter.growth.point2" = "把大事拆成兩分鐘就能完成的第一步。";
+"onboarding.v3.starter.growth.point3" = "別責怪自己，多些寬容，重新開始會更容易。";
+"onboarding.v3.share.title" = "點兩下即可收藏";
+"onboarding.v3.share.subtitle %@" = "在 %@ 中點一下「分享」，然後選擇 Link Bookmark。可以在這裡試試。";
+"onboarding.v3.share.messages" = "訊息";
+"onboarding.v3.share.mail" = "郵件";
+"onboarding.v3.share.notes" = "備忘錄";
+"onboarding.v3.share.done" = "已儲存，就這麼簡單";
+"onboarding.v3.share.tip" = "沒看到？在分享選單的「更多」中加入。";
+"onboarding.v3.hour.title" = "一天中哪段時間屬於你？";
+"onboarding.v3.hour.subtitle" = "我們會在那個時間提醒一次；沒有要讀的就不打擾。";
+"onboarding.v3.hour.morning" = "早晨咖啡";
+"onboarding.v3.hour.noon" = "午休";
+"onboarding.v3.hour.evening" = "回家路上";
+"onboarding.v3.hour.night" = "睡前";
+"onboarding.v3.hour.accept %@" = "%@ 提醒我";
+"onboarding.v3.hour.decline" = "不需要提醒";
+"onboarding.v3.plan.title" = "你的計畫準備好了";
+"onboarding.v3.plan.every_day" = "每天";
+"onboarding.v3.plan.reminder_on" = "每天這個時間提醒一次";
+"onboarding.v3.plan.reminder_off" = "提醒已關閉，可在設定中開啟。";
+"onboarding.v3.plan.sources" = "收藏來源";
+"onboarding.v3.plan.mode" = "閱讀方式";
+"onboarding.v3.plan.first_save" = "第一次收藏";
+"onboarding.v3.plan.accept" = "就這樣";
+"onboarding.v3.promise.title" = "給自己的承諾";
+"onboarding.v3.promise.name" = "我的名字";
+"onboarding.v3.promise.name_placeholder" = "寫下你的名字";
+"onboarding.v3.promise.text" = "我不會讓收藏被遺忘。每天都為其中一篇留出時間。";
+"onboarding.v3.promise.text_time %@" = "我不會讓收藏被遺忘。每天 %@，為其中一篇留出時間。";
+"onboarding.v3.promise.draw_here" = "用手指簽名";
+"onboarding.v3.promise.clear" = "清除";
+"onboarding.v3.promise.sign" = "我承諾";
+"onboarding.v3.promise.hold" = "改為長按";
+"onboarding.v3.promise.stamp" = "已承諾";
+"onboarding.v3.promise.footnote" = "你的名字和簽名不會被儲存或傳送。這是給自己的承諾，不是法律文件。";
+
+// Podcast sharing
+"podcast.audio.share" = "分享 / 儲存音訊";
+"podcast.share_transcript" = "分享逐字稿";

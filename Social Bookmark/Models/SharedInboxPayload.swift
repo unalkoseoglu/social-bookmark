@@ -7,13 +7,34 @@ struct SharedInboxPayload: Codable {
     var urls: [String]
     var texts: [String]
     var imageFileNames: [String]
+    var title: String?
+    var note: String?
+    var tags: [String]?
+    var categoryId: UUID?
+    var source: String?
     
-    init(id: String = UUID().uuidString, createdAt: Date = Date(), urls: [String] = [], texts: [String] = [], imageFileNames: [String] = []) {
+    init(
+        id: String = UUID().uuidString,
+        createdAt: Date = Date(),
+        urls: [String] = [],
+        texts: [String] = [],
+        imageFileNames: [String] = [],
+        title: String? = nil,
+        note: String? = nil,
+        tags: [String]? = nil,
+        categoryId: UUID? = nil,
+        source: String? = nil
+    ) {
         self.id = id
         self.createdAt = createdAt
         self.urls = urls
         self.texts = texts
         self.imageFileNames = imageFileNames
+        self.title = title
+        self.note = note
+        self.tags = tags
+        self.categoryId = categoryId
+        self.source = source
     }
 }
 

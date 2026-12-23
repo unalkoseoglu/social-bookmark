@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import OSLog
 import Combine
 
@@ -18,6 +19,102 @@ final class ShareExtensionState: ObservableObject {
     init() {
         let defaults = UserDefaults(suiteName: APIConstants.appGroupId)
         self.isPro = defaults?.bool(forKey: "isProUser") ?? false
+    }
+
+    func refreshProStatus() {
+        let defaults = UserDefaults(suiteName: APIConstants.appGroupId)
+        let cached = defaults?.bool(forKey: SubscriptionManager.appGroupProKey) ?? false
+        self.isPro = cached || SubscriptionManager.shared.isPro
+    }
+}
+
+// MARK: - Shared App Opener Helper
+
+/// Opens a custom URL scheme from either Share or Action Extension by walking the
+/// UIKit responder chain to find `UIApplication` and invoking `open(_:options:completionHandler:)`.
+enum ExtensionAppOpener {
+    static let paywallBookmarkLimitURL = URL(string: "socialbookmark://paywall?reason=bookmark_limit")!
+
+    @MainActor
+    static func open(_ url: URL, from responder: UIResponder? = nil, completion: ((Bool) -> Void)? = nil) {
+        var current = responder
+        while let node = current {
+            if let application = node as? UIApplication {
+                application.open(url, options: [:]) { success in
+                    completion?(success)
+                }
+                return
+            }
+            current = node.next
+        }
+
+        // Safe extension fallback using selector (no direct UIApplication.shared reference)
+        let sharedSelector = NSSelectorFromString("sharedApplication")
+        if UIApplication.responds(to: sharedSelector),
+           let application = UIApplication.perform(sharedSelector)?.takeUnretainedValue() as? UIApplication {
+            application.open(url, options: [:]) { success in
+                completion?(success)
+            }
+            return
+        }
+
+        completion?(false)
+    }
+}
+
+/// Captures the backing UIKit `UIView` so SwiftUI views in extensions can walk the responder chain.
+private struct ResponderAnchorView: UIViewRepresentable {
+    final class AnchorView: UIView {
+        let onAttach: (UIView) -> Void
+        init(onAttach: @escaping (UIView) -> Void) {
+            self.onAttach = onAttach
+            super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { fatalError() }
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            onAttach(self)
+        }
+    }
+
+    let onAttach: (UIView) -> Void
+
+    func makeUIView(context: Context) -> UIView {
+        let view = AnchorView(onAttach: onAttach)
+        view.isHidden = true
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+// MARK: - Shared Root View Builder
+
+/// Ensures Share and Action extensions always inject the exact same environment objects
+/// required by `ShareExtensionView`.
+@MainActor
+enum ShareExtensionRootView {
+    static func makeRootView(
+        url: URL,
+        extensionState: ShareExtensionState,
+        sessionStore: SessionStore = .shared,
+        modelContainer: ModelContainer? = nil,
+        onSave: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) -> AnyView {
+        let view = ShareExtensionView(
+            url: url,
+            extensionState: extensionState,
+            onSave: onSave,
+            onCancel: onCancel
+        )
+        .environmentObject(sessionStore)
+
+        if let modelContainer {
+            return AnyView(view.modelContainer(modelContainer))
+        }
+        return AnyView(view)
     }
 }
 
@@ -70,13 +167,12 @@ struct ShareExtensionView: View {
     
     // Generic Metadata
     @State private var fetchedMetadata: URLMetadataService.URLMetadata?
+    @State private var genericImageData: Data?
     
     @FocusState private var focusedField: Field?
     @Environment(\.openURL) private var openURL
-    
-    // IAP State (read from App Group cache via extensionState)
-    @State private var showingPaywall = false
-    @State private var paywallReason: String? = nil
+    @State private var queuedConfirmationMessage: String?
+    @State private var anchorView: UIView?
     
     // MARK: - Cached Image Properties
     
@@ -146,6 +242,12 @@ struct ShareExtensionView: View {
             }
             .navigationTitle(L("extension.title"))
             .navigationBarTitleDisplayMode(.inline)
+            .background(
+                ResponderAnchorView { view in
+                    anchorView = view
+                }
+                .frame(width: 0, height: 0)
+            )
             .toolbar { toolbarContent }
             .disabled(isSaving)
             .task {
@@ -159,9 +261,6 @@ struct ShareExtensionView: View {
                 if isReady {
                     loadCategories()
                 }
-            }
-            .sheet(isPresented: $showingPaywall) {
-                PaywallView(reason: paywallReason)
             }
         }
     }
@@ -234,43 +333,100 @@ struct ShareExtensionView: View {
     @ViewBuilder
     private func errorBannerSection(error: ServiceError) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: error.icon)
-                        .foregroundStyle(error.color)
-                    
-                    Text(error.localizedTitle)
-                        .font(.headline)
-                    
-                    Spacer()
-                    
-                    Button {
-                        serviceError = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                
-                Text(error.localizedMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                
-                if error.canOpenInBrowser {
-                    Button {
-                        openURL(url)
-                    } label: {
-                        HStack {
-                            Image(systemName: "safari")
-                            Text(L("extension.error.openInBrowser"))
+            if case .bookmarkLimit = error {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Image(systemName: error.icon)
+                            .foregroundStyle(.primary)
+                            .font(.title3)
+                        
+                        Text(error.localizedTitle)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        
+                        Spacer()
+                        
+                        Button {
+                            serviceError = nil
+                            queuedConfirmationMessage = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
                         }
-                        .font(.subheadline)
-                        .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    
+                    Text(error.localizedMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    
+                    if let feedback = queuedConfirmationMessage {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.primary)
+                            Text(feedback)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.primary)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.tertiarySystemBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    
+                    Button {
+                        queueAndOpenAppForPro()
+                    } label: {
+                        Text(L("extension.limit.open_app_pro"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color(uiColor: .systemBackground))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.primary)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(queuedConfirmationMessage != nil)
                 }
+                .padding(.vertical, 6)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Image(systemName: error.icon)
+                            .foregroundStyle(error.color)
+                        
+                        Text(error.localizedTitle)
+                            .font(.headline)
+                        
+                        Spacer()
+                        
+                        Button {
+                            serviceError = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    
+                    Text(error.localizedMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    
+                    if error.canOpenInBrowser {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            HStack {
+                                Image(systemName: "safari")
+                                Text(L("extension.error.openInBrowser"))
+                            }
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .padding(.vertical, 4)
             }
-            .padding(.vertical, 4)
         }
     }
     
@@ -831,6 +987,7 @@ extension ShareExtensionView {
         case linkedin(LinkedInService.LinkedInError)
         case medium(String)
         case network(String)
+        case bookmarkLimit(String)
         
         var localizedTitle: String {
             switch self {
@@ -839,6 +996,7 @@ extension ShareExtensionView {
             case .linkedin: return L("extension.error.linkedin")
             case .medium: return L("extension.error.medium")
             case .network: return L("extension.error.network")
+            case .bookmarkLimit: return L("extension.error.limit_title")
             }
         }
         
@@ -857,6 +1015,7 @@ extension ShareExtensionView {
                 }
             case .medium(let msg): return msg
             case .network(let msg): return msg
+            case .bookmarkLimit(let msg): return msg
             }
         }
         
@@ -867,6 +1026,7 @@ extension ShareExtensionView {
             case .linkedin: return "briefcase.fill"
             case .medium: return "doc.text"
             case .network: return "wifi.slash"
+            case .bookmarkLimit: return "exclamationmark.circle.fill"
             }
         }
         
@@ -877,6 +1037,7 @@ extension ShareExtensionView {
             case .linkedin: return .cyan
             case .medium: return .green
             case .network: return .red
+            case .bookmarkLimit: return .primary
             }
         }
         
@@ -1179,6 +1340,14 @@ extension ShareExtensionView {
                 fetchedMetadata = metadata
                 updateMetadata(title: metadata.title ?? "", note: metadata.description ?? "")
             }
+
+            if let imageURL = metadata.imageURL {
+                await downloadSingleImage(from: imageURL) { data in
+                    await MainActor.run {
+                        genericImageData = data
+                    }
+                }
+            }
             
             Logger.share.logDebug("✅ Metadata çekildi: \(metadata.title ?? "no title")")
             
@@ -1281,6 +1450,94 @@ extension ShareExtensionView {
 // MARK: - Save Bookmark
 
 extension ShareExtensionView {
+
+    private func parsedTags() -> [String] {
+        tagsInput
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    private func collectedImagesData() -> [Data] {
+        if !tweetImagesData.isEmpty { return tweetImagesData }
+        if !redditImagesData.isEmpty { return redditImagesData }
+        var collected: [Data] = []
+        if let li = linkedInImageData { collected.append(li) }
+        if let md = mediumImageData { collected.append(md) }
+        if let generic = genericImageData { collected.append(generic) }
+        return collected
+    }
+
+    private func persistPendingImages(_ images: [Data]) -> [String] {
+        guard !images.isEmpty,
+              let containerURL = FileManager.default.containerURL(
+                  forSecurityApplicationGroupIdentifier: APIConstants.appGroupId
+              ) else {
+            return []
+        }
+
+        let imagesDir = containerURL.appendingPathComponent("SharedImages", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
+        } catch {
+            Logger.share.logError("❌ [ShareExtension] Failed to create SharedImages dir: \(error.localizedDescription)")
+            return []
+        }
+
+        var savedNames: [String] = []
+        for data in images {
+            let fileName = "\(UUID().uuidString).jpg"
+            let fileURL = imagesDir.appendingPathComponent(fileName)
+            do {
+                try data.write(to: fileURL, options: .atomic)
+                savedNames.append(fileName)
+            } catch {
+                Logger.share.logError("❌ [ShareExtension] Failed to save pending image: \(error.localizedDescription)")
+            }
+        }
+        return savedNames
+    }
+
+    private func queueAndOpenAppForPro() {
+        let imageNames = persistPendingImages(collectedImagesData())
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tags = parsedTags()
+
+        let payload = SharedInboxPayload(
+            urls: [url.absoluteString],
+            texts: trimmedNote.isEmpty ? [] : [trimmedNote],
+            imageFileNames: imageNames,
+            title: trimmedTitle.isEmpty ? nil : trimmedTitle,
+            note: trimmedNote.isEmpty ? nil : trimmedNote,
+            tags: tags.isEmpty ? nil : tags,
+            categoryId: selectedCategoryId,
+            source: selectedSource.rawValue
+        )
+
+        guard let inbox = SharedInboxStore(appGroupId: APIConstants.appGroupId) else {
+            serviceError = .network(L("extension.error.save_failed"))
+            return
+        }
+
+        do {
+            try inbox.write(payload)
+            Logger.share.logDebug("📥 [ShareExtension] Queued pending bookmark for Pro upgrade: \(url.absoluteString)")
+        } catch {
+            Logger.share.logError("❌ [ShareExtension] Failed to queue pending bookmark: \(error.localizedDescription)")
+            serviceError = .network(L("extension.error.save_failed"))
+            return
+        }
+
+        queuedConfirmationMessage = L("extension.limit.queued_feedback")
+
+        ExtensionAppOpener.open(ExtensionAppOpener.paywallBookmarkLimitURL, from: anchorView) { _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                onCancel()
+            }
+        }
+    }
     
     private func saveBookmark() {
         guard let repository = repository else {
@@ -1290,39 +1547,23 @@ extension ShareExtensionView {
         }
         
         // PRO Kontrolü - Bookmark Sınırı (Free: 50)
+        extensionState.refreshProStatus()
         if !extensionState.isPro {
             let count = repository.fetchAll().count
-            if count >= 50 {
-                paywallReason = String(localized: "pro.limit.message")
-                showingPaywall = true
+            if count >= UsageLimitService.Limits.freeBookmarkLimit {
+                serviceError = .bookmarkLimit(L("extension.error.bookmark_limit"))
                 return
             }
         }
         
         isSaving = true
         
-        let parsedTags = tagsInput
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+        let tags = parsedTags()
+        let collected = collectedImagesData()
         
         // Prepare image data
-        let finalImageData: Data? = {
-            if let first = tweetImagesData.first { return first }
-            if let first = redditImagesData.first { return first }
-            if let linkedin = linkedInImageData { return linkedin }
-            if let medium = mediumImageData { return medium }
-            return nil
-        }()
-        
-        let finalImagesData: [Data]? = {
-            if !tweetImagesData.isEmpty { return tweetImagesData }
-            if !redditImagesData.isEmpty { return redditImagesData }
-            var collected: [Data] = []
-            if let li = linkedInImageData { collected.append(li) }
-            if let md = mediumImageData { collected.append(md) }
-            return collected.isEmpty ? nil : collected
-        }()
+        let finalImageData: Data? = collected.first
+        let finalImagesData: [Data]? = collected.isEmpty ? nil : collected
 
         // DIAGNOSTIC LOGGING:
         if let data = finalImageData {
@@ -1338,7 +1579,7 @@ extension ShareExtensionView {
             note: note.trimmingCharacters(in: .whitespaces),
             source: selectedSource,
             categoryId: selectedCategoryId,
-            tags: parsedTags,
+            tags: tags,
             imageData: finalImageData,
             imagesData: finalImagesData
         )

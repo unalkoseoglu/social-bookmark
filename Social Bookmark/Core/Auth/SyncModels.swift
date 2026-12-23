@@ -119,7 +119,7 @@ final class PendingDeletionStore: @unchecked Sendable {
     }
 
     private var cachedOwnerID: UUID? {
-        defaults.string(forKey: "session_last_user_id").flatMap(UUID.init(uuidString:))
+        defaults.string(forKey: APIConstants.Keys.sessionLastUserId).flatMap(UUID.init(uuidString:))
     }
 
     private func readUnlocked() -> [PendingDeletion] {

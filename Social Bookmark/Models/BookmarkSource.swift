@@ -17,21 +17,26 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
     
     var id: String { rawValue }
     
+    /// Localization anahtarı (`LanguageManager.shared.localized` ile kullanılır)
+    var localizationKey: String {
+        switch self {
+        case .twitter: return "source.twitter"
+        case .reddit: return "source.reddit"
+        case .linkedin: return "source.linkedin"
+        case .medium: return "source.medium"
+        case .youtube: return "source.youtube"
+        case .instagram: return "source.instagram"
+        case .github: return "source.github"
+        case .article: return "source.article"
+        case .document: return "source.document"
+        case .manual: return "source.manual"
+        case .other: return "source.other"
+        }
+    }
+
     /// Görünen isim
     var displayName: String {
-        switch self {
-        case .twitter: return String(localized: "source.twitter")
-        case .reddit: return String(localized: "source.reddit")
-        case .linkedin: return String(localized: "source.linkedin")
-        case .medium: return String(localized: "source.medium")
-        case .youtube: return String(localized: "source.youtube")
-        case .instagram: return String(localized: "source.instagram")
-        case .github: return String(localized: "source.github")
-        case .article: return String(localized: "source.article")
-        case .document: return String(localized: "source.document")
-        case .manual: return String(localized: "source.manual")
-        case .other: return String(localized: "source.other")
-        }
+        String(localized: String.LocalizationValue(localizationKey))
     }
     
     /// Platform emoji'si
@@ -62,10 +67,25 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
         }
     }
     
-    /// SF Symbol ikonu
+    /// Gerçek platform logosu asset adı (varsa `SourceIconView` bunu kullanır)
+    var logoAssetName: String? {
+        switch self {
+        case .twitter: return "logo_x"
+        case .reddit: return "logo_reddit"
+        case .linkedin: return "logo_linkedin"
+        case .medium: return "logo_medium"
+        case .youtube: return "logo_youtube"
+        case .instagram: return "logo_instagram"
+        case .github: return "logo_github"
+        case .article, .document, .manual, .other:
+            return nil
+        }
+    }
+
+    /// SF Symbol ikonu (logo olmayan kaynaklar ve yardımcı yerler için)
     var systemIcon: String {
         switch self {
-        case .twitter: return "bird"
+        case .twitter: return "xmark"
         case .reddit: return "bubble.left.and.bubble.right"
         case .linkedin: return "briefcase.fill"
         case .medium: return "text.alignleft"
@@ -100,7 +120,7 @@ enum BookmarkSource: String, CaseIterable, Identifiable, Codable {
             return Color(hex: "#E1306C")
 
         case .github:
-            return Color(hex: "#24292F")
+            return .primary
 
         case .article:
             return Color(hex: "#6B7280")

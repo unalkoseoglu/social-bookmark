@@ -11,6 +11,30 @@ import Combine
 import OSLog
 import Security
 
+/// Pure decision logic for session recovery and local data wipe protection.
+enum SessionRecovery: Equatable {
+    case createAnonymous          // bu cihazda hiç oturum olmamış
+    case replaceExpiredAnonymous  // anonim oturumun token'ı reddedildi
+    case requireSignIn            // giriş yapmış oturumun token'ı reddedildi
+
+    static func decide(lastUserId: String?, lastWasAnonymous: Bool) -> SessionRecovery {
+        guard let lastUserId, !lastUserId.isEmpty else {
+            return .createAnonymous
+        }
+        return lastWasAnonymous ? .replaceExpiredAnonymous : .requireSignIn
+    }
+
+    static func shouldWipeLocalData(lastId: String?, newId: String, adoptFlag: Bool) -> Bool {
+        if adoptFlag {
+            return false
+        }
+        guard let lastId, !lastId.isEmpty else {
+            return true
+        }
+        return lastId != newId
+    }
+}
+
 /// Business logic layer for authentication
 /// Handles Apple Sign In flow and coordinates with AuthRepository
 @MainActor
@@ -19,7 +43,12 @@ final class AuthService: ObservableObject {
     static let shared = AuthService()
 
     private let repository: AuthRepositoryProtocol
+    private let defaultsStorage: UserDefaults?
     private var ensureTask: Task<AuthUser, Error>?
+
+    private var defaults: UserDefaults {
+        defaultsStorage ?? UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
+    }
 
     /// Apple Sign-In için nonce
     private var currentNonce: String?
@@ -30,8 +59,12 @@ final class AuthService: ObservableObject {
     /// Son hata mesajı (localization key)
     @Published var errorMessage: String?
 
-    init(repository: AuthRepositoryProtocol = AuthRepository()) {
+    init(
+        repository: AuthRepositoryProtocol = AuthRepository(),
+        defaults: UserDefaults? = nil
+    ) {
         self.repository = repository
+        self.defaultsStorage = defaults
     }
 
     // MARK: - Properties
@@ -44,12 +77,29 @@ final class AuthService: ObservableObject {
     // MARK: - Ensure authenticated (anon fallback)
 
     func ensureAuthenticated() async throws -> AuthUser {
-        if let user = await getCurrentUser() { return user }
         if let task = ensureTask { return try await task.value }
 
         let task = Task<AuthUser, Error> {
             if let user = await getCurrentUser() { return user }
-            return try await repository.signInAnonymously()
+
+            let lastUserId = defaults.string(forKey: APIConstants.Keys.sessionLastUserId)
+            let lastWasAnonymous = defaults.bool(forKey: APIConstants.Keys.sessionIsAnonymous)
+
+            switch SessionRecovery.decide(lastUserId: lastUserId, lastWasAnonymous: lastWasAnonymous) {
+            case .createAnonymous:
+                return try await repository.signInAnonymously()
+            case .replaceExpiredAnonymous:
+                defaults.set(true, forKey: APIConstants.Keys.sessionAdoptLocalData)
+                do {
+                    return try await repository.signInAnonymously()
+                } catch {
+                    defaults.removeObject(forKey: APIConstants.Keys.sessionAdoptLocalData)
+                    throw error
+                }
+            case .requireSignIn:
+                Logger.auth.warning("🔒 [AuthService] Signed-in session expired; requiring explicit sign-in")
+                throw AuthError.sessionExpired
+            }
         }
 
         ensureTask = task
@@ -67,7 +117,7 @@ final class AuthService: ObservableObject {
         defer { isLoading = false }
 
         do {
-            return try await repository.signInAnonymously()
+            return try await ensureAuthenticated()
         } catch {
             errorMessage = mapAuthError(error)
             throw error
@@ -158,14 +208,6 @@ final class AuthService: ObservableObject {
             endpoint: APIConstants.Endpoints.profile,
             method: "PATCH",
             body: try JSONEncoder().encode(["display_name": newName])
-        ) as UserProfile?
-    }
-    
-    func updateProStatus(isPro: Bool) async throws {
-        _ = try await NetworkManager.shared.request(
-            endpoint: APIConstants.Endpoints.profile,
-            method: "PATCH",
-            body: try JSONEncoder().encode(["is_pro": isPro])
         ) as UserProfile?
     }
 

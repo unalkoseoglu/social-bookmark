@@ -3,6 +3,86 @@ import SwiftData
 import SwiftUI
 import Combine
 
+// MARK: - Pure Analytics Calculations
+
+enum AnalyticsMetrics {
+    /// Returns the share of `count` out of `total`, clamped to `0...1`.
+    static func shareRatio(count: Int, total: Int) -> Double {
+        guard count > 0, total > 0 else { return 0 }
+        return min(max(Double(count) / Double(total), 0), 1)
+    }
+
+    /// Returns a rounded whole-number percentage (`0...100`) for `count` out of `total`.
+    static func roundedPercentage(count: Int, total: Int) -> Int {
+        Int((shareRatio(count: count, total: total) * 100).rounded())
+    }
+
+    /// Formats a `0...1` ratio as a locale-aware whole percentage (e.g. `"%25"` in Turkish, `"25%"` in English).
+    static func formattedPercentage(
+        ratio: Double,
+        locale: Locale = LanguageManager.shared.currentLanguage.locale
+    ) -> String {
+        let clamped = min(max(ratio, 0), 1)
+        return clamped.formatted(
+            .percent
+                .precision(.fractionLength(0))
+                .rounded(rule: .toNearestOrAwayFromZero)
+                .locale(locale)
+        )
+    }
+
+    /// Formats `count / total` as a locale-aware whole percentage.
+    static func formattedPercentage(
+        count: Int,
+        total: Int,
+        locale: Locale = LanguageManager.shared.currentLanguage.locale
+    ) -> String {
+        formattedPercentage(ratio: shareRatio(count: count, total: total), locale: locale)
+    }
+
+    /// Deterministically sorts platform breakdown by `count` descending, then `displayName` ascending.
+    nonisolated static func sortPlatformBreakdown(
+        _ items: [PlatformCount],
+        locale: Locale = .current
+    ) -> [PlatformCount] {
+        items.sorted { lhs, rhs in
+            if lhs.count != rhs.count {
+                return lhs.count > rhs.count
+            }
+            let comparison = lhs.source.displayName.compare(
+                rhs.source.displayName,
+                options: [.caseInsensitive, .diacriticInsensitive, .numeric],
+                locale: locale
+            )
+            if comparison != .orderedSame {
+                return comparison == .orderedAscending
+            }
+            return lhs.source.rawValue < rhs.source.rawValue
+        }
+    }
+
+    /// Deterministically sorts category breakdown by `count` descending, then `name` ascending.
+    nonisolated static func sortCategoryBreakdown(
+        _ items: [CategoryCount],
+        locale: Locale = .current
+    ) -> [CategoryCount] {
+        items.sorted { lhs, rhs in
+            if lhs.count != rhs.count {
+                return lhs.count > rhs.count
+            }
+            let comparison = lhs.name.compare(
+                rhs.name,
+                options: [.caseInsensitive, .diacriticInsensitive, .numeric],
+                locale: locale
+            )
+            if comparison != .orderedSame {
+                return comparison == .orderedAscending
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+    }
+}
+
 // MARK: - Sendable Helper Models
 
 struct PlatformCount: Identifiable, Equatable, Sendable {
@@ -17,6 +97,23 @@ struct CategoryCount: Identifiable, Equatable, Sendable {
     let icon: String
     let colorHex: String
     let count: Int
+    let isUncategorized: Bool
+
+    nonisolated init(
+        id: UUID,
+        name: String,
+        icon: String,
+        colorHex: String,
+        count: Int,
+        isUncategorized: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.icon = icon
+        self.colorHex = colorHex
+        self.count = count
+        self.isUncategorized = isUncategorized
+    }
 }
 
 struct DateActivity: Identifiable, Equatable, Sendable {
@@ -54,8 +151,8 @@ struct AnalyticsData: Sendable {
     let dailyActivity: [DateActivity]
     let currentStreak: Int
     let longestStreak: Int
-    let mostFavoritedTitle: String?
-    let oldestUnreadTitle: String?
+    let mostFavorited: BookmarkSnapshot?
+    let oldestUnread: BookmarkSnapshot?
     let brokenLinksCount: Int
     let totalLinksWithUrl: Int
     let brokenLinks: [BookmarkSnapshot]
@@ -64,7 +161,7 @@ struct AnalyticsData: Sendable {
     let mostActiveDay: String?
 }
 
-struct BookmarkSnapshot: Identifiable, Sendable {
+struct BookmarkSnapshot: Identifiable, Equatable, Sendable {
     let id: UUID
     let title: String
     let url: String?
@@ -90,8 +187,11 @@ final class AnalyticsViewModel: ObservableObject {
     @Published var currentStreak: Int = 0
     @Published var longestStreak: Int = 0
     
-    @Published var mostFavoritedTitle: String?
-    @Published var oldestUnreadTitle: String?
+    @Published var mostFavorited: BookmarkSnapshot?
+    @Published var oldestUnread: BookmarkSnapshot?
+
+    var mostFavoritedTitle: String? { mostFavorited?.title }
+    var oldestUnreadTitle: String? { oldestUnread?.title }
     
     @Published var brokenLinks: [BookmarkSnapshot] = []
     @Published var staleBookmarksCount: Int = 0
@@ -110,20 +210,29 @@ final class AnalyticsViewModel: ObservableObject {
         
         let container = modelContext.container
         let window = activityWindow
+        let locale = LanguageManager.shared.currentLanguage.locale
+        let uncategorizedTitle = LanguageManager.shared.localized("common.uncategorized")
         
         // Bu işlemi tamamen main thread dışına taşıyoruz
         let result = await Task.detached(priority: .userInitiated) {
             let context = ModelContext(container)
             // static ve nonisolated olduğu için main thread'e jump yapmaz
-            return AnalyticsViewModel.performBackgroundCalculations(context: context, window: window)
+            return AnalyticsViewModel.performBackgroundCalculations(
+                context: context,
+                window: window,
+                locale: locale,
+                uncategorizedTitle: uncategorizedTitle
+            )
         }.value
         
         // UI Güncelleme
         applyResult(result)
         
         // Phase 2: Link Health Check (Asenkron olarak başlasın, UI'ı bloklamasın)
-        Task {
-            await checkLinkHealth()
+        if result.totalLinksWithUrl > 0 {
+            Task {
+                await checkLinkHealth()
+            }
         }
         
         isLoading = false
@@ -141,8 +250,8 @@ final class AnalyticsViewModel: ObservableObject {
         self.dailyActivity = data.dailyActivity
         self.currentStreak = data.currentStreak
         self.longestStreak = data.longestStreak
-        self.mostFavoritedTitle = data.mostFavoritedTitle
-        self.oldestUnreadTitle = data.oldestUnreadTitle
+        self.mostFavorited = data.mostFavorited
+        self.oldestUnread = data.oldestUnread
         self.brokenLinks = data.brokenLinks
         self.staleBookmarksCount = data.staleBookmarksCount
         self.timeOfDayBreakdown = data.timeOfDayBreakdown
@@ -155,7 +264,12 @@ final class AnalyticsViewModel: ObservableObject {
     }
     
     // nonisolated - Runs truly in background without locking MainActor
-    private nonisolated static func performBackgroundCalculations(context: ModelContext, window: Int) -> AnalyticsData {
+    private nonisolated static func performBackgroundCalculations(
+        context: ModelContext,
+        window: Int,
+        locale: Locale,
+        uncategorizedTitle: String
+    ) -> AnalyticsData {
         let calendar = Calendar.current
         let now = Date()
         
@@ -190,8 +304,10 @@ final class AnalyticsViewModel: ObservableObject {
         for b in allBookmarks {
             sourceMap[b.source, default: 0] += 1
         }
-        let platformBreakdown = sourceMap.map { PlatformCount(source: $0.key, count: $0.value) }
-            .sorted { $0.count > $1.count }
+        let platformBreakdown = AnalyticsMetrics.sortPlatformBreakdown(
+            sourceMap.map { PlatformCount(source: $0.key, count: $0.value) },
+            locale: locale
+        )
         
         // 4. Category Breakdown
         var catCounts: [UUID: Int] = [:]
@@ -211,13 +327,14 @@ final class AnalyticsViewModel: ObservableObject {
         if uncategorizedCount > 0 {
             categoryBreakdown.append(CategoryCount(
                 id: UUID(), // Dummy ID for UI
-                name: String(localized: "common.uncategorized"),
+                name: uncategorizedTitle,
                 icon: "questionmark.folder",
                 colorHex: "#6B7280",
-                count: uncategorizedCount
+                count: uncategorizedCount,
+                isUncategorized: true
             ))
         }
-        categoryBreakdown.sort { $0.count > $1.count }
+        categoryBreakdown = AnalyticsMetrics.sortCategoryBreakdown(categoryBreakdown, locale: locale)
         
         // 5. Daily Activity
         let today = calendar.startOfDay(for: now)
@@ -292,27 +409,31 @@ final class AnalyticsViewModel: ObservableObject {
         }
         
         // 6.1 Most Active Day of Week
-        var weekdayMap: [Int: Int] = [:]
+        var weekdayMap: [Int: (count: Int, sampleDate: Date)] = [:]
         for b in allBookmarks {
             let day = calendar.component(.weekday, from: b.createdAt)
-            weekdayMap[day, default: 0] += 1
+            if var existing = weekdayMap[day] {
+                existing.count += 1
+                weekdayMap[day] = existing
+            } else {
+                weekdayMap[day] = (count: 1, sampleDate: b.createdAt)
+            }
         }
-        let mostActiveDayNum = weekdayMap.max(by: { $0.value < $1.value })?.key
-        let mostActiveDay: String?
-        if let dayNum = mostActiveDayNum {
-            let formatter = DateFormatter()
-            // Burası background thread'de olduğu için shared'dan güvenli okuma yapmalı 
-            // Veya direkt sisteme bırakmalı ama biz App seviyesindeki dili istiyoruz.
-            // LanguageManager.shared thread-safe mi? currentLanguage bir struct olduğu için kopyası güvenli olmalı.
-            formatter.locale = LanguageManager.shared.currentLanguage.locale
-            mostActiveDay = formatter.standaloneWeekdaySymbols[dayNum - 1].capitalized
-        } else {
-            mostActiveDay = nil
-        }
+        let mostActiveDay: String? = weekdayMap
+            .max(by: { $0.value.count < $1.value.count })
+            .map { entry in
+                entry.value.sampleDate
+                    .formatted(.dateTime.weekday(.wide).locale(locale))
+                    .localizedCapitalized
+            }
         
         // 7. Highlights
-        let mostFavoritedTitle = allBookmarks.filter { $0.isFavorite }.last?.title
-        let oldestUnreadTitle = allBookmarks.filter { !$0.isRead }.first?.title
+        let mostFavorited = allBookmarks.last(where: { $0.isFavorite }).map {
+            BookmarkSnapshot(id: $0.id, title: $0.title, url: $0.url)
+        }
+        let oldestUnread = allBookmarks.first(where: { !$0.isRead }).map {
+            BookmarkSnapshot(id: $0.id, title: $0.title, url: $0.url)
+        }
         
         // 8. Link Health (Quick count of known broken - if we had a field, otherwise we'll check later)
         // For now, let's assume we don't have a 'isBroken' field in Bookmark model, 
@@ -329,8 +450,8 @@ final class AnalyticsViewModel: ObservableObject {
             dailyActivity: dailyActivity,
             currentStreak: currentStreak,
             longestStreak: longestStreak,
-            mostFavoritedTitle: mostFavoritedTitle,
-            oldestUnreadTitle: oldestUnreadTitle,
+            mostFavorited: mostFavorited,
+            oldestUnread: oldestUnread,
             brokenLinksCount: 0, // Placeholder
             totalLinksWithUrl: totalWithUrl,
             brokenLinks: [],      // Placeholder

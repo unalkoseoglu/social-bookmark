@@ -207,19 +207,37 @@ extension Bookmark {
         return parts.joined(separator: "\n\n")
     }
     
-    /// Gösterim için formatlı tarih
-    var formattedDate: String {
+    private static let dateFormatterLock = NSLock()
+    private static let sharedMediumDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
-        return formatter.string(from: createdAt)
+        return formatter
+    }()
+    private static let sharedRelativeDateFormatter: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return formatter
+    }()
+
+    /// Gösterim için formatlı tarih
+    var formattedDate: String {
+        Self.dateFormatterLock.lock()
+        let result = Self.sharedMediumDateFormatter.string(from: createdAt)
+        Self.dateFormatterLock.unlock()
+        return result
     }
     
     /// "2 days ago" gibi relative format
     var relativeDate: String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: createdAt, relativeTo: Date())
+        let now = Date()
+        if now.timeIntervalSince(createdAt) < 60 {
+            return LanguageManager.shared.localized("common.just_now")
+        }
+        Self.dateFormatterLock.lock()
+        let result = Self.sharedRelativeDateFormatter.localizedString(for: createdAt, relativeTo: now)
+        Self.dateFormatterLock.unlock()
+        return result
     }
     
     /// ✅ Sync için güvenli tarih (nil ise createdAt döner)

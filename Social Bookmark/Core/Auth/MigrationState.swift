@@ -178,27 +178,83 @@ final class AccountMigrationService: ObservableObject {
     
     // MARK: - Public Methods
     
-    /// Anonim hesaptan Apple hesabına veri taşı (Stubbed for Laravel)
+    /// Anonim hesaptan Apple hesabına yerel verileri taşır ve yeni hesaba yüklenecek şekilde işaretler.
+    /// UUID'leri korur; sunucuda başka bir kullanıcıda çakışan ID varsa SyncService B1+B3 ile yeni UUID üretir.
     func migrateAnonymousDataToAppleAccount(
         from anonymousUserId: UUID,
         to newUserId: UUID
     ) async throws -> MigrationResult {
-        // NOTE: For now, we return a mock success or throw an error if not implemented
-        Logger.auth.info("🔄 [MIGRATION] Stubbed: migration from \(anonymousUserId) to \(newUserId)")
-        
-        // This is a placeholder since the legacy Supabase logic is removed.
-        // True migration should be handled server-side or via new API.
-        
-        let result = MigrationResult(
-            categoriesMigrated: 0,
-            bookmarksMigrated: 0,
-            imagesMigrated: 0,
-            oldUserId: anonymousUserId,
-            newUserId: newUserId,
-            completedAt: Date()
-        )
-        
-        return result
+        guard anonymousUserId != newUserId else {
+            throw MigrationError.sameAccount
+        }
+
+        state = .preparing
+        lastError = nil
+
+        Logger.auth.info("🔄 [MIGRATION] Starting anonymous -> Apple migration from \(anonymousUserId) to \(newUserId)")
+
+        guard let context = modelContext else {
+            let error = MigrationError.cleanupFailed("ModelContext is nil")
+            lastError = error
+            state = .failed(error.localizedDescription)
+            throw error
+        }
+
+        do {
+            let now = Date()
+            let categories = try context.fetch(FetchDescriptor<Category>())
+            let bookmarks = try context.fetch(FetchDescriptor<Bookmark>())
+
+            state = .migratingCategories(current: 0, total: categories.count)
+            for (index, category) in categories.enumerated() {
+                category.lastSyncedAt = nil
+                category.updatedAt = now
+                state = .migratingCategories(current: index + 1, total: categories.count)
+            }
+
+            state = .migratingBookmarks(current: 0, total: bookmarks.count)
+            for (index, bookmark) in bookmarks.enumerated() {
+                bookmark.lastSyncedAt = nil
+                bookmark.updatedAt = now
+                state = .migratingBookmarks(current: index + 1, total: bookmarks.count)
+            }
+
+            try context.save()
+
+            state = .cleaningUp
+            // Ensure anonymous session metadata is cleared and new account owns the local session.
+            defaults.set(newUserId.uuidString, forKey: APIConstants.Keys.sessionLastUserId)
+            defaults.set(false, forKey: APIConstants.Keys.sessionIsAnonymous)
+            defaults.removeObject(forKey: APIConstants.Keys.lastSync)
+            defaults.set(true, forKey: APIConstants.Keys.pendingFullReupload)
+
+            SyncService.shared.scheduleFullReupload()
+
+            let result = MigrationResult(
+                categoriesMigrated: categories.count,
+                bookmarksMigrated: bookmarks.count,
+                imagesMigrated: 0,
+                oldUserId: anonymousUserId,
+                newUserId: newUserId,
+                completedAt: Date()
+            )
+
+            lastResult = result
+            state = .completed
+
+            Logger.auth.info("✅ [MIGRATION] Marked \(categories.count) categories and \(bookmarks.count) bookmarks for upload to new account \(newUserId)")
+            return result
+        } catch let migrationError as MigrationError {
+            lastError = migrationError
+            state = .failed(migrationError.localizedDescription)
+            throw migrationError
+        } catch {
+            let wrapped = MigrationError.bookmarkMigrationFailed(error.localizedDescription)
+            lastError = wrapped
+            state = .failed(wrapped.localizedDescription)
+            Logger.auth.error("❌ [MIGRATION] Local migration failed: \(error.localizedDescription)")
+            throw wrapped
+        }
     }
     
     // MARK: - Supabase to Laravel Migration
@@ -272,6 +328,7 @@ final class AccountMigrationService: ObservableObject {
             
             // Sync metadata'yı temizle
             defaults.removeObject(forKey: APIConstants.Keys.lastSync)
+            defaults.removeObject(forKey: APIConstants.Keys.pendingFullReupload)
             
             // Reset migration flag so it runs again for new user
             defaults.removeObject(forKey: didMigrateToLaravelKey)

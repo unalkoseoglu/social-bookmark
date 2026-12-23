@@ -13,6 +13,16 @@ extension Social_BookmarkApp {
     
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "SocialBookmark", category: "OneSignal")
     
+    /// Connects notifications to the session and the bookmark list. Call once, before the first scene.
+    func configureNotifications(homeViewModel: HomeViewModel?) {
+        SessionStore.onIdentityChange = { userID in
+            NotificationManager.shared.syncIdentity(userID: userID)
+            if userID == nil { ReminderService.shared.handleSignOut() }
+        }
+        NotificationManager.shared.markReadHandler = { homeViewModel?.markRead(id: $0) }
+        NotificationManager.shared.registerCategories()
+    }
+
     /// OneSignal SDK'sını başlat
     /// init() içinde çağrılmalı
     func initializeOneSignal(launchOptions: [UIApplication.LaunchOptionsKey: Any]?) {
@@ -24,11 +34,6 @@ extension Social_BookmarkApp {
             
             // SDK'yı başlat
             OneSignal.initialize(appID, withLaunchOptions: launchOptions)
-            
-            // Notification permission prompt (Opsiyonel: Burada değil, onboarding veya özel bir butonda çağırmak daha iyidir)
-            // OneSignal.Notifications.requestPermission({ accepted in
-            //    Logger.app.logDebug("User accepted notifications: \(accepted)")
-            // }, fallbackToSettings: true)
             
             Self.logger.info("✅ OneSignal initialized successfully")
             

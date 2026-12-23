@@ -61,7 +61,8 @@ final class DocumentUploadService: ObservableObject {
                     fileName: fileName,
                     mimeType: mimeType,
                     fieldName: "file"
-                )]
+                )],
+                additionalFields: ["type": "document"]
             )
             
             uploadProgress = 1.0

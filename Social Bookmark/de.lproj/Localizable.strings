@@ -50,6 +50,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "Bitte melde dich zuerst an";
+"auth.error.session_expired" = "Deine Sitzung ist abgelaufen. Deine Daten bleiben auf diesem Gerät erhalten; melde dich erneut an, um weiter zu synchronisieren.";
 "auth.error.not_anonymous" = "Diese Aktion ist nur für anonyme Konten verfügbar";
 "auth.error.sign_up_failed" = "Registrierung fehlgeschlagen";
 "auth.error.apple_sign_in_failed" = "Apple Login fehlgeschlagen";
@@ -104,6 +105,7 @@
 "home.empty.add_category_desc" = "Erstelle Kategorien, um deine Lesezeichen zu ordnen";
 "home.limit.approaching" = "Limit fast erreicht";
 "home.limit.approaching_desc" = "Upgrade auf Pro für unbegrenzten Speicher und mehr Features.";
+"home.pending_inbox.banner" = "%d Lesezeichen werden hinzugefügt, sobald du zu Pro wechselst";
 "home.action.upgrade" = "Upgrade";
 
 // MARK: - Library View
@@ -124,6 +126,7 @@
 "all.stats.total" = "Gesamt";
 "library.stats.category_count" = "Kategorien";
 "library.stats.bookmark_count" = "Lesezeichen Gesamt";
+"library.items_count %lld" = "%lld Einträge";
 "all.stats.read" = "Gelesen";
 "all.stats.unread" = "Ungelesen";
 "all.sort.newest" = "Neueste zuerst";
@@ -286,7 +289,7 @@
 "categories.management.count %lld" = "Kategorien (%lld)";
 "categories.management.bookmark_count %lld" = "%lld Lesezeichen";
 "categories.management.delete_confirmation %@" = "Möchtest du die Kategorie \"%@\" wirklich löschen?";
-"categories.management.delete_with_bookmarks %lld %@" = "Diese Kategorie enthält %lld Lesezeichen. Durch das Löschen werden diese als \"Nicht kategorisiert\" markiert. Fortfahren?";
+"categories.management.delete_with_bookmarks %lld %@" = "Diese Kategorie enthält %lld Lesezeichen. Durch das Löschen von „%@“ werden diese als \"Nicht kategorisiert\" markiert. Fortfahren?";
 "categories.management.editing_status" = "Bearbeiten...";
 "categories.sort.manual" = "Manuell";
 "categories.sort.count" = "Nach Anzahl";
@@ -408,13 +411,13 @@
 "settings.pro_banner_subtitle" = "Schalte alle Limits frei und synchronisiere überall.";
 "settings.notifications" = "Mitteilungen";
 "settings.notifications_header" = "Benachrichtigungs-Einstellungen";
-"settings.notifications_footer" = "Erhalte Infos über neue Features und wichtige Updates.";
 
 "appearance.font.system" = "System";
 "appearance.font.serif" = "Serif";
 "appearance.font.mono" = "Mono";
 "appearance.font.rounded" = "Abgerundet";
 
+"appearance.theme.system" = "System";
 "appearance.theme.light" = "Hell";
 "appearance.theme.sepia" = "Sepia";
 "appearance.theme.dark" = "Dunkel";
@@ -483,6 +486,7 @@
 
 "sync.error.not_authenticated" = "Bitte anmelden";
 "sync.error.session_expired" = "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an";
+"sync.notice.offline_queued" = "Offline — wird bei Verbindung synchronisiert";
 "sync.encryption_key_missing_hint" = "Auf diesem Gerät fehlt dein Verschlüsselungsschlüssel, daher können deine Daten nicht gelesen werden. Exportiere den Schlüssel auf deinem anderen Gerät unter Einstellungen > Synchronisierung > Verschlüsselung und importiere ihn hier. Ist der iCloud-Schlüsselbund aktiv, kann der Schlüssel auch von selbst ankommen.";
 "sync.error.network" = "Kein Internet";
 "sync.error.failed" = "Synchronisation fehlgeschlagen";
@@ -514,9 +518,7 @@
 "settings.version" = "Version";
 "settings.build" = "Build";
 "settings.source_code" = "Quellcode";
-"settings.contact" = "Kontakt";
 "settings.github" = "GitHub";
-"settings.feedback" = "Feedback";
 "settings.about" = "Über";
 "settings.rate_app" = "App bewerten";
 "settings.rate_app_desc" = "Wenn dir die App gefällt, freuen wir uns über eine Bewertung!";
@@ -777,7 +779,6 @@
 "paywall.feature.ocr" = "Suche in Bildern (OCR)";
 "paywall.feature.multi_image" = "Support für mehrere Bilder";
 "paywall.feature.cloud_sync" = "Cloud Sync";
-"paywall.feature.ad_free" = "Werbefrei";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "Du hast das kostenlose Limit erreicht. Upgrade auf Pro für unbeschränkten Zugang.";
@@ -843,7 +844,7 @@
 "analytics.category_analysis" = "Kategorien-Analyse";
 "analytics.no_categories" = "Keine Kategoriedaten";
 "analytics.bookmark_not_found" = "Lesezeichen nicht gefunden";
-"analytics.highlights" = "🌟 Highlights";
+"analytics.highlights" = "Highlights";
 "analytics.most_favorited" = "Meist favorisiert";
 "analytics.oldest_unread" = "Ältestes ungelesenes";
 "analytics.current_streak" = "Aktuelle Serie";
@@ -854,8 +855,18 @@
 "analytics.productivity_hours" = "Produktivitäts-Stunden";
 "analytics.peak_time_template %@" = "Du liest am liebsten am **%@**.";
 "analytics.last_30_days_activity" = "Aktivität letzte 30 Tage";
+"analytics.last_n_days_activity %lld" = "Aktivität letzte %lld Tage";
 "analytics.most_active_day_template %@" = "Dein aktivster Tag: %@";
 "analytics.overview.title" = "Statistik";
+"analytics.empty.title" = "Noch keine Lesezeichen zum Analysieren";
+"analytics.empty.description" = "Deine Statistiken erscheinen hier, sobald du Lesezeichen speicherst.";
+"analytics.refresh" = "Aktualisieren";
+"analytics.chart.date" = "Datum";
+"analytics.chart.bookmarks" = "Lesezeichen";
+"analytics.filtered.stale.empty.title" = "Keine alten Lesezeichen";
+"analytics.filtered.stale.empty.description" = "Lesezeichen, die vor mehr als 6 Monaten gespeichert wurden, erscheinen hier.";
+"analytics.filtered.uncategorized.empty.title" = "Keine unkategorisierten Lesezeichen";
+"analytics.filtered.uncategorized.empty.description" = "Alle deine Lesezeichen sind einer Kategorie zugeordnet.";
 
 // MARK: - Developer
 "settings.developer.title" = "Entwickler-Optionen";
@@ -975,7 +986,6 @@
 "data_transfer.error.invalid_record" = "Die Sicherung enthält ungültige oder doppelte Datensätze.";
 "data_transfer.error.unreadable_file" = "Die ausgewählte Datei konnte nicht gelesen werden.";
 "reminders.title" = "Leseerinnerungen";
-"reminders.settings_row" = "Erinnerungen & tägliche Übersicht";
 "reminders.add" = "Erinnern";
 "reminders.edit" = "Erinnerung bearbeiten";
 "reminders.current" = "Aktuelle Erinnerung";
@@ -990,7 +1000,6 @@
 "reminders.open_settings" = "Systemeinstellungen öffnen";
 "reminders.permission_footer" = "Mitteilungen sind deaktiviert. Aktiviere sie in den Systemeinstellungen.";
 "reminders.active_count" = "Aktive Lesezeichen-Erinnerungen";
-"reminders.privacy_footer" = "Vorschauen enthalten keine Titel, Links oder Notizen.";
 "reminders.notification.title" = "Zeit für ein gespeichertes Thema?";
 "reminders.notification.body" = "Ein gespeichertes Lesezeichen wartet auf dich.";
 "reminders.error.permission" = "Mitteilungen müssen in den Systemeinstellungen erlaubt werden.";
@@ -1073,6 +1082,235 @@
 "error.limit.category_reached" = "Kategorie-Limit erreicht. Mit Pro kannst du mehr erstellen.";
 "error.limit.pro_required" = "Dies ist eine Pro-Funktion. Bitte upgrade, um fortzufahren.";
 
+/* Podcast audio player & async generation */
+"podcast.preparing" = "Wird vorbereitet…";
+"podcast.status.queued" = "In Warteschlange";
+"podcast.status.scripting" = "Skript wird erstellt";
+"podcast.status.voicing" = "Audio wird erzeugt";
+"podcast.status.ready" = "Bereit";
+"podcast.status.failed" = "Fehlgeschlagen";
+"podcast.retry" = "Erneut versuchen";
+"podcast.upgrade_pro" = "Auf Pro upgraden";
+"podcast.text_only" = "Nur Text";
+"podcast.ready_toast" = "Podcast bereit";
+"podcast.ready_toast.hint" = "Tippen, um den Player zu öffnen";
+"podcast.share" = "Teilen";
+"podcast.player.play" = "Abspielen";
+"podcast.player.pause" = "Pause";
+"podcast.player.skip_backward" = "15 Sekunden zurück";
+"podcast.player.skip_forward" = "30 Sekunden vor";
+"podcast.player.speed" = "Wiedergabegeschwindigkeit";
+"podcast.player.progress" = "Wiedergabeposition";
+"podcast.player.progress_value %@ %@" = "%@ von %@";
+"podcast.player.elapsed %@" = "Vergangen %@";
+"podcast.player.remaining %@" = "Verbleibend %@";
+"podcast.player.file_missing" = "Die Audiodatei wurde auf diesem Gerät nicht gefunden.";
+"podcast.segment.jump_hint" = "Tippen, um zu dieser Stelle zu springen";
+"podcast.error.not_found" = "Die Podcast-Folge wurde nicht gefunden.";
+"podcast.error.timeout" = "Zeitüberschreitung bei der Podcast-Erstellung. Bitte versuche es erneut.";
+"podcast.error.audio_download" = "Die Podcast-Audiodatei konnte nicht heruntergeladen werden. Bitte versuche es erneut.";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "Meine Podcasts";
+"podcast.library.hint" = "Öffnet deine Podcast-Folgen";
+"podcast.library.empty_subtitle" = "Noch keine Folgen";
+"podcast.episode_count %lld" = "%lld Folgen";
+"podcast.card.preparing %lld" = "%lld wird vorbereitet…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld Folgen · zuletzt: %@";
+"podcast.new_episode" = "Neue Folge";
+"podcast.empty.title" = "Noch keine Podcasts";
+"podcast.empty.subtitle" = "Erstelle ein Gespräch mit zwei Hosts aus deinen gespeicherten Inhalten.";
+"podcast.empty.action" = "Podcast erstellen";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "Läuft gerade: %@";
+"podcast.mini_player.open_hint" = "Tippen, um den Vollbild-Player zu öffnen";
+"podcast.mini_player.close" = "Player schließen";
+"podcast.progress.remaining_minutes %lld" = "Noch %lld Min.";
+"podcast.progress.finished" = "Gespielt ✓";
+"podcast.sleep.title" = "Sleep-Timer";
+"podcast.sleep.minutes %lld" = "%lld Min.";
+"podcast.sleep.end_of_episode" = "Folgenende";
+"podcast.sleep.off" = "Ausschalten";
+"podcast.sleep.active %@" = "Sleep-Timer: %@";
+"podcast.player.airplay" = "AirPlay und Audioausgabe";
+"podcast.player.auto_next" = "Nächste Folge automatisch";
+"podcast.player.auto_next.on" = "Ein";
+"podcast.player.auto_next.off" = "Aus";
+"podcast.player.previous_episode" = "Vorherige Folge";
+"podcast.player.next_episode" = "Nächste Folge";
+"paywall.signin_prompt" = "Erstelle zuerst dein Konto, um auf Pro zu upgraden";
+"paywall.legal.terms" = "Nutzungsbedingungen";
+"paywall.legal.privacy" = "Datenschutz";
+"settings.privacy_policy" = "Datenschutzerklärung";
+
+/* Shared */
+"auth.signin_title" = "Melde dich bei deinem Konto an";
+"bookmarkDetail.make_podcast" = "Podcast erstellen";
+"bookmarkDetail.make_podcast_hint" = "Öffnet das Podcast-Studio mit diesem Inhalt als Auswahl";
+"common.close" = "Schließen";
+
+/* Paywall */
+"paywall.action.restore" = "Wiederherstellen";
+"paywall.action.retry" = "Erneut versuchen";
+"paywall.badge.best_value" = "Bester Preis";
+"paywall.badge.save_percent %lld" = "%lld%% sparen";
+"paywall.badge.trial_days %lld" = "%lld Tage gratis";
+"paywall.benefit.ai_podcast.subtitle" = "Hör deine gespeicherten Inhalte als kurze Folgen mit zwei Hosts.";
+"paywall.benefit.ai_podcast.title" = "KI-Podcasts";
+"paywall.benefit.ai_summaries.subtitle" = "Das Wichtigste aus Artikeln, Videos und PDFs in Sekunden.";
+"paywall.benefit.ai_summaries.title" = "KI-Zusammenfassungen";
+"paywall.benefit.sync.subtitle" = "Deine Bibliothek bleibt auf all deinen Geräten aktuell.";
+"paywall.benefit.sync.title" = "Sync zwischen iPhone und iPad";
+"paywall.benefit.unlimited.subtitle" = "Keine Limits für Lesezeichen, Kategorien oder Dokumente.";
+"paywall.benefit.unlimited.title" = "Unbegrenzt Lesezeichen und Kategorien";
+"paywall.billing.auto_renew %@ %@" = "%@/%@, verlängert sich automatisch bis zur Kündigung.";
+"paywall.billing.cancel_anytime" = "Jederzeit kündbar.";
+"paywall.billing.lifetime %@" = "Einmalige Zahlung.";
+"paywall.billing.trial_subscription %lld %@ %@" = "%lld Tage gratis, danach %@/%@. Verlängert sich automatisch bis zur Kündigung.";
+"paywall.cta.buy_lifetime" = "Weiter";
+"paywall.cta.continue_annual" = "Weiter";
+"paywall.cta.continue_monthly" = "Weiter";
+"paywall.cta.continue_pro" = "Weiter";
+"paywall.cta.start_trial" = "Gratis testen";
+"paywall.error.load_failed" = "Die Abos konnten nicht geladen werden. Bitte versuche es erneut.";
+"paywall.error.no_plans" = "Derzeit sind keine Abos verfügbar.";
+"paywall.error.purchase_failed" = "Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.";
+"paywall.error.restore_failed" = "Die Käufe konnten nicht wiederhergestellt werden. Bitte versuche es erneut.";
+"paywall.loading_plans" = "Abos werden geladen";
+"paywall.period.day_short" = "Tag";
+"paywall.period.month_short" = "Monat";
+"paywall.period.week_short" = "Woche";
+"paywall.period.year_short" = "Jahr";
+"paywall.plan.annual" = "Jährlich";
+"paywall.plan.lifetime" = "Lebenslang";
+"paywall.plan.lifetime_subtitle" = "Einmalige Zahlung";
+"paywall.plan.monthly" = "Monatlich";
+"paywall.plan.monthly_subtitle" = "Jederzeit kündbar";
+"paywall.plan.per_month %@" = "%@/Monat";
+"paywall.plan.period_label.month" = "pro Monat";
+"paywall.plan.period_label.once" = "einmalig";
+"paywall.plan.period_label.year" = "pro Jahr";
+"paywall.plan.pro" = "Pro";
+"paywall.preview.item_1" = "M5 MacBook im Test";
+"paywall.preview.item_2" = "Tipps zu SwiftUI-Listen";
+"paywall.preview.item_3" = "Produktivitäts-Apps";
+"paywall.preview.podcast_meta" = "5 Quellen · 6 Min.";
+"paywall.preview.podcast_title" = "Gelesenes dieser Woche";
+"paywall.preview.summary_1" = "Die Kernaussage in einem Satz";
+"paywall.preview.summary_2" = "Das Wichtigste in Stichpunkten";
+"paywall.preview.summary_3" = "Sofort wissen, ob es sich lohnt";
+"paywall.preview.summary_label" = "KI-ZUSAMMENFASSUNG";
+"paywall.reason.ai_summary.subtitle" = "Das Wichtigste aus Artikeln, Videos und PDFs auf einen Blick.";
+"paywall.reason.ai_summary.title" = "Lange Texte in Sekunden zusammenfassen";
+"paywall.reason.bookmark_limit.subtitle" = "Dein kostenloses Speicherlimit ist erreicht.";
+"paywall.reason.bookmark_limit.title" = "Speichern ohne Limit";
+"paywall.reason.category_limit.subtitle" = "Dein kostenloses Kategorienlimit ist erreicht.";
+"paywall.reason.category_limit.title" = "Unbegrenzte Kategorien";
+"paywall.reason.document.subtitle" = "Text aus PDFs und Bildern erfassen, durchsuchen und zusammenfassen.";
+"paywall.reason.document.title" = "Speichere auch deine Dokumente";
+"paywall.reason.general.subtitle" = "Hol mehr aus allem heraus, was du speicherst.";
+"paywall.reason.general.title" = "Speichern. Zusammenfassen. Anhören.";
+"paywall.reason.ocr.subtitle" = "Text aus PDFs und Bildern erfassen, durchsuchen und zusammenfassen.";
+"paywall.reason.ocr.title" = "Text aus jedem Bild erfassen";
+"paywall.reason.podcast.subtitle" = "Aus deiner Auswahl wird eine kurze Folge mit zwei Hosts.";
+"paywall.reason.podcast.title" = "Mach aus deiner Leseliste einen Podcast";
+"paywall.reason.sync.subtitle" = "Halte iPhone und iPad synchron.";
+"paywall.reason.sync.title" = "Eine Bibliothek auf jedem Gerät";
+"paywall.restore.not_found_message" = "Für diese Apple-ID wurde kein aktives Pro-Abo gefunden.";
+"paywall.restore.not_found_title" = "Kein aktives Abo gefunden";
+"paywall.scroll_hint" = "Alle Funktionen ansehen";
+"paywall.success.welcome_title" = "Willkommen bei Pro";
+"paywall.timeline.day_n %lld" = "Tag %lld";
+"paywall.timeline.full_access" = "Alle Pro-Funktionen werden freigeschaltet";
+"paywall.timeline.reminder" = "Wir schicken dir eine Erinnerung";
+"paywall.timeline.title" = "So funktioniert die Testphase";
+"paywall.timeline.today" = "Heute";
+"paywall.timeline.two_days_before" = "2 Tage vor Ablauf";
+
+/* Onboarding */
+"onboarding.progress %lld %lld" = "Schritt %lld von %lld";
+"onboarding.v2.podcast.subtitle" = "Aus deiner Auswahl wird eine kurze Podcast-Folge mit zwei Hosts.";
+"onboarding.v2.podcast.title" = "Hör deine gespeicherten Inhalte unterwegs";
+"onboarding.v2.share.saved" = "Gespeichert";
+"onboarding.v2.share.subtitle" = "Tippe in Safari, YouTube, X oder Instagram auf „Teilen“ und wähle Link Bookmark.";
+"onboarding.v2.share.tip" = "Nicht zu sehen? Füge es im Teilen-Menü unter „Mehr“ hinzu.";
+"onboarding.v2.share.title" = "Aus jeder App mit einem Tipp speichern";
+"onboarding.v2.summary.subtitle" = "Eine KI-Zusammenfassung zeigt dir sofort, ob sich das Lesen lohnt.";
+"onboarding.v2.summary.title" = "Lange Texte in Sekunden zusammenfassen";
+"onboarding.v2.welcome.subtitle" = "Speichere Links, Videos und Artikel und mach dort weiter, wo du aufgehört hast.";
+"onboarding.v2.welcome.title" = "Alles, was du liest, an einem Ort";
+
+/* Podcast studio & hero card */
+"podcast.confirmation.done" = "Fertig";
+"podcast.confirmation.go_to_episodes" = "Zu „Meine Podcasts“";
+"podcast.confirmation.subtitle" = "Das dauert meist 2–4 Minuten. Wir melden uns, wenn er fertig ist.";
+"podcast.confirmation.title" = "Dein Podcast wird vorbereitet";
+"podcast.error.trial_used" = "Du hast deinen Gratis-Test für diesen Monat verbraucht. Upgrade auf Pro für unbegrenzte Podcasts.";
+"podcast.hero.create" = "Podcast erstellen";
+"podcast.hero.create_hint" = "Öffnet das Podcast-Studio";
+"podcast.hero.free_trial_badge" = "1× gratis testen";
+"podcast.hero.hide" = "Ausblenden";
+"podcast.hero.my_podcasts_count %lld" = "Meine Podcasts · %lld";
+"podcast.hero.my_podcasts_hint" = "Öffnet deine Podcast-Folgen";
+"podcast.hero.show_featured" = "Empfohlene Karte anzeigen";
+"podcast.hero.stage_preparing %@" = "%@…";
+"podcast.hero.subtitle" = "Mach aus deiner Auswahl einen kurzen Podcast.";
+"podcast.hero.title" = "Hör deine gespeicherten Inhalte";
+"podcast.minutes_short %lld" = "%lld Min.";
+"podcast.settings.expand_hint" = "Blendet die Einstellungen für Stil, Dauer und Sprache der Folge ein oder aus";
+"podcast.sources.already_selected_toast" = "Die neuesten Inhalte sind bereits ausgewählt";
+"podcast.sources.clear_filter" = "Filter löschen";
+"podcast.sources.context_add_latest_five" = "Die 5 neuesten aus dieser Kategorie hinzufügen";
+"podcast.sources.empty_hint" = "Wähle bis zu 5 Inhalte";
+"podcast.sources.empty_library_subtitle" = "Speichere zuerst ein Lesezeichen, um daraus einen Podcast zu machen.";
+"podcast.sources.empty_library_title" = "Noch keine gespeicherten Inhalte";
+"podcast.sources.empty_results_subtitle" = "Versuche einen anderen Suchbegriff oder lösche den aktiven Filter.";
+"podcast.sources.empty_results_title" = "Keine passenden Inhalte";
+"podcast.sources.filter.all" = "Alle";
+"podcast.sources.limit_partial_added %lld" = "Limit von 5 Inhalten erreicht · %lld hinzugefügt";
+"podcast.sources.limited_content" = "Begrenzter Inhalt";
+"podcast.sources.max_limit_toast" = "Du kannst bis zu 5 Inhalte auswählen";
+"podcast.sources.not_selected_value" = "Nicht ausgewählt";
+"podcast.sources.other_group" = "Andere";
+"podcast.sources.remove_format %@" = "%@ entfernen";
+"podcast.sources.search_clear" = "Suche löschen";
+"podcast.sources.search_placeholder" = "Titel, Domain oder Notizen suchen";
+"podcast.sources.see_all_count %lld" = "Alle anzeigen (%lld)";
+"podcast.sources.select_latest_five" = "Neueste 5 auswählen";
+"podcast.sources.selected_count_a11y %lld %lld" = "%lld von %lld Inhalten ausgewählt";
+"podcast.sources.selected_value" = "Ausgewählt";
+"podcast.sources.show_less" = "Weniger anzeigen";
+"podcast.studio.create_with_pro" = "Mit Pro erstellen";
+"podcast.studio.duration_pro_only" = "10 Minuten sind mit Pro verfügbar";
+"podcast.studio.reason.max_five" = "Du kannst bis zu 5 Inhalte auswählen";
+"podcast.studio.reason.min_one" = "Wähle mindestens einen Inhalt";
+"podcast.studio.trial_note %lld" = "Gratis-Test · bis zu %lld Min.";
+
+/* Notification primer */
+"primer.notifications.title" = "Sollen wir dir Bescheid geben?";
+"primer.notifications.subtitle" = "Wir melden uns nur, wenn es dir wirklich nützt.";
+"primer.notifications.point_podcast" = "Wenn dein Podcast fertig ist";
+"primer.notifications.point_reminder" = "Erinnerungen an gespeicherte Inhalte";
+"primer.notifications.point_quiet" = "Keine Werbung, keine Störung";
+"primer.notifications.allow" = "Mitteilungen aktivieren";
+"primer.notifications.later" = "Nicht jetzt";
+
+/* Server errors & language names */
+"auth.error.invalid_url" = "Die Serveradresse ist ungültig.";
+"auth.error.no_data" = "Der Server hat keine Daten gesendet. Bitte versuche es erneut.";
+"auth.error.decoding" = "Die Serverantwort konnte nicht gelesen werden. Bitte versuche es erneut.";
+"auth.error.unauthorized" = "Die Anmeldung konnte nicht bestätigt werden. Bitte melde dich erneut an.";
+"auth.error.forbidden" = "Du hast keine Berechtigung für diese Aktion.";
+"settings.language.korean" = "Koreanisch";
+"settings.language.korean_desc" = "Oberfläche auf Koreanisch";
+"settings.language.simplified_chinese" = "Chinesisch (vereinfacht)";
+"settings.language.simplified_chinese_desc" = "Oberfläche auf Chinesisch (vereinfacht)";
+"settings.language.traditional_chinese" = "Chinesisch (traditionell)";
+"settings.language.traditional_chinese_desc" = "Oberfläche auf Chinesisch (traditionell)";
+"settings.language.arabic" = "Arabisch";
+"settings.language.arabic_desc" = "Oberfläche auf Arabisch";
+
 /* Browser extension QR pairing */
 "browser_pair.title" = "Browser verbinden";
 "browser_pair.scan_hint" = "Scanne den QR-Code, den die Social-Bookmark-Erweiterung auf deinem Computer anzeigt.";
@@ -1090,21 +1328,168 @@
 "browser_pair.error.mismatch" = "Dieser Code passt nicht zur Sitzung. Bitte erneut scannen.";
 "browser_pair.error.not_signed_in" = "Melde dich zuerst in der App an, um einen Browser zu verbinden.";
 
-// Podcast audio
-"podcast.audio.title" = "Audio-Folge";
-"podcast.audio.create" = "Audio-Folge erstellen";
-"podcast.audio.create_hint" = "Das Skript wird auf deinem Gerät mit zwei Stimmen vertont – ohne Internet.";
-"podcast.audio.rendering" = "Audio wird erstellt…";
-"podcast.audio.play" = "Abspielen";
-"podcast.audio.pause" = "Pause";
-"podcast.audio.share" = "Audio teilen / sichern";
-"podcast.audio.share_hint" = "Per Nachricht senden oder mit „In Dateien sichern“ auf dem Telefon speichern.";
-"podcast.audio.error.no_voice" = "Für diese Sprache ist keine Stimme installiert. Lade eine unter Einstellungen > Bedienungshilfen > Gesprochene Inhalte.";
-"podcast.audio.error.failed" = "Die Audiodatei konnte nicht erstellt werden. Bitte versuche es erneut.";
-"podcast.share_transcript" = "Transkript teilen";
+/* Connected browsers */
+"browser_pair.connected.title" = "Verbundene Browser";
+"browser_pair.connected.empty" = "Keine Browser verbunden.";
+"browser_pair.connected.footer" = "Ein entfernter Browser wird sofort abgemeldet. Scanne den QR-Code erneut, um ihn wieder zu verbinden.";
+"browser_pair.connected.remove" = "Entfernen";
+"browser_pair.connected.remove_title" = "Browser entfernen";
+"browser_pair.connected.remove_message %@" = "Du wirst auf %@ abgemeldet.";
+"browser_pair.connected.last_used %@" = "Zuletzt verwendet %@";
+"browser_pair.connected.connected_at %@" = "Verbunden %@";
 
-// Podcast background generation
-"podcast.generating.title" = "Dein Podcast wird erstellt…";
-"podcast.generating.hint" = "Du kannst die App verlassen – wir benachrichtigen dich, sobald er fertig ist.";
-"podcast.notification.ready.title" = "Dein Podcast ist fertig 🎧";
-"podcast.notification.failed.title" = "Podcast konnte nicht erstellt werden";
+/* Podcast Player UX-Perf-01 */
+"podcast.player.source_count %lld" = "%lld Quellen";
+"podcast.transcript.jump_to_current" = "Zur aktuellen Stelle";
+
+/* UI-Polish-01 */
+"common.just_now" = "jetzt";
+"addBookmark.status.post_fetched" = "Beitragsinhalt geladen";
+"addBookmark.status.article_fetched" = "Artikelinhalt geladen";
+"addBookmark.preview.post" = "Beitragsvorschau";
+"addBookmark.preview.article" = "Artikelvorschau";
+"addBookmark.preview.read_more" = "Mehr lesen";
+"addBookmark.preview.show_less" = "Weniger anzeigen";
+"podcast.confirmation.ready_title" = "Dein Podcast ist fertig";
+"podcast.confirmation.ready_subtitle" = "Du kannst ihn sofort anhören.";
+"podcast.confirmation.listen" = "Anhören";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "Du hast 1 ungelesenen Eintrag.";
+"notifications.daily.body_many" = "Du hast %lld ungelesene Einträge. Beginne mit dem ältesten.";
+"notifications.daily.titled_one" = "„%@“ wartet noch auf dich.";
+"notifications.daily.titled_many" = "„%@“ und %lld weitere warten auf dich.";
+"notifications.weekly.title" = "Deine Woche in Links";
+"notifications.weekly.body" = "Diese Woche gespeichert: %lld. Noch ungelesen: %lld.";
+"notifications.action.snooze_hour" = "In 1 Stunde erinnern";
+"notifications.action.snooze_tomorrow" = "Morgen erinnern";
+"notifications.status.off" = "Aus";
+"notifications.settings_footer" = "Wähle, worüber und wann du informiert wirst.";
+"notifications.section.kinds" = "Worüber wir dich informieren";
+"notifications.kinds_footer" = "Lesemitteilungen enden, wenn nichts mehr zu lesen ist, und werden seltener, wenn du die App nicht öffnest.";
+"notifications.kind.reminders" = "Lesezeichen-Erinnerungen";
+"notifications.kind.reminders_detail" = "Die du für ein Lesezeichen eingestellt hast";
+"notifications.kind.daily" = "Tägliches Lesen";
+"notifications.kind.daily_detail" = "Deine ungelesenen Einträge, zur gewählten Zeit";
+"notifications.kind.podcast" = "Podcast bereit";
+"notifications.kind.podcast_detail" = "Wenn eine von dir erstellte Folge fertig ist";
+"notifications.kind.weekly" = "Wochenübersicht";
+"notifications.kind.weekly_detail" = "Gespeichertes und Ungelesenes, am Sonntagabend";
+"notifications.kind.news" = "Produktneuigkeiten";
+"notifications.kind.news_footer" = "Gelegentliche Neuigkeiten zu Funktionen und Angeboten. Nur aktiv, wenn du sie einschaltest. Du kannst sie hier jederzeit ausschalten.";
+"notifications.quiet.toggle" = "Ruhezeiten";
+"notifications.quiet.start" = "Von";
+"notifications.quiet.end" = "Bis";
+"notifications.quiet.footer" = "Die Wochenübersicht wartet bis zum Ende der Ruhezeiten, Podcast-Mitteilungen kommen ohne Ton. Erinnerungen und tägliches Lesen kommen weiterhin zur gewählten Zeit.";
+"notifications.limit" = "Tageslimit";
+"notifications.limit_footer" = "Von dir eingestellte Erinnerungen kommen immer und zählen zum Limit. Tägliches Lesen und die Wochenübersicht nutzen nur den Rest.";
+"notifications.titles" = "Titel anzeigen";
+"notifications.titles_footer" = "Titel können auf dem Sperrbildschirm sichtbar sein. Ist dies aus, enthalten Mitteilungen nie Titel, Links oder Notizen.";
+"notifications.denied.title" = "Mitteilungen sind aus";
+"notifications.recovery.podcast" = "Mitteilungen sind aus, daher können wir dir nicht sagen, wann diese Folge fertig ist.";
+"settings.feedback" = "Feedback senden";
+"settings.feedback.copy" = "Adresse kopieren";
+"settings.feedback.no_mail" = "Auf diesem Gerät ist keine Mail-App eingerichtet. Du kannst uns an %@ schreiben.";
+
+/* Notification primer */
+"primer.notifications.title" = "Sollen wir dir Bescheid geben?";
+"primer.notifications.subtitle" = "Wir melden uns nur, wenn es dir wirklich nützt.";
+"primer.notifications.point_podcast" = "Wenn dein Podcast fertig ist";
+"primer.notifications.point_reminder" = "Erinnerungen an gespeicherte Inhalte";
+"primer.notifications.point_quiet" = "Keine Werbung, keine Störung";
+"primer.notifications.allow" = "Mitteilungen aktivieren";
+"primer.notifications.later" = "Nicht jetzt";
+
+// Onboarding v3
+"onboarding.v3.progress %lld %lld" = "Schritt %lld von %lld";
+"onboarding.v3.back" = "Zurück";
+"onboarding.v3.welcome.title" = "Nie wieder verlieren, was du speicherst";
+"onboarding.v3.welcome.subtitle" = "Machen wir aus deinen Links zu KI, Finanzen und Persönlichkeitsentwicklung eine feste Gewohnheit. Wir beginnen mit drei kurzen Fragen.";
+"onboarding.v3.welcome.start" = "Los geht's";
+"onboarding.v3.welcome.old_1" = "YouTube, vor 4 Monaten";
+"onboarding.v3.welcome.old_2" = "Instagram, vor 6 Wochen";
+"onboarding.v3.welcome.today %@" = "Bereit für heute, %@";
+"onboarding.v3.sources.title" = "Woher speicherst du am meisten?";
+"onboarding.v3.sources.subtitle" = "Du kannst mehrere auswählen.";
+"onboarding.v3.sources.web" = "Webseiten";
+"onboarding.v3.problem.title" = "Was passiert danach mit deinen Links?";
+"onboarding.v3.problem.subtitle" = "Wähle, was am ehesten passt.";
+"onboarding.v3.problem.forget" = "Ich vergesse sie";
+"onboarding.v3.problem.forget.reply" = "Wir erinnern dich. Jetzt geht's ums Fertiglesen.";
+"onboarding.v3.problem.forget.promise" = "Deine Links geraten nicht mehr in Vergessenheit.";
+"onboarding.v3.problem.find" = "Ich finde sie nicht wieder";
+"onboarding.v3.problem.find.reply" = "Eine Suche findet alles. Jetzt geht's ums Fertiglesen.";
+"onboarding.v3.problem.find.promise" = "Alles, was du suchst, an einem Ort.";
+"onboarding.v3.problem.time" = "Mir fehlt die Zeit zum Lesen";
+"onboarding.v3.problem.time.reply" = "Dann machen wir es kürzer, oder du hörst einfach zu.";
+"onboarding.v3.problem.time.promise" = "Eine Routine, die auch an vollen Tagen klappt.";
+"onboarding.v3.problem.scattered" = "Alles ist überall verstreut";
+"onboarding.v3.problem.scattered.reply" = "Wir sammeln alles in einer Liste. Jetzt geht's ums Fertiglesen.";
+"onboarding.v3.problem.scattered.promise" = "Deine verstreuten Links in einer Liste.";
+"onboarding.v3.mode.title" = "Wie wirst du am leichtesten fertig?";
+"onboarding.v3.mode.read" = "Lesen";
+"onboarding.v3.mode.read.detail" = "Eins nach dem anderen, ohne Ablenkung";
+"onboarding.v3.mode.summary" = "Zusammenfassung ansehen";
+"onboarding.v3.mode.summary.detail" = "Erst die Kernidee, dann bei Bedarf der Rest";
+"onboarding.v3.mode.listen" = "Zuhören";
+"onboarding.v3.mode.listen.detail" = "Unterwegs, als kurzer Podcast";
+"onboarding.v3.save.title" = "Speichern wir dein erstes Fundstück";
+"onboarding.v3.save.subtitle" = "Was möchtest du heute lesen?";
+"onboarding.v3.save.placeholder" = "oder eigenen Link einfügen";
+"onboarding.v3.save.link" = "Diesen Link speichern";
+"onboarding.v3.save.invalid" = "Das sieht nicht nach einem Link aus. Prüfst du die Adresse?";
+"onboarding.v3.save.saved" = "Gespeichert";
+"onboarding.v3.save.link_note" = "Der Link wartet in deiner Bibliothek auf dich.";
+"onboarding.v3.starter.ai.topic" = "KI";
+"onboarding.v3.starter.ai.title" = "Bessere Antworten von KI";
+"onboarding.v3.starter.ai.point1" = "Gib Kontext: für wen und wozu du es brauchst.";
+"onboarding.v3.starter.ai.point2" = "Zeig das gewünschte Format an einem kurzen Beispiel.";
+"onboarding.v3.starter.ai.point3" = "Prüfe Wichtiges an der Quelle; KI kann sich irren.";
+"onboarding.v3.starter.finance.topic" = "Finanzen";
+"onboarding.v3.starter.finance.title" = "Wie funktioniert der Zinseszins?";
+"onboarding.v3.starter.finance.point1" = "Erträge kommen zum Kapital hinzu; die nächsten berechnen sich aus dem größeren Betrag.";
+"onboarding.v3.starter.finance.point2" = "Vor allem die Zeit lässt den Effekt wachsen.";
+"onboarding.v3.starter.finance.point3" = "Bei Schulden ist es genauso: Unbezahlte Zinsen bringen neue Zinsen.";
+"onboarding.v3.starter.growth.topic" = "Persönliches";
+"onboarding.v3.starter.growth.title" = "Warum schieben wir auf?";
+"onboarding.v3.starter.growth.point1" = "Aufschieben ist keine Faulheit, sondern oft die Flucht vor einem unangenehmen Gefühl.";
+"onboarding.v3.starter.growth.point2" = "Mach aus der großen Aufgabe einen ersten Schritt von zwei Minuten.";
+"onboarding.v3.starter.growth.point3" = "Sei nachsichtig statt wütend auf dich; so fällt der Neustart leichter.";
+"onboarding.v3.share.title" = "Mit zwei Tipps speichern";
+"onboarding.v3.share.subtitle %@" = "Tippe in %@ auf „Teilen“ und wähle Link Bookmark. Probier es hier aus.";
+"onboarding.v3.share.messages" = "Nachrichten";
+"onboarding.v3.share.mail" = "Mail";
+"onboarding.v3.share.notes" = "Notizen";
+"onboarding.v3.share.done" = "Gespeichert, das war's";
+"onboarding.v3.share.tip" = "Nicht zu sehen? Füge es im Teilen-Menü unter „Mehr“ hinzu.";
+"onboarding.v3.hour.title" = "Welcher Moment am Tag gehört dir?";
+"onboarding.v3.hour.subtitle" = "Wir erinnern dich einmal zu dieser Zeit, und gar nicht, wenn nichts zu lesen ist.";
+"onboarding.v3.hour.morning" = "Morgenkaffee";
+"onboarding.v3.hour.noon" = "Mittagspause";
+"onboarding.v3.hour.evening" = "Heimweg";
+"onboarding.v3.hour.night" = "Vor dem Schlafen";
+"onboarding.v3.hour.accept %@" = "Um %@ erinnern";
+"onboarding.v3.hour.decline" = "Keine Erinnerungen";
+"onboarding.v3.plan.title" = "Dein Plan steht";
+"onboarding.v3.plan.every_day" = "Jeden Tag";
+"onboarding.v3.plan.reminder_on" = "Jeden Tag zu dieser Zeit eine Erinnerung";
+"onboarding.v3.plan.reminder_off" = "Erinnerungen sind aus. Du kannst sie in den Einstellungen aktivieren.";
+"onboarding.v3.plan.sources" = "Woher du speicherst";
+"onboarding.v3.plan.mode" = "Wie du fertig wirst";
+"onboarding.v3.plan.first_save" = "Dein erster Link";
+"onboarding.v3.plan.accept" = "Passt für mich";
+"onboarding.v3.promise.title" = "Mein Versprechen an mich";
+"onboarding.v3.promise.name" = "Mein Name";
+"onboarding.v3.promise.name_placeholder" = "Schreib deinen Namen";
+"onboarding.v3.promise.text" = "Ich lasse meine Links nicht in Vergessenheit geraten. Jeden Tag nehme ich mir Zeit für einen.";
+"onboarding.v3.promise.text_time %@" = "Ich lasse meine Links nicht in Vergessenheit geraten. Jeden Tag um %@ nehme ich mir Zeit für einen.";
+"onboarding.v3.promise.draw_here" = "Mit dem Finger unterschreiben";
+"onboarding.v3.promise.clear" = "Löschen";
+"onboarding.v3.promise.sign" = "Ich verspreche es";
+"onboarding.v3.promise.hold" = "Stattdessen gedrückt halten";
+"onboarding.v3.promise.stamp" = "Versprochen";
+"onboarding.v3.promise.footnote" = "Name und Unterschrift werden weder gespeichert noch gesendet. Das ist ein Versprechen an dich selbst, kein rechtliches Dokument.";
+
+// Podcast sharing
+"podcast.audio.share" = "Audio teilen / sichern";
+"podcast.share_transcript" = "Transkript teilen";

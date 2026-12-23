@@ -216,3 +216,69 @@ final class SyncWireFormatTests: XCTestCase {
         XCTAssertThrowsError(try decodeDelta(#"[{"unexpected": true}]"#))
     }
 }
+
+final class SessionRecoveryTests: XCTestCase {
+
+    // MARK: - SessionRecovery.decide
+
+    func testDecideCreatesAnonymousWhenNoPreviousSession() {
+        XCTAssertEqual(
+            SessionRecovery.decide(lastUserId: nil, lastWasAnonymous: false),
+            .createAnonymous
+        )
+        XCTAssertEqual(
+            SessionRecovery.decide(lastUserId: nil, lastWasAnonymous: true),
+            .createAnonymous
+        )
+        XCTAssertEqual(
+            SessionRecovery.decide(lastUserId: "", lastWasAnonymous: false),
+            .createAnonymous
+        )
+    }
+
+    func testDecideReplacesExpiredAnonymousSession() {
+        XCTAssertEqual(
+            SessionRecovery.decide(lastUserId: "user-anon-1", lastWasAnonymous: true),
+            .replaceExpiredAnonymous
+        )
+    }
+
+    func testDecideRequiresSignInWhenSignedInSessionExpired() {
+        XCTAssertEqual(
+            SessionRecovery.decide(lastUserId: "user-apple-1", lastWasAnonymous: false),
+            .requireSignIn
+        )
+    }
+
+    // MARK: - SessionRecovery.shouldWipeLocalData
+
+    func testShouldNotWipeForSameUserId() {
+        XCTAssertFalse(
+            SessionRecovery.shouldWipeLocalData(lastId: "user-1", newId: "user-1", adoptFlag: false)
+        )
+    }
+
+    func testShouldNotWipeForDifferentUserIdWhenAdoptFlagIsSet() {
+        XCTAssertFalse(
+            SessionRecovery.shouldWipeLocalData(lastId: "user-1", newId: "user-2", adoptFlag: true)
+        )
+    }
+
+    func testShouldWipeForDifferentUserIdWithoutAdoptFlag() {
+        XCTAssertTrue(
+            SessionRecovery.shouldWipeLocalData(lastId: "user-1", newId: "user-2", adoptFlag: false)
+        )
+    }
+
+    func testShouldWipeForFirstUserWithoutAdoptFlag() {
+        XCTAssertTrue(
+            SessionRecovery.shouldWipeLocalData(lastId: nil, newId: "user-1", adoptFlag: false)
+        )
+    }
+
+    func testShouldNotWipeForFirstUserWhenAdoptFlagIsSet() {
+        XCTAssertFalse(
+            SessionRecovery.shouldWipeLocalData(lastId: nil, newId: "user-1", adoptFlag: true)
+        )
+    }
+}

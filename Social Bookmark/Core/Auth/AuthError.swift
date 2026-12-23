@@ -10,6 +10,7 @@ import Foundation
 /// Auth işlemlerinde oluşabilecek hatalar
 enum AuthError: LocalizedError, Equatable {
     case notAuthenticated
+    case sessionExpired
     case notAnonymous
     case signUpFailed
     case appleSignInFailed(String)
@@ -48,6 +49,8 @@ enum AuthError: LocalizedError, Equatable {
         switch self {
         case .notAuthenticated:
             return "auth.error.not_authenticated"
+        case .sessionExpired:
+            return "auth.error.session_expired"
         case .notAnonymous:
             return "auth.error.not_anonymous"
         case .signUpFailed:

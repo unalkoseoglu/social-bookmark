@@ -1,0 +1,613 @@
+{
+ "code": 200,
+ "message": "OK",
+ "tweet": {
+  "id": "2133963223011315767",
+  "url": "https://x.com/furkancavlakcom/status/2133963223011315767",
+  "text": "https://x.com/i/article/2133961089012379650",
+  "raw_text": {
+   "text": "https://t.co/a67pesI7LX",
+   "display_text_range": [
+    0,
+    23
+   ],
+   "facets": [
+    {
+     "type": "url",
+     "indices": [
+      0,
+      23
+     ],
+     "original": "https://t.co/a67pesI7LX",
+     "replacement": "https://x.com/i/article/2133961089012379650",
+     "display": "x.com/i/article/2133…"
+    }
+   ]
+  },
+  "lang": null,
+  "created_at": "Fri Dec 18 16:30:54 +0000 2026",
+  "article": {
+   "created_at": "2026-12-18T16:30:54.000Z",
+   "modified_at": "2026-12-18T16:30:54.000Z",
+   "id": "2133961089012379650",
+   "title": "2 günde 500 Takipçi. Tek yaptığım insanlara \"kaydet\" demek oldu",
+   "preview_text": "14-16 Aralık arasında, 2 günde X'e 5 post attım. Bu 5 post 108.925 kez görüldü ve 3.017 kez kaydedildi. Aynı günlerde 500 yeni takipçi geldi. Hesabım şu an 2 bin takipçide.\nReklam yok, kavga yok,",
+   "cover_media": {
+    "id": "QXBpTWVkaWE6DAAFCgABHZ1a7UCWgAAKAAIZRlZDxBrgAAAA",
+    "media_id": "2133961773480837120",
+    "media_info": {
+     "__typename": "ApiImage",
+     "color_info": {
+      "palette": [
+       {
+        "percentage": 50.37,
+        "rgb": {
+         "blue": 19,
+         "green": 25,
+         "red": 25
+        }
+       },
+       {
+        "percentage": 21,
+        "rgb": {
+         "blue": 17,
+         "green": 230,
+         "red": 190
+        }
+       },
+       {
+        "percentage": 7.26,
+        "rgb": {
+         "blue": 10,
+         "green": 163,
+         "red": 239
+        }
+       },
+       {
+        "percentage": 6.83,
+        "rgb": {
+         "blue": 12,
+         "green": 112,
+         "red": 93
+        }
+       },
+       {
+        "percentage": 4.26,
+        "rgb": {
+         "blue": 209,
+         "green": 216,
+         "red": 219
+        }
+       }
+      ]
+     },
+     "original_img_height": 800,
+     "original_img_url": "https://pbs.twimg.com/media/HZ1a7UCWgAA4Hni.jpg",
+     "original_img_width": 2000
+    },
+    "media_key": "3_2133961773480837120"
+   },
+   "content": {
+    "blocks": [
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "2",
+      "text": "14-16 Aralık arasında, 2 günde X'e 5 post attım. Bu 5 post 108.925 kez görüldü ve 3.017 kez kaydedildi. Aynı günlerde 500 yeni takipçi geldi. Hesabım şu an 2 bin takipçide.",
+      "type": "unstyled"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "5",
+      "text": "Reklam yok, kavga yok, gündem yok. Beşi de aynı cümleyle başlıyordu: \"Şu işi yapıyorsanız bunu kaydedin.\" Kaydetme sayısı beğeniyi 1,6 kat geçti. 5 günün sonunda hesabım toplam 156 bin görüntülenme almıştı.",
+      "type": "unstyled"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "8",
+      "text": "Herkes \"kaydedilen post uçar\" diyor. Ben de öyle sanıyordum. Sonra X'in açık kaynak koduna baktım ve kaydetmenin puanı yok. Postu uçuran, kaydeden kişinin ondan sonra yaptıkları.",
+      "type": "unstyled"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "15",
+      "text": "X'in kodunda hangi hareketin ne kadar ağır olduğu",
+      "type": "unordered-list-item"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "18",
+      "text": "5 postun rakamları, tek tek",
+      "type": "unordered-list-item"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "21",
+      "text": "kopyalayıp kullanacağın post şablonu ve kendi oranını ölçme yolu",
+      "type": "unordered-list-item"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "24",
+      "text": "X'in kodunda kaydetmenin ağırlığı yok",
+      "type": "header-two"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 0,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "251",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "256",
+      "text": "O zaman kaydedilen postlar neden daha çok gösterildi?",
+      "type": "header-one"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "260",
+      "text": "2 günde attığım 5 post, rakamlarıyla",
+      "type": "header-one"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 1,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "264",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "268",
+      "text": "İnsanlar neden kaydeder?",
+      "type": "header-one"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 2,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "271",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [
+       {
+        "length": 13,
+        "offset": 0,
+        "style": "Bold"
+       }
+      ],
+      "key": "122",
+      "text": "Ne işe yarar? Tek cümle. Yazamıyorsam repoyu ben de anlamamışım demektir.",
+      "type": "ordered-list-item"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [
+       {
+        "length": 10,
+        "offset": 0,
+        "style": "Bold"
+       }
+      ],
+      "key": "126",
+      "text": "Durumu ne? Yıldız sayısı, lisans, son güncelleme. Tarihiyle yazıyorum, çünkü yıldız sayısı yarın değişiyor. Bilgiyi GitHub sayfasından ve README'den okuyorum. İndirip çalıştırmadıysam bunu da not ediyorum.",
+      "type": "ordered-list-item"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [
+       {
+        "length": 19,
+        "offset": 0,
+        "style": "Bold"
+       }
+      ],
+      "key": "130",
+      "text": "Bize ne ifade eder? Hangi projemde hangi işi kısaltıyor? PixelFX'in cevabı: düello oyunumda kalkan, isabet ve ıskalama efektleri.",
+      "type": "ordered-list-item"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "166",
+      "text": "[Okurun yaptığı iş] için [somut çıktı] gerekiyorsa bunu kaydedin.[Demoda görülen çıktı]. İşe yarayan tarafı: [yarın kullanılacak dosya, ayar ya da adım]. [Varsa sınır.][Link ya da demo]",
+      "type": "blockquote"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "192",
+      "text": "Kendi postlarını böyle ölç",
+      "type": "header-two"
+     },
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "208",
+      "text": "Son kontrol",
+      "type": "header-two"
+     }
+    ],
+    "entityMap": [
+     {
+      "key": "4",
+      "value": {
+       "data": {
+        "url": "https://github.com/xai-org/x-algorithm"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "5",
+      "value": {
+       "data": {
+        "url": "https://github.com/petergpt/cpp-3d-styles"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "6",
+      "value": {
+       "data": {
+        "url": "https://github.com/patch-gg/pixelfx"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "1",
+      "value": {
+       "data": {
+        "mediaItems": [
+         {
+          "mediaCategory": "DraftTweetImage",
+          "mediaId": "2133962187521548289"
+         }
+        ]
+       },
+       "mutability": "Immutable",
+       "type": "MEDIA"
+      }
+     },
+     {
+      "key": "0",
+      "value": {
+       "data": {
+        "mediaItems": [
+         {
+          "mediaCategory": "DraftTweetImage",
+          "mediaId": "2133962004402479105"
+         }
+        ]
+       },
+       "mutability": "Immutable",
+       "type": "MEDIA"
+      }
+     },
+     {
+      "key": "2",
+      "value": {
+       "data": {
+        "mediaItems": [
+         {
+          "mediaCategory": "DraftTweetImage",
+          "mediaId": "2133962277736923136"
+         }
+        ]
+       },
+       "mutability": "Immutable",
+       "type": "MEDIA"
+      }
+     },
+     {
+      "key": "7",
+      "value": {
+       "data": {
+        "url": "https://github.com/avenoxai/hook-kutuphanesi"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "3",
+      "value": {
+       "data": {
+        "mediaItems": [
+         {
+          "mediaCategory": "DraftTweetImage",
+          "mediaId": "2133962381008977920"
+         }
+        ]
+       },
+       "mutability": "Immutable",
+       "type": "MEDIA"
+      }
+     }
+    ]
+   },
+   "media_entities": [
+    {
+     "id": "QXBpTWVkaWE6DAAFCgABHZ1bIwSXIAEKAAIZRlZDxBrgAAAA",
+     "media_id": "2133962004402479105",
+     "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+       "palette": [
+        {
+         "percentage": 84.34,
+         "rgb": {
+          "blue": 28,
+          "green": 30,
+          "red": 30
+         }
+        },
+        {
+         "percentage": 5.18,
+         "rgb": {
+          "blue": 18,
+          "green": 224,
+          "red": 186
+         }
+        },
+        {
+         "percentage": 4.26,
+         "rgb": {
+          "blue": 115,
+          "green": 119,
+          "red": 119
+         }
+        },
+        {
+         "percentage": 2.6,
+         "rgb": {
+          "blue": 25,
+          "green": 69,
+          "red": 61
+         }
+        },
+        {
+         "percentage": 2.38,
+         "rgb": {
+          "blue": 22,
+          "green": 147,
+          "red": 123
+         }
+        }
+       ]
+      },
+      "original_img_height": 900,
+      "original_img_url": "https://pbs.twimg.com/media/HZ1bIwSXIAEw-HU.jpg",
+      "original_img_width": 1600
+     },
+     "media_key": "3_2133962004402479105"
+    },
+    {
+     "id": "QXBpTWVkaWE6DAAFCgABHZ1bTadWYAEKAAIZRlZDxBrgAAAA",
+     "media_id": "2133962187521548289",
+     "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+       "palette": [
+        {
+         "percentage": 83.44,
+         "rgb": {
+          "blue": 28,
+          "green": 30,
+          "red": 30
+         }
+        },
+        {
+         "percentage": 6.2,
+         "rgb": {
+          "blue": 18,
+          "green": 220,
+          "red": 183
+         }
+        },
+        {
+         "percentage": 4.26,
+         "rgb": {
+          "blue": 141,
+          "green": 146,
+          "red": 148
+         }
+        },
+        {
+         "percentage": 3.49,
+         "rgb": {
+          "blue": 22,
+          "green": 145,
+          "red": 122
+         }
+        },
+        {
+         "percentage": 1.71,
+         "rgb": {
+          "blue": 25,
+          "green": 85,
+          "red": 74
+         }
+        }
+       ]
+      },
+      "original_img_height": 900,
+      "original_img_url": "https://pbs.twimg.com/media/HZ1bTadWYAEc2tc.jpg",
+      "original_img_width": 1600
+     },
+     "media_key": "3_2133962187521548289"
+    },
+    {
+     "id": "QXBpTWVkaWE6DAAFCgABHZ1bYqiXwAAKAAIZRlZDxBrgAAAA",
+     "media_id": "2133962277736923136",
+     "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+       "palette": [
+        {
+         "percentage": 78.82,
+         "rgb": {
+          "blue": 27,
+          "green": 29,
+          "red": 29
+         }
+        },
+        {
+         "percentage": 8.92,
+         "rgb": {
+          "blue": 168,
+          "green": 176,
+          "red": 184
+         }
+        },
+        {
+         "percentage": 2.55,
+         "rgb": {
+          "blue": 79,
+          "green": 116,
+          "red": 166
+         }
+        },
+        {
+         "percentage": 2.35,
+         "rgb": {
+          "blue": 20,
+          "green": 198,
+          "red": 164
+         }
+        },
+        {
+         "percentage": 1.42,
+         "rgb": {
+          "blue": 23,
+          "green": 121,
+          "red": 102
+         }
+        }
+       ]
+      },
+      "original_img_height": 900,
+      "original_img_url": "https://pbs.twimg.com/media/HZ1bYqiXwAAglNE.jpg",
+      "original_img_width": 1600
+     },
+     "media_key": "3_2133962277736923136"
+    },
+    {
+     "id": "QXBpTWVkaWE6DAAFCgABHZ1berQWQAAKAAIZRlZDxBrgAAAA",
+     "media_id": "2133962381008977920",
+     "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+       "palette": [
+        {
+         "percentage": 88.35,
+         "rgb": {
+          "blue": 28,
+          "green": 30,
+          "red": 30
+         }
+        },
+        {
+         "percentage": 7.14,
+         "rgb": {
+          "blue": 168,
+          "green": 173,
+          "red": 174
+         }
+        },
+        {
+         "percentage": 1.37,
+         "rgb": {
+          "blue": 18,
+          "green": 223,
+          "red": 185
+         }
+        },
+        {
+         "percentage": 0.91,
+         "rgb": {
+          "blue": 23,
+          "green": 118,
+          "red": 100
+         }
+        },
+        {
+         "percentage": 0.46,
+         "rgb": {
+          "blue": 25,
+          "green": 72,
+          "red": 63
+         }
+        }
+       ]
+      },
+      "original_img_height": 900,
+      "original_img_url": "https://pbs.twimg.com/media/HZ1berQWQAA0ygT.jpg",
+      "original_img_width": 1600
+     },
+     "media_key": "3_2133962381008977920"
+    }
+   ]
+  },
+  "author": {
+   "name": "furkancavlakcom",
+   "screen_name": "furkancavlakcom",
+   "avatar_url": "https://pbs.twimg.com/profile_images/1863356186327691264/W3ribA4i_200x200.jpg"
+  }
+ }
+}

@@ -430,7 +430,7 @@ struct EditBookmarkView: View {
             Picker(LanguageManager.shared.localized("editBookmark.source"), selection: $selectedSource) {
                 ForEach(BookmarkSource.allCases) { source in
                     HStack {
-                        Text(source.emoji)
+                        SourceIconView(source: source, size: 20)
                         Text(source.displayName)
                     }
                     .tag(source)

@@ -60,7 +60,60 @@ enum BrowserPairingError: LocalizedError, Equatable {
     }
 }
 
+/// A browser signed in through QR pairing (its own API token on the server).
+struct ConnectedBrowser: Decodable, Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let connectedAt: Date?
+    let lastUsedAt: Date?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name
+        case connectedAt = "connected_at"
+        case lastUsedAt = "last_used_at"
+    }
+
+    init(id: Int, name: String, connectedAt: Date?, lastUsedAt: Date?) {
+        self.id = id
+        self.name = name
+        self.connectedAt = connectedAt
+        self.lastUsedAt = lastUsedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        connectedAt = Self.date(try c.decodeIfPresent(String.self, forKey: .connectedAt))
+        lastUsedAt = Self.date(try c.decodeIfPresent(String.self, forKey: .lastUsedAt))
+    }
+
+    private static func date(_ value: String?) -> Date? {
+        guard let value else { return nil }
+        let f = ISO8601DateFormatter()
+        if let d = f.date(from: value) { return d }
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: value)
+    }
+}
+
 enum BrowserPairingService {
+    /// Browsers currently signed in to this account through QR pairing.
+    static func connectedBrowsers() async throws -> [ConnectedBrowser] {
+        struct Response: Decodable { let browsers: [ConnectedBrowser] }
+        let data = try await send("GET", "/auth/browsers")
+        return try JSONDecoder().decode(Response.self, from: data).browsers
+    }
+
+    /// Signs the browser out by deleting its token. Already removed counts as success.
+    static func removeBrowser(id: Int) async throws {
+        do {
+            _ = try await send("DELETE", "/auth/browsers/\(id)")
+        } catch BrowserPairingError.expired {
+            return
+        }
+    }
+
     /// Details of the pending session (shown before approving).
     static func fetchInfo(for request: BrowserPairingRequest) async throws -> BrowserPairingInfo {
         let data = try await send("GET", "/auth/pair/\(request.id)")

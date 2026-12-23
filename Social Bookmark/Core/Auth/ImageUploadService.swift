@@ -95,7 +95,8 @@ final class ImageUploadService: ObservableObject {
                     fileName: fileName,
                     mimeType: "image/jpeg",
                     fieldName: "file"
-                )]
+                )],
+                additionalFields: ["type": "image"]
             )
             
             uploadProgress = 1.0
@@ -160,7 +161,8 @@ final class ImageUploadService: ObservableObject {
                 fileName: "thumbnail_\(bookmarkId.uuidString).jpg",
                 mimeType: "image/jpeg",
                 fieldName: "file"
-            )]
+            )],
+            additionalFields: ["type": "image"]
         )
         
         Logger.network.info("Thumbnail uploaded: \(response.url)")
@@ -308,6 +310,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View, Failure: View>: View {
     let content: (Image) -> Content
     let placeholder: () -> Placeholder
     let failure: () -> Failure
+    let onFailure: (() -> Void)?
     
     @State private var image: UIImage?
     @State private var isLoading = false
@@ -317,12 +320,14 @@ struct CachedAsyncImage<Content: View, Placeholder: View, Failure: View>: View {
         url: String?,
         @ViewBuilder content: @escaping (Image) -> Content,
         @ViewBuilder placeholder: @escaping () -> Placeholder,
-        @ViewBuilder failure: @escaping () -> Failure
+        @ViewBuilder failure: @escaping () -> Failure,
+        onFailure: (() -> Void)? = nil
     ) {
         self.url = url
         self.content = content
         self.placeholder = placeholder
         self.failure = failure
+        self.onFailure = onFailure
     }
     
     var body: some View {
@@ -348,6 +353,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View, Failure: View>: View {
             hasFailed = false
         } else {
             hasFailed = true
+            onFailure?()
         }
         
         isLoading = false

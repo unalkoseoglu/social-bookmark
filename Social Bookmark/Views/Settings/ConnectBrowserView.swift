@@ -29,6 +29,18 @@ struct ConnectBrowserView: View {
 
     @ViewBuilder
     private var scanner: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                scannerContent
+                ConnectedBrowsersSection()
+                    .padding(.top, 12)
+            }
+            .padding()
+        }
+    }
+
+    @ViewBuilder
+    private var scannerContent: some View {
         VStack(spacing: 20) {
             if cameraStatus == .authorized {
                 QRScannerView { value in
@@ -64,9 +76,129 @@ struct ConnectBrowserView: View {
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
-            Spacer()
         }
-        .padding()
+    }
+}
+
+/// Browsers signed in with this account; each can be signed out from here.
+struct ConnectedBrowsersSection: View {
+    @State private var browsers: [ConnectedBrowser] = []
+    @State private var loaded = false
+    @State private var failed = false
+    @State private var removing: ConnectedBrowser?
+    @State private var removingID: Int?
+
+    private let lm = LanguageManager.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(lm.localized("browser_pair.connected.title"))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .padding(.horizontal, 4)
+
+            VStack(spacing: 0) {
+                if !loaded {
+                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 20)
+                } else if failed {
+                    Button(lm.localized("common.retry")) { Task { await load() } }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                } else if browsers.isEmpty {
+                    Text(lm.localized("browser_pair.connected.empty"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                } else {
+                    ForEach(browsers) { browser in
+                        row(browser)
+                        if browser.id != browsers.last?.id {
+                            Divider().padding(.leading, 60)
+                        }
+                    }
+                }
+            }
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+            Text(lm.localized("browser_pair.connected.footer"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+        }
+        .task { await load() }
+        .confirmationDialog(
+            lm.localized("browser_pair.connected.remove_title"),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible,
+            presenting: removing
+        ) { browser in
+            Button(lm.localized("browser_pair.connected.remove"), role: .destructive) {
+                Task { await remove(browser) }
+            }
+            Button(lm.localized("common.cancel"), role: .cancel) {}
+        } message: { browser in
+            Text(String(format: lm.localized("browser_pair.connected.remove_message %@"), browser.name))
+        }
+    }
+
+    private func row(_ browser: ConnectedBrowser) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: "laptopcomputer")
+                .font(.system(size: 18, weight: .medium))
+                .frame(width: 34, height: 34)
+                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(browser.name).font(.body.weight(.medium)).lineLimit(1)
+                Text(subtitle(for: browser)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if removingID == browser.id {
+                ProgressView()
+            } else {
+                Button(lm.localized("browser_pair.connected.remove")) { removing = browser }
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.red)
+                    .buttonStyle(.borderless)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func subtitle(for browser: ConnectedBrowser) -> String {
+        guard let date = browser.lastUsedAt ?? browser.connectedAt else { return "" }
+        let relative = CachedFormatters.relativeDate(
+            from: min(date, Date()),
+            unitsStyle: .full,
+            locale: lm.currentLanguage.locale
+        )
+        let key = browser.lastUsedAt != nil ? "browser_pair.connected.last_used %@" : "browser_pair.connected.connected_at %@"
+        return String(format: lm.localized(key), relative)
+    }
+
+    private func load() async {
+        do {
+            browsers = try await BrowserPairingService.connectedBrowsers()
+            failed = false
+        } catch {
+            failed = true
+        }
+        loaded = true
+    }
+
+    private func remove(_ browser: ConnectedBrowser) async {
+        removingID = browser.id
+        defer { removingID = nil }
+        do {
+            try await BrowserPairingService.removeBrowser(id: browser.id)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation { browsers.removeAll { $0.id == browser.id } }
+        } catch {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+        }
     }
 }
 

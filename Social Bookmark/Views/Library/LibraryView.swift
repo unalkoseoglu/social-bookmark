@@ -96,21 +96,11 @@ struct LibraryView: View {
             
             contentView
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: .all)
         .navigationTitle(LanguageManager.shared.localized("library.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Back button - Ana Sayfa'ya döner
-            // Back button - Ana Sayfa'ya döner
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    selectedTab = .home
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .fontWeight(.semibold)
-                        .font(.body)
-                }
-            }
-            
             ToolbarItem(placement: .topBarTrailing) {
                 HStack {
                     if viewModel.librarySegment == .all {
@@ -283,7 +273,8 @@ struct LibraryView: View {
                 BookmarkDisplayModel(bookmark: bookmark, category: viewModel.categories.first { cat in cat.id == bookmark.categoryId })
             },
             isGroupedBySource: sortOrder == .source,
-            showStats: true,
+            showStats: false,
+            compactCountText: LanguageManager.shared.localized("library.items_count %lld", Int64(filteredResults.count)),
             hasMorePages: hasMorePages,
             isLoadingMore: isLoadingMore,
             onLoadMore: { loadMoreBookmarks() },
@@ -291,6 +282,7 @@ struct LibraryView: View {
             emptySubtitle: LanguageManager.shared.localized("library.empty.subtitle"),
             emptyIcon: "bookmark"
         )
+        .scrollContentBackground(.hidden)
     }
     
     // Kaynak bazlı gruplama silindi - UnifiedBookmarkList içinde yapılıyor
@@ -490,7 +482,7 @@ struct SearchBar: View {
             }
         }
         .padding(8)
-        .background(Color(.secondarySystemBackground))
+        .background(Color(.secondarySystemGroupedBackground))
         .cornerRadius(10)
     }
 }
@@ -563,7 +555,7 @@ struct LibraryCategoryCard: View {
                     .lineLimit(1)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -601,7 +593,7 @@ struct FavoritesCard: View {
                     .lineLimit(1)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -667,7 +659,7 @@ struct UncategorizedCard: View {
                     .lineLimit(1)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -710,11 +702,7 @@ struct SourceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(source.emoji)
-                    .font(.title)
-                    .frame(width: 44, height: 44)
-                    .background(source.color.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                SourceIconView(source: source, size: 40)
                 
                 Spacer()
                 
@@ -730,7 +718,7 @@ struct SourceCard: View {
                 .lineLimit(1)
         }
         .padding()
-        .background(Color(.secondarySystemBackground))
+        .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }

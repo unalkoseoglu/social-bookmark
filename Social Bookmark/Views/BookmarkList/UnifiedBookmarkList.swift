@@ -14,6 +14,7 @@ struct UnifiedBookmarkList: View {
     var showSorting: Bool = false
     var isGroupedBySource: Bool = false
     var showStats: Bool = false
+    var compactCountText: String? = nil
     var showsQuickActions: Bool = false
     var onOrganize: ((Bookmark) -> Void)? = nil
     
@@ -83,6 +84,13 @@ struct UnifiedBookmarkList: View {
                         checkLoadMore(for: bookmark)
                     }
             }
+        } header: {
+            if let compactCountText, !compactCountText.isEmpty {
+                Text(compactCountText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .textCase(nil)
+            }
         }
     }
     
@@ -93,9 +101,8 @@ struct UnifiedBookmarkList: View {
                     bookmarkRow(bookmark)
                 }
             } header: {
-                HStack {
-                    Text(source.emoji)
-                        .foregroundStyle(.primary)
+                HStack(spacing: 6) {
+                    SourceIconView(source: source, size: 18)
                     Text(source.displayName)
                         .foregroundStyle(.primary)
                     Spacer()

@@ -23,13 +23,23 @@ final class SessionStore: ObservableObject {
     
     // MARK: - Constants
     
-    private let lastUserIdKey = "session_last_user_id"
-    private let isAnonymousKey = "session_is_anonymous"
-    private let displayNameKey = "session_display_name"
+    private let lastUserIdKey = APIConstants.Keys.sessionLastUserId
+    private let isAnonymousKey = APIConstants.Keys.sessionIsAnonymous
+    private let displayNameKey = APIConstants.Keys.sessionDisplayName
     
+    private let defaultsStorage: UserDefaults?
+    private let clearLocalDataHandler: (() async -> Void)?
+    private let clearCachesHandler: (() -> Void)?
+    private let notificationCenter: NotificationCenter
+    private let hasTokenProvider: () -> Bool
+
     private var defaults: UserDefaults {
-        UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
+        defaultsStorage ?? UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
     }
+    /// Set by the main app: the signed-in user's id, or nil after a real sign-out.
+    /// Extensions leave it empty, so push code stays out of them.
+    static var onIdentityChange: ((String?) -> Void)?
+
     // MARK: - Dependencies
     
     private let authService: AuthService
@@ -58,9 +68,22 @@ final class SessionStore: ObservableObject {
     /// Shared singleton instance
     static let shared = SessionStore()
     
-    init(authService: AuthService? = nil, repository: AuthRepositoryProtocol = AuthRepository()) {
+    init(
+        authService: AuthService? = nil,
+        repository: AuthRepositoryProtocol = AuthRepository(),
+        defaults: UserDefaults? = nil,
+        clearLocalData: (() async -> Void)? = nil,
+        clearCaches: (() -> Void)? = nil,
+        notificationCenter: NotificationCenter = .default,
+        hasToken: @escaping () -> Bool = { AuthTokenStore.hasToken }
+    ) {
         self.authService = authService ?? AuthService.shared
         self.repository = repository
+        self.defaultsStorage = defaults
+        self.clearLocalDataHandler = clearLocalData
+        self.clearCachesHandler = clearCaches
+        self.notificationCenter = notificationCenter
+        self.hasTokenProvider = hasToken
         
         // Extension'da auth listener gereksiz - sadece initializeOnce() yeterli
         // Bu listener .initialSession event'i ile initialize() tekrar çağırıp
@@ -90,7 +113,7 @@ final class SessionStore: ObservableObject {
         Logger.auth.info("🔄 [SessionStore] Starting initialization...")
         
         let lastId = defaults.string(forKey: lastUserIdKey)
-        let hasToken = AuthTokenStore.hasToken
+        let hasToken = hasTokenProvider()
         let isAnonFromCache = defaults.bool(forKey: isAnonymousKey)
         let cachedName = defaults.string(forKey: displayNameKey)
         
@@ -115,7 +138,11 @@ final class SessionStore: ObservableObject {
         // If in extension but no token/ID, we still want to be fast
         if isExtension && !hasToken {
             Logger.auth.info("ℹ️ [SessionStore] Extension launch without token")
-            resetUserState()
+            if lastId == nil {
+                resetUserState()
+            } else {
+                resetInMemoryUserState()
+            }
             isLoading = false
             didInitialize = true
             return
@@ -125,10 +152,12 @@ final class SessionStore: ObservableObject {
         if let user = await authService.getCurrentUser() {
             Logger.auth.info("✅ [SessionStore] User found: \(user.id.uuidString), isAnonymous: \(user.isAnonymous)")
             
-            // Kullanıcı değişmiş mi kontrol et (Migration durumu hariç)
-            if let lastId = lastId, lastId != user.id.uuidString {
+            // Kullanıcı değişmiş mi kontrol et (Migration / anonim kurtarma durumu hariç)
+            let adoptFlag = defaults.bool(forKey: APIConstants.Keys.sessionAdoptLocalData)
+            if let lastId = lastId,
+               SessionRecovery.shouldWipeLocalData(lastId: lastId, newId: user.id.uuidString, adoptFlag: adoptFlag) {
                 Logger.auth.warning("⚠️ [SessionStore] User ID mismatch (\(lastId) -> \(user.id.uuidString)). Wiping local data.")
-                await AccountMigrationService.shared.clearAllLocalData()
+                await clearLocalDataOnSignOut()
             }
             
             updateUserState(from: user)
@@ -158,13 +187,16 @@ final class SessionStore: ObservableObject {
                 Logger.auth.warning("⚠️ [SessionStore] No session found and no lastUserId. Ensuring local data is wiped.")
                 // Extension'da ise bu işlemi arka plana at ki açılışı bloklamasın
                 if isExtension {
-                    Task { await AccountMigrationService.shared.clearAllLocalData() }
+                    Task { await self.clearLocalDataOnSignOut() }
                 } else {
-                    await AccountMigrationService.shared.clearAllLocalData()
+                    await clearLocalDataOnSignOut()
                 }
+                resetUserState()
+            } else {
+                // Oturum düştü ancak son kullanıcı kaydı var: yerel veriyi ve UserDefaults
+                // oturum bilgisini koru, yalnızca bellek içi durumu sıfırla.
+                resetInMemoryUserState()
             }
-            
-            resetUserState()
         }
         
         isLoading = false
@@ -211,6 +243,9 @@ final class SessionStore: ObservableObject {
             // UserProfile'ı yükle
             await loadUserProfile()
             Logger.auth.info("Authentication ensured for user: \(user.id.uuidString)")
+        } catch let authError as AuthError {
+            self.error = authError
+            Logger.auth.error("ensureAuthenticated failed: \(authError.localizedDescription)")
         } catch {
             self.error = .unknown(error.localizedDescription)
             Logger.auth.error("ensureAuthenticated failed: \(error.localizedDescription)")
@@ -228,6 +263,9 @@ final class SessionStore: ObservableObject {
             // UserProfile'ı yükle
             await loadUserProfile()
             Logger.auth.info("Anonymous sign in successful")
+        } catch let authError as AuthError {
+            self.error = authError
+            Logger.auth.error("Anonymous sign in failed: \(authError.localizedDescription)")
         } catch {
             self.error = .unknown(error.localizedDescription)
             Logger.auth.error("Anonymous sign in failed: \(error.localizedDescription)")
@@ -386,7 +424,7 @@ final class SessionStore: ObservableObject {
     
     func loadUserProfile() async {
         // Guard: Don't attempt to load profile if we don't have a token
-        guard AuthTokenStore.hasToken else {
+        guard hasTokenProvider() else {
             Logger.auth.warning("⚠️ [SessionStore] Skipping profile load - no auth token available")
             return
         }
@@ -431,14 +469,20 @@ final class SessionStore: ObservableObject {
     
     private func updateUserState(from user: AuthUser) {
         let lastId = defaults.string(forKey: lastUserIdKey)
+        let adoptFlag = defaults.bool(forKey: APIConstants.Keys.sessionAdoptLocalData)
         
         // GİZLİLİK KORUMASI:
-        if let lastId = lastId, lastId != user.id.uuidString {
-            Logger.auth.warning("⚠️ [SessionStore] User ID mismatch (\(lastId) -> \(user.id.uuidString)). Wiping data.")
-            Task { await AccountMigrationService.shared.clearAllLocalData() }
-        } else if lastId == nil {
-            Logger.auth.info("ℹ : [SessionStore] Connecting first user. Ensuring clean state.")
-            Task { await AccountMigrationService.shared.clearAllLocalData() }
+        if adoptFlag {
+            Logger.auth.info("🔄 [SessionStore] Adopting local data for recovered anonymous user: \(user.id.uuidString)")
+            defaults.removeObject(forKey: APIConstants.Keys.sessionAdoptLocalData)
+            SyncService.shared.scheduleFullReupload()
+        } else if SessionRecovery.shouldWipeLocalData(lastId: lastId, newId: user.id.uuidString, adoptFlag: false) {
+            if let lastId {
+                Logger.auth.warning("⚠️ [SessionStore] User ID mismatch (\(lastId) -> \(user.id.uuidString)). Wiping data.")
+            } else {
+                Logger.auth.info("ℹ : [SessionStore] Connecting first user. Ensuring clean state.")
+            }
+            Task { await self.clearLocalDataOnSignOut() }
         }
         
         // CRITICAL: Explicitly trigger UI update
@@ -457,20 +501,26 @@ final class SessionStore: ObservableObject {
         defaults.set(user.id.uuidString, forKey: lastUserIdKey)
         defaults.set(user.isAnonymous, forKey: isAnonymousKey)
         defaults.set(displayName, forKey: displayNameKey)
+        Self.onIdentityChange?(user.id.uuidString)
     }
     
-    private func resetUserState() {
+    private func resetInMemoryUserState() {
         userId = nil
         userEmail = nil
         displayName = nil
         userProfile = nil
         isAuthenticated = false
         isAnonymous = false
+    }
+
+    private func resetUserState() {
+        resetInMemoryUserState()
         
         defaults.removeObject(forKey: lastUserIdKey)
         defaults.removeObject(forKey: isAnonymousKey)
         defaults.removeObject(forKey: displayNameKey)
-        // NotificationManager.shared.logout() // TODO: Re-enable when NotificationManager is available
+        defaults.removeObject(forKey: APIConstants.Keys.sessionAdoptLocalData)
+        Self.onIdentityChange?(nil)
     }
     
     private func startListeningToAuthChanges() {
@@ -547,6 +597,8 @@ extension SessionStore {
         
         do {
             // 1. Apple ile giriş yap (yeni hesap oluşturulacak veya mevcut hesaba bağlanacak)
+            // Note: signInWithApple replaces AuthTokenStore with the new account's token.
+            let oldGuestToken = AuthTokenStore.token
             let newUser = try await authService.signInWithApple(credential: credential)
             
             // 2. Yeni kullanıcı farklı mı kontrol et
@@ -558,8 +610,11 @@ extension SessionStore {
                 isLoading = false
                 return
             }
-            
 
+            // Eski misafir oturumunun token'ını cihazda tutma; eğer hala eski token kaldıysa sil.
+            if let oldGuestToken, AuthTokenStore.token == oldGuestToken {
+                try? AuthTokenStore.delete()
+            }
             
             let result = try await AccountMigrationService.shared.migrateAnonymousDataToAppleAccount(
                 from: anonymousUserId,
@@ -569,6 +624,7 @@ extension SessionStore {
             // 4. Kullanıcı state'ini güncelle
             updateUserState(from: newUser)
             await loadUserProfile()
+            await SyncService.shared.forceFullSync()
             
             Logger.auth.info("✅ [SessionStore] Migration completed! Categories: \(result.categoriesMigrated), Bookmarks: \(result.bookmarksMigrated)")
             
@@ -604,10 +660,14 @@ extension SessionStore {
             try await authService.signOut()
             
             // 3. Local SwiftData verilerini temizle
-            await AccountMigrationService.shared.clearAllLocalData()
+            await clearLocalDataOnSignOut()
             
             // 4. Cache'leri temizle
-            ImageUploadService.shared.clearCache()
+            if let clearCachesHandler {
+                clearCachesHandler()
+            } else {
+                ImageUploadService.shared.clearCache()
+            }
             
             // 5. State'i sıfırla
             resetUserState()
@@ -615,18 +675,14 @@ extension SessionStore {
             Logger.auth.info("✅ [SessionStore] Signed out and data cleared")
             
             // 6. Bildirim gönder - UI'ın splash'e dönmesi için
-            NotificationCenter.default.post(name: .userDidSignOut, object: nil)
+            notificationCenter.post(name: .userDidSignOut, object: nil)
             
             // 7. Kısa bir bekleme
             try await Task.sleep(nanoseconds: 500_000_000) // 0.5 saniye
             
-            // 8. Yeni anonim kullanıcı oluştur
-            Logger.auth.info("🔄 [SessionStore] Creating new anonymous user...")
-            await signInAnonymously()
-            
-            // 9. App'i splash'ten yeniden başlat
+            // 8. App'i splash'ten yeniden başlat (RootView akışı tek bir anonim oturum açar)
             Logger.auth.info("🔄 [SessionStore] Triggering app restart...")
-            NotificationCenter.default.post(name: .appShouldRestart, object: nil)
+            notificationCenter.post(name: .appShouldRestart, object: nil)
             
         } catch {
             self.error = .unknown(error.localizedDescription)
@@ -638,7 +694,11 @@ extension SessionStore {
     
     /// Local verileri temizle - AccountMigrationService kullan
     private func clearLocalDataOnSignOut() async {
-        await AccountMigrationService.shared.clearAllLocalData()
+        if let clearLocalDataHandler {
+            await clearLocalDataHandler()
+        } else {
+            await AccountMigrationService.shared.clearAllLocalData()
+        }
     }
     
     /// ModelContext'i al (SyncService üzerinden)

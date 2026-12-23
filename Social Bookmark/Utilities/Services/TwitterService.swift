@@ -23,6 +23,44 @@ final class TwitterService {
         let retweetCount: Int
         let replyCount: Int
         let originalURL: URL
+        let title: String?
+        let language: String?
+        let translatedText: String?
+        let isArticle: Bool
+
+        init(
+            id: String,
+            text: String,
+            authorName: String,
+            authorUsername: String,
+            authorAvatarURL: URL?,
+            mediaURLs: [URL],
+            createdAt: Date?,
+            likeCount: Int,
+            retweetCount: Int,
+            replyCount: Int,
+            originalURL: URL,
+            title: String? = nil,
+            language: String? = nil,
+            translatedText: String? = nil,
+            isArticle: Bool = false
+        ) {
+            self.id = id
+            self.text = text
+            self.authorName = authorName
+            self.authorUsername = authorUsername
+            self.authorAvatarURL = authorAvatarURL
+            self.mediaURLs = mediaURLs
+            self.createdAt = createdAt
+            self.likeCount = likeCount
+            self.retweetCount = retweetCount
+            self.replyCount = replyCount
+            self.originalURL = originalURL
+            self.title = title
+            self.language = language
+            self.translatedText = translatedText
+            self.isArticle = isArticle
+        }
         
         var fullText: String {
             """
@@ -34,7 +72,8 @@ final class TwitterService {
         
         var shortSummary: String {
             let maxLength = 80
-            let cleanText = text.replacingOccurrences(of: "\n", with: " ")
+            let source = translatedText ?? text
+            let cleanText = source.replacingOccurrences(of: "\n", with: " ")
             if cleanText.count > maxLength {
                 return String(cleanText.prefix(maxLength)) + "..."
             }
@@ -61,13 +100,166 @@ final class TwitterService {
     private struct FxTweet: Codable {
         let id: String?
         let text: String?
+        let lang: String?
         let author: FxAuthor?
         let media: FxMedia?
+        let translation: FxTranslation?
+        let article: FxArticle?
         let created_at: String?
         let likes: Int?
         let retweets: Int?
         let replies: Int?
         let url: String?
+    }
+
+    private struct FxTranslation: Codable {
+        let text: String?
+        let source_lang: String?
+        let target_lang: String?
+        let provider: String?
+    }
+
+    /// Flexible X Article schema: all fields are optional so unknown or evolving fxtwitter fields never fail decoding.
+    private struct FxArticle: Codable {
+        let title: String?
+        let preview_text: String?
+        let cover_media: FxArticleCoverMedia?
+        let media_entities: [FxArticleCoverMedia]?
+        let content: FxArticleContent?
+    }
+
+    private struct FxArticleContent: Codable {
+        let blocks: [FxArticleBlock]?
+        let entityMap: FxArticleEntityMap?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.blocks = try? container.decodeIfPresent([FxArticleBlock].self, forKey: .blocks)
+            self.entityMap = try? container.decodeIfPresent(FxArticleEntityMap.self, forKey: .entityMap)
+        }
+    }
+
+    private struct FxArticleBlock: Codable {
+        let text: String?
+        let type: String?
+    }
+
+    /// Supports both array (`[{ key, value: { type, data: { url } } }]`) and dictionary (`{ "0": { type, data: { url } } }`) shapes.
+    /// Malformed or unexpected shapes silently decode as empty.
+    private struct FxArticleEntityMap: Codable {
+        let entities: [String: FxArticleEntity]
+
+        private struct Entry: Codable {
+            let key: String?
+            let value: FxArticleEntity?
+
+            private enum CodingKeys: String, CodingKey {
+                case key
+                case value
+            }
+
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                if let strKey = try? container.decodeIfPresent(String.self, forKey: .key) {
+                    self.key = strKey
+                } else if let intKey = try? container.decodeIfPresent(Int.self, forKey: .key) {
+                    self.key = String(intKey)
+                } else {
+                    self.key = nil
+                }
+                self.value = try? container.decodeIfPresent(FxArticleEntity.self, forKey: .value)
+            }
+        }
+
+        init(entities: [String: FxArticleEntity] = [:]) {
+            self.entities = entities
+        }
+
+        init(from decoder: Decoder) throws {
+            if let dict = try? decoder.singleValueContainer().decode([String: FxArticleEntity].self) {
+                self.entities = dict
+                return
+            }
+            if let entries = try? decoder.singleValueContainer().decode([Entry].self) {
+                var map: [String: FxArticleEntity] = [:]
+                for entry in entries {
+                    if let key = entry.key, let value = entry.value {
+                        map[key] = value
+                    }
+                }
+                self.entities = map
+                return
+            }
+            self.entities = [:]
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(entities)
+        }
+    }
+
+    private struct FxArticleEntity: Codable {
+        let type: String?
+        let data: FxArticleEntityData?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.type = try? container.decodeIfPresent(String.self, forKey: .type)
+            self.data = try? container.decodeIfPresent(FxArticleEntityData.self, forKey: .data)
+        }
+    }
+
+    private struct FxArticleEntityData: Codable {
+        let url: String?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.url = try? container.decodeIfPresent(String.self, forKey: .url)
+        }
+    }
+
+    private struct FxArticleCoverMedia: Codable {
+        let url: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case url
+            case media_url
+            case thumbnail_url
+            case media_info
+        }
+
+        private struct MediaInfo: Codable {
+            let original_img_url: String?
+            let url: String?
+        }
+
+        init(from decoder: Decoder) throws {
+            if let single = try? decoder.singleValueContainer(),
+               let stringURL = try? single.decode(String.self) {
+                self.url = stringURL
+                return
+            }
+            if let container = try? decoder.container(keyedBy: CodingKeys.self) {
+                let direct = (try? container.decodeIfPresent(String.self, forKey: .url))
+                    ?? (try? container.decodeIfPresent(String.self, forKey: .media_url))
+                    ?? (try? container.decodeIfPresent(String.self, forKey: .thumbnail_url))
+                if let direct, !direct.isEmpty {
+                    self.url = direct
+                    return
+                }
+                if let info = try? container.decodeIfPresent(MediaInfo.self, forKey: .media_info) {
+                    self.url = info.original_img_url ?? info.url
+                    return
+                }
+            }
+            self.url = nil
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(url)
+        }
     }
     
     private struct FxAuthor: Codable {
@@ -149,8 +341,30 @@ final class TwitterService {
     }
     
     private func fetchFromEndpoint(_ endpoint: String, tweetId: String, originalURL: URL) async throws -> Tweet {
-        let apiURL = "\(endpoint)/status/\(tweetId)"
-        
+        let targetLang = Self.resolvedTargetLanguageCode()
+        let baseData = try await performFetch(apiURL: "\(endpoint)/status/\(tweetId)")
+        let baseTweet = try decodeFxTweet(from: baseData)
+
+        // If tweet language differs from the app language and fxtwitter is used, request translation.
+        // Fallback endpoints (vxtwitter, fixupx) may not support /{lang}; if translation fails, return original.
+        if endpoint.contains("fxtwitter.com"),
+           baseTweet.article == nil,
+           let tweetLang = baseTweet.lang?.lowercased(),
+           !tweetLang.isEmpty,
+           tweetLang != targetLang,
+           tweetLang != "und",
+           baseTweet.translation == nil {
+            let translatedURL = "\(endpoint)/status/\(tweetId)/\(targetLang)"
+            if let translatedData = try? await performFetch(apiURL: translatedURL),
+               let translatedTweet = try? decodeFxTweet(from: translatedData) {
+                return convertToTweet(translatedTweet, originalURL: originalURL, targetLanguage: targetLang)
+            }
+        }
+
+        return convertToTweet(baseTweet, originalURL: originalURL, targetLanguage: targetLang)
+    }
+
+    private func performFetch(apiURL: String) async throws -> Data {
         guard let url = URL(string: apiURL) else {
             throw TwitterError.invalidURL
         }
@@ -171,7 +385,6 @@ final class TwitterService {
         
         Logger.network.logDebug("📡 HTTP Status: \(httpResponse.statusCode)")
         
-        // Rate limit kontrolü
         if httpResponse.statusCode == 429 {
             Logger.network.logWarning("⚠️ Twitter: Rate limit, sonraki endpoint deneniyor...")
             throw TwitterError.rateLimited
@@ -181,12 +394,21 @@ final class TwitterService {
             throw TwitterError.apiError(statusCode: httpResponse.statusCode)
         }
         
-        // DEBUG: Raw JSON'ı yazdır
         if let jsonString = String(data: data, encoding: .utf8) {
             Logger.network.logDebug("📦 Raw JSON (ilk 1000 karakter):")
             Logger.network.logDebug(String(jsonString.prefix(1000)))
         }
         
+        return data
+    }
+
+    /// Decodes a raw fxtwitter JSON response into a `Tweet` (exposed internally for unit tests).
+    func decodeTweet(from data: Data, originalURL: URL, targetLanguage: String? = nil) throws -> Tweet {
+        let fxTweet = try decodeFxTweet(from: data)
+        return convertToTweet(fxTweet, originalURL: originalURL, targetLanguage: targetLanguage)
+    }
+
+    private func decodeFxTweet(from data: Data) throws -> FxTweet {
         let decoder = JSONDecoder()
         let fxResponse = try decoder.decode(FxTwitterResponse.self, from: data)
         
@@ -198,14 +420,21 @@ final class TwitterService {
             throw TwitterError.tweetNotFound
         }
         
-        // DEBUG: Media bilgisi
         Logger.network.logDebug("🖼️ Media bilgisi:")
         Logger.network.logDebug("   - media.all: \(fxTweet.media?.all?.count ?? 0) adet")
         Logger.network.logDebug("   - media.photos: \(fxTweet.media?.photos?.count ?? 0) adet")
         Logger.network.logDebug("   - media.videos: \(fxTweet.media?.videos?.count ?? 0) adet")
         Logger.network.logDebug("   - media.mosaic: \(fxTweet.media?.mosaic?.formats?.jpeg ?? "yok")")
         
-        return convertToTweet(fxTweet, originalURL: originalURL)
+        return fxTweet
+    }
+
+    static func resolvedTargetLanguageCode(from language: AppLanguage = LanguageManager.shared.currentLanguage) -> String {
+        if let code = language.languageCode {
+            return code.split(separator: "-").first.map { String($0).lowercased() } ?? code.lowercased()
+        }
+        let identifier = language.locale.language.languageCode?.identifier ?? language.locale.identifier
+        return identifier.split(separator: "-").first.map { String($0).lowercased() } ?? identifier.lowercased()
     }
     
     func isTwitterURL(_ urlString: String) -> Bool {
@@ -237,15 +466,32 @@ final class TwitterService {
         return nil
     }
     
-    private func convertToTweet(_ fxTweet: FxTweet, originalURL: URL) -> Tweet {
+    private func convertToTweet(_ fxTweet: FxTweet, originalURL: URL, targetLanguage: String? = nil) -> Tweet {
         var mediaURLs: [URL] = []
+
+        // Article cover image comes first, followed by article body media_entities (in order, deduplicated)
+        if let coverString = fxTweet.article?.cover_media?.url,
+           let coverURL = URL(string: coverString),
+           !mediaURLs.contains(coverURL) {
+            mediaURLs.append(coverURL)
+        }
+        if let articleMedia = fxTweet.article?.media_entities {
+            for item in articleMedia {
+                if let urlString = item.url,
+                   let url = URL(string: urlString),
+                   !mediaURLs.contains(url) {
+                    mediaURLs.append(url)
+                }
+            }
+        }
         
         // ÖNCE: media.all array'inden çek (daha güvenilir)
         if let allMedia = fxTweet.media?.all {
             for item in allMedia {
                 // Fotoğraf için url, video için thumbnail_url
                 if let urlString = item.url ?? item.thumbnail_url,
-                   let url = URL(string: urlString) {
+                   let url = URL(string: urlString),
+                   !mediaURLs.contains(url) {
                     mediaURLs.append(url)
                 }
             }
@@ -276,9 +522,7 @@ final class TwitterService {
                 }
             }
         }
-        
-    
-        
+
         // Tarih parse
         var createdAt: Date?
         if let dateString = fxTweet.created_at {
@@ -309,10 +553,48 @@ final class TwitterService {
         if let avatarString = fxTweet.author?.avatar_url {
             avatarURL = URL(string: avatarString)
         }
-        
+
+        // X Article parsing (formatted blocks -> preview_text -> tweet text)
+        let isArticle = fxTweet.article != nil
+        let articleTitle = fxTweet.article?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let articleBody = fxTweet.article.flatMap { Self.formatArticleBody(from: $0) }
+
+        let originalText = (articleBody?.isEmpty == false ? articleBody : nil) ?? fxTweet.text ?? ""
+
+        // Translation handling:
+        // fxtwitter's `translation` field only translates `tweet.text` (for X Articles that is just a t.co link).
+        // Ignore `translation` whenever `article` is present so the article body is always preserved.
+        let rawTranslated = isArticle ? nil : fxTweet.translation?.text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let translatedText: String? = {
+            guard !isArticle, let rawTranslated, !rawTranslated.isEmpty else { return nil }
+            if let targetLanguage,
+               let translationTarget = fxTweet.translation?.target_lang?.lowercased(),
+               !translationTarget.isEmpty,
+               translationTarget != targetLanguage.lowercased() {
+                return nil
+            }
+            if rawTranslated == originalText.trimmingCharacters(in: .whitespacesAndNewlines) {
+                return nil
+            }
+            return rawTranslated
+        }()
+
+        let finalText: String
+        if let translatedText {
+            finalText = """
+            \(translatedText)
+
+            ---
+            Orijinal:
+            \(originalText)
+            """
+        } else {
+            finalText = originalText
+        }
+
         let tweet = Tweet(
             id: fxTweet.id ?? "",
-            text: fxTweet.text ?? "",
+            text: finalText,
             authorName: fxTweet.author?.name ?? "Unknown",
             authorUsername: fxTweet.author?.screen_name ?? "unknown",
             authorAvatarURL: avatarURL,
@@ -321,12 +603,95 @@ final class TwitterService {
             likeCount: fxTweet.likes ?? 0,
             retweetCount: fxTweet.retweets ?? 0,
             replyCount: fxTweet.replies ?? 0,
-            originalURL: originalURL
+            originalURL: originalURL,
+            title: (articleTitle?.isEmpty == false ? articleTitle : nil),
+            language: fxTweet.lang,
+            translatedText: translatedText,
+            isArticle: isArticle
         )
         
-        
-        
         return tweet
+    }
+
+    private static func formatArticleBody(from article: FxArticle) -> String? {
+        if let blocks = article.content?.blocks {
+            var result = ""
+            var previousListType: String?
+            var orderedListIndex = 0
+
+            for block in blocks {
+                let blockType = block.type?.lowercased() ?? "unstyled"
+
+                if blockType == "atomic" {
+                    orderedListIndex = 0
+                    previousListType = nil
+                    continue
+                }
+
+                guard let rawText = block.text else {
+                    if blockType != "ordered-list-item" {
+                        orderedListIndex = 0
+                    }
+                    previousListType = nil
+                    continue
+                }
+
+                let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else {
+                    if blockType != "ordered-list-item" {
+                        orderedListIndex = 0
+                    }
+                    previousListType = nil
+                    continue
+                }
+
+                let line: String
+                let currentListType: String?
+
+                switch blockType {
+                case "unordered-list-item":
+                    orderedListIndex = 0
+                    line = "• \(trimmed)"
+                    currentListType = "unordered-list-item"
+                case "ordered-list-item":
+                    orderedListIndex += 1
+                    line = "\(orderedListIndex). \(trimmed)"
+                    currentListType = "ordered-list-item"
+                case "blockquote":
+                    orderedListIndex = 0
+                    line = "> \(trimmed)"
+                    currentListType = nil
+                case "header-one", "header-two":
+                    orderedListIndex = 0
+                    line = trimmed
+                    currentListType = nil
+                default:
+                    orderedListIndex = 0
+                    line = trimmed
+                    currentListType = nil
+                }
+
+                if !result.isEmpty {
+                    if let currentListType, currentListType == previousListType {
+                        result += "\n"
+                    } else {
+                        result += "\n\n"
+                    }
+                }
+                result += line
+                previousListType = currentListType
+            }
+
+            if !result.isEmpty {
+                return result
+            }
+        }
+
+        if let preview = article.preview_text?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !preview.isEmpty {
+            return preview
+        }
+        return nil
     }
 }
 

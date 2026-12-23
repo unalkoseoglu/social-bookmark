@@ -17,6 +17,11 @@ import OSLog
 
 @Observable
 final class AddBookmarkViewModel {
+    /// Set by the main app (not the share extension) to react to an in-app save.
+    nonisolated(unsafe) static var onBookmarkSaved: (@MainActor () -> Void)?
+    /// Set by the main app: a save failed and the user saw an error.
+    nonisolated(unsafe) static var onSaveFailed: (@MainActor () -> Void)?
+
     // MARK: - Form State
     
     var title = ""
@@ -167,7 +172,7 @@ final class AddBookmarkViewModel {
                 case .networkError:
                     return String(localized: "error.network")
                 case .parseError:
-                    return String(localized: "error.twitter.parse_error")
+                    return String(localized: "error.twitter.parse")
                 default:
                     return String(localized: "error.twitter.generic")
                 }
@@ -347,12 +352,14 @@ final class AddBookmarkViewModel {
             
             await MainActor.run {
                 resetForm()
+                Self.onBookmarkSaved?()
             }
             return true
         } catch {
             Logger.app.error("❌ [AddBookmarkViewModel] Save failed: \(error.localizedDescription)")
             await MainActor.run {
                 saveError = error.localizedDescription
+                Self.onSaveFailed?()
             }
             return false
         }

@@ -8,6 +8,7 @@
 
 import SwiftUI
 import SwiftData
+import Combine
 import OneSignalFramework
 import OSLog
 
@@ -18,22 +19,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         // Sadece teknik kayıt (Authorized ise token döner)
         application.registerForRemoteNotifications()
-
-        // Reattach to a podcast request that kept running while the app was gone.
-        _ = PodcastGenerationManager.shared
-
+        
         return true
-    }
-
-    func application(
-        _ application: UIApplication,
-        handleEventsForBackgroundURLSession identifier: String,
-        completionHandler: @escaping () -> Void
-    ) {
-        PodcastGenerationManager.shared.handleBackgroundEvents(
-            identifier: identifier,
-            completionHandler: completionHandler
-        )
     }
     
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
@@ -42,6 +29,59 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NotificationManager.shared.handleRegistrationError(error)
+    }
+}
+
+// MARK: - Paywall Deep Link Routing
+
+struct PaywallDeepLink: Equatable, Identifiable {
+    let id = UUID()
+    let reason: PaywallReason
+
+    init?(url: URL) {
+        guard url.scheme?.lowercased() == "socialbookmark",
+              url.host?.lowercased() == "paywall" else {
+            return nil
+        }
+
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let rawReason = components?.queryItems?.first(where: { $0.name == "reason" })?.value
+        self.reason = Self.resolveReason(from: rawReason)
+    }
+
+    private static func resolveReason(from raw: String?) -> PaywallReason {
+        switch raw {
+        case "bookmark_limit", "bookmarkLimit":
+            return .bookmarkLimit
+        case "category_limit", "categoryLimit":
+            return .categoryLimit
+        case "ai_summary", "aiSummary":
+            return .aiSummary
+        case "podcast":
+            return .podcast
+        case "sync":
+            return .sync
+        case "document":
+            return .document
+        case "ocr":
+            return .ocr
+        default:
+            return .bookmarkLimit
+        }
+    }
+}
+
+@MainActor
+final class PaywallDeepLinkCoordinator: ObservableObject {
+    static let shared = PaywallDeepLinkCoordinator()
+    @Published var pending: PaywallDeepLink?
+
+    /// Returns true when the URL was a paywall deep link.
+    @discardableResult
+    func handle(_ url: URL) -> Bool {
+        guard let link = PaywallDeepLink(url: url) else { return false }
+        pending = link
+        return true
     }
 }
 
@@ -59,6 +99,7 @@ struct Social_BookmarkApp: App {
     
     @ObservedObject private var languageManager = LanguageManager.shared
     @ObservedObject private var browserPairing = BrowserPairingCoordinator.shared
+    @ObservedObject private var paywallDeepLink = PaywallDeepLinkCoordinator.shared
     
     // MARK: - Initialization
     
@@ -68,20 +109,30 @@ struct Social_BookmarkApp: App {
         _startupState = State(initialValue: initialState)
 
         // Services initialization
-        if case .ready(let modelContainer) = initialState {
+        if case .ready(let modelContainer, _) = initialState {
             Self.configureDataServices(with: modelContainer)
         }
         initializeOneSignal(launchOptions: nil)
         SubscriptionManager.shared.configure()
         ReviewManager.shared.logLaunch()
+        AddBookmarkViewModel.onBookmarkSaved = {
+            ReviewManager.shared.record(.bookmarkSaved)
+            NotificationPrimer.shared.considerAfterSave()
+        }
+        AddBookmarkViewModel.onSaveFailed = { ReviewManager.shared.recordFriction(.error) }
+        PaywallView.onAppearHandler = { ReviewManager.shared.recordFriction(.paywall) }
+        configureNotifications(homeViewModel: {
+            if case .ready(_, let viewModel) = initialState { return viewModel }
+            return nil
+        }())
     }
     
     var body: some Scene {
         WindowGroup {
             Group {
                 switch startupState {
-                case .ready(let modelContainer):
-                    LanguageWrapperView(modelContainer: modelContainer)
+                case .ready(let modelContainer, let homeViewModel):
+                    LanguageWrapperView(modelContainer: modelContainer, homeViewModel: homeViewModel)
                         .modelContainer(modelContainer)
                 case .failed(let failure):
                     StartupFailureView(failure: failure, retryAction: retryModelContainer)
@@ -89,9 +140,17 @@ struct Social_BookmarkApp: App {
             }
                 .environment(\.locale, languageManager.currentLanguage.locale)
                 .id(languageManager.refreshID)
-                // socialbookmark://pair?... (browser extension QR scanned with the Camera app)
-                .onOpenURL { browserPairing.handle($0) }
+                // socialbookmark://pair?... (browser extension QR) & socialbookmark://paywall?reason=...
+                .onOpenURL { url in
+                    if !browserPairing.handle(url) {
+                        paywallDeepLink.handle(url)
+                    }
+                }
                 .sheet(item: $browserPairing.pending) { BrowserPairingSheet(request: $0) }
+                .sheet(item: $paywallDeepLink.pending) { link in
+                    PaywallView(reason: link.reason)
+                        .environmentObject(SessionStore.shared)
+                }
         }
     }
 
@@ -112,7 +171,15 @@ struct Social_BookmarkApp: App {
                 for: Bookmark.self, Category.self,
                 configurations: configuration
             )
-            return .ready(modelContainer)
+            let baseBookmarkRepo = BookmarkRepository(modelContext: modelContainer.mainContext)
+            let baseCategoryRepo = CategoryRepository(modelContext: modelContainer.mainContext)
+            let bRepo = SyncableBookmarkRepository(baseRepository: baseBookmarkRepo)
+            let cRepo = SyncableCategoryRepository(baseRepository: baseCategoryRepo)
+            let homeViewModel = HomeViewModel(
+                bookmarkRepository: bRepo,
+                categoryRepository: cRepo
+            )
+            return .ready(modelContainer, homeViewModel)
         } catch {
             logger.fault("SwiftData container creation failed: \(error.localizedDescription, privacy: .public)")
             return .failed(.dataStoreUnavailable)
@@ -121,11 +188,12 @@ struct Social_BookmarkApp: App {
 
     private static func configureDataServices(with modelContainer: ModelContainer) {
         AccountMigrationService.shared.configure(modelContext: modelContainer.mainContext)
+        MissingImageRecoveryService.shared.configure(modelContext: modelContainer.mainContext)
     }
 
     private func retryModelContainer() {
         let nextState = Self.makeStartupState()
-        if case .ready(let modelContainer) = nextState {
+        if case .ready(let modelContainer, _) = nextState {
             Self.configureDataServices(with: modelContainer)
         }
         startupState = nextState
@@ -133,7 +201,7 @@ struct Social_BookmarkApp: App {
 }
 
 private enum StartupState {
-    case ready(ModelContainer)
+    case ready(ModelContainer, HomeViewModel)
     case failed(StartupFailure)
 }
 
@@ -174,40 +242,35 @@ private struct StartupFailureView: View {
 @available(iOS 17.0, *)
 struct LanguageWrapperView: View {
     let modelContainer: ModelContainer
-    
-    @State private var homeViewModel: HomeViewModel
-    let bookmarkRepository: BookmarkRepositoryProtocol
-    let categoryRepository: CategoryRepositoryProtocol
-    
-    init(modelContainer: ModelContainer) {
-        self.modelContainer = modelContainer
-        
-        let baseBookmarkRepo = BookmarkRepository(modelContext: modelContainer.mainContext)
-        let baseCategoryRepo = CategoryRepository(modelContext: modelContainer.mainContext)
-        
-        let bRepo = SyncableBookmarkRepository(baseRepository: baseBookmarkRepo)
-        let cRepo = SyncableCategoryRepository(baseRepository: baseCategoryRepo)
-        
-        self.bookmarkRepository = bRepo
-        self.categoryRepository = cRepo
-        
-        let vm = HomeViewModel(
-            bookmarkRepository: bRepo,
-            categoryRepository: cRepo
-        )
-        _homeViewModel = State(initialValue: vm)
-    }
+    let homeViewModel: HomeViewModel
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var subscriptionManager = SubscriptionManager.shared
     
     var body: some View {
         RootView(homeViewModel: homeViewModel)
             .onAppear {
                 SyncService.shared.configure(modelContext: modelContainer.mainContext)
-                
-                // Process any pending inbox payloads from Share Extension
-                Task {
-                    let inboxService = InboxProcessingService(modelContext: modelContainer.mainContext)
-                    await inboxService.processPendingPayloads()
+                processInbox()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    processInbox()
+                    ReviewManager.shared.logLaunch()
+                    ReminderService.shared.noteAppOpened()
+                    NotificationManager.shared.checkAuthorizationStatus()
                 }
             }
+            .onChange(of: subscriptionManager.isPro) { _, isPro in
+                if isPro {
+                    processInbox()
+                }
+            }
+    }
+
+    private func processInbox() {
+        Task {
+            let inboxService = InboxProcessingService(modelContext: modelContainer.mainContext)
+            await inboxService.processPendingPayloads()
+        }
     }
 }

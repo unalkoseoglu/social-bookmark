@@ -21,21 +21,53 @@ struct BookmarkDisplayModel: Identifiable, Hashable {
     // MARK: - Computed Properties
     
     var contentPreview: String {
-        if let note = note, !note.isEmpty {
+        if let note = note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
             return note
-        } else if let extractedText = extractedText, !extractedText.isEmpty {
+        } else if let extractedText = extractedText?.trimmingCharacters(in: .whitespacesAndNewlines), !extractedText.isEmpty {
             return extractedText
-        } else if let url = url {
-            return url
+        } else if let url = url?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty {
+            return Self.displayDomain(from: url)
         }
         return LanguageManager.shared.localized("bookmark.no_content")
     }
+
+    /// Önizleme metni not/çıkarılmış metin yerine alan adı (URL) gösteriyorsa `true`.
+    var isDomainPreview: Bool {
+        if let note = note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+            return false
+        }
+        if let extractedText = extractedText?.trimmingCharacters(in: .whitespacesAndNewlines), !extractedText.isEmpty {
+            return false
+        }
+        if let url = url?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty {
+            return true
+        }
+        return false
+    }
+
+    static func displayDomain(from urlString: String) -> String {
+        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return trimmed }
+
+        let parsedURL = URL(string: trimmed).flatMap { $0.host != nil ? $0 : nil }
+            ?? URL(string: "https://\(trimmed)")
+
+        guard let host = parsedURL?.host, !host.isEmpty else {
+            return trimmed
+        }
+
+        if host.lowercased().hasPrefix("www.") {
+            return String(host.dropFirst(4))
+        }
+        return host
+    }
     
     var relativeDate: String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        formatter.locale = LanguageManager.shared.currentLanguage.locale
-        return formatter.localizedString(for: createdAt, relativeTo: Date())
+        CachedFormatters.relativeDate(
+            from: createdAt,
+            unitsStyle: .abbreviated,
+            locale: LanguageManager.shared.currentLanguage.locale
+        )
     }
     
     var categoryColor: Color {

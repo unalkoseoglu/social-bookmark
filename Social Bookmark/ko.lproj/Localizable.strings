@@ -49,6 +49,7 @@
 
 /* Auth - Errors */
 "auth.error.not_authenticated" = "로그인이 필요합니다";
+"auth.error.session_expired" = "세션이 만료되었습니다. 데이터는 이 기기에 안전하게 보관되어 있습니다. 동기화를 계속하려면 다시 로그인하세요.";
 "auth.error.not_anonymous" = "이 작업은 익명 계정에서만 가능합니다";
 "auth.error.sign_up_failed" = "회원가입 실패";
 "auth.error.apple_sign_in_failed" = "Apple 로그인 실패";
@@ -103,6 +104,7 @@
 "home.empty.add_category_desc" = "북마크 정리를 위해 카테고리를 만드세요";
 "home.limit.approaching" = "제한에 도달함";
 "home.limit.approaching_desc" = "무제한 공간과 기능을 위해 Pro로 업그레이드하세요.";
+"home.pending_inbox.banner" = "Pro로 업그레이드하면 %d개의 북마크가 추가됩니다";
 "home.action.upgrade" = "업그레이드";
 
 // MARK: - Library View
@@ -123,6 +125,7 @@
 "all.stats.total" = "전체";
 "library.stats.category_count" = "카테고리 수";
 "library.stats.bookmark_count" = "전체 북마크";
+"library.items_count %lld" = "%lld개 항목";
 "all.stats.read" = "읽음";
 "all.stats.unread" = "읽지 않음";
 "all.sort.newest" = "최신순";
@@ -407,13 +410,13 @@
 "settings.pro_banner_subtitle" = "모든 제한을 해제하고 어디서나 액세스하세요.";
 "settings.notifications" = "알림";
 "settings.notifications_header" = "알림 설정";
-"settings.notifications_footer" = "새로운 기능, 알림 및 중요한 업데이트 소식을 받으세요.";
 
 "appearance.font.system" = "시스템";
 "appearance.font.serif" = "세리프";
 "appearance.font.mono" = "고정폭";
 "appearance.font.rounded" = "라운드";
 
+"appearance.theme.system" = "시스템";
 "appearance.theme.light" = "라이트";
 "appearance.theme.sepia" = "세피아";
 "appearance.theme.dark" = "다크";
@@ -481,6 +484,7 @@
 
 "sync.error.not_authenticated" = "로그인해 주세요";
 "sync.error.session_expired" = "세션이 만료되었습니다. 다시 로그인해 주세요";
+"sync.notice.offline_queued" = "오프라인 — 연결되면 동기화됩니다";
 "sync.encryption_key_missing_hint" = "이 기기에 암호화 키가 없어 데이터를 읽을 수 없습니다. 다른 기기의 설정 > 동기화 > 암호화에서 키를 내보낸 뒤 여기에서 가져오세요. iCloud 키체인이 켜져 있으면 키가 자동으로 도착할 수도 있습니다.";
 "sync.error.network" = "네트워크 연결 없음";
 "sync.error.failed" = "동기화 실패";
@@ -512,9 +516,7 @@
 "settings.version" = "버전";
 "settings.build" = "빌드";
 "settings.source_code" = "소스 코드";
-"settings.contact" = "문의하기";
 "settings.github" = "GitHub";
-"settings.feedback" = "피드백";
 "settings.about" = "정보";
 "settings.rate_app" = "앱 평가하기";
 "settings.rate_app_desc" = "Link Bookmark가 마음에 드신다면 평가를 남겨주세요!";
@@ -787,7 +789,6 @@
 "paywall.feature.ocr" = "이미지 텍스트 검색 (OCR)";
 "paywall.feature.multi_image" = "다중 이미지 지원";
 "paywall.feature.cloud_sync" = "기기 간 클라우드 동기화";
-"paywall.feature.ad_free" = "광고 없는 경험";
 
 // MARK: - Pro Limits
 "pro.limit.message" = "무료 한도에 도달했습니다. 무제한 이용을 위해 Pro로 업그레이드하세요.";
@@ -855,7 +856,7 @@
 "analytics.category_analysis" = "카테고리 분석";
 "analytics.no_categories" = "카테고리 데이터 없음";
 "analytics.bookmark_not_found" = "북마크를 찾을 수 없음";
-"analytics.highlights" = "🌟 주요 통계";
+"analytics.highlights" = "주요 통계";
 "analytics.most_favorited" = "최다 즐겨찾기";
 "analytics.oldest_unread" = "가장 오래된 읽지 않은 항목";
 "analytics.current_streak" = "현재 연속 기록";
@@ -866,8 +867,18 @@
 "analytics.productivity_hours" = "생산적인 시간대";
 "analytics.peak_time_template %@" = "당신은 주로 **%@** 시간에 독서를 즐깁니다.";
 "analytics.last_30_days_activity" = "최근 30일 활동";
+"analytics.last_n_days_activity %lld" = "최근 %lld일 활동";
 "analytics.most_active_day_template %@" = "가장 활발한 요일: %@";
 "analytics.overview.title" = "통계";
+"analytics.empty.title" = "아직 분석할 북마크가 없습니다";
+"analytics.empty.description" = "북마크를 저장하면 통계가 여기에 표시됩니다.";
+"analytics.refresh" = "새로고침";
+"analytics.chart.date" = "날짜";
+"analytics.chart.bookmarks" = "북마크";
+"analytics.filtered.stale.empty.title" = "오래된 북마크가 없습니다";
+"analytics.filtered.stale.empty.description" = "6개월 이상 전에 저장된 북마크가 여기에 표시됩니다.";
+"analytics.filtered.uncategorized.empty.title" = "미분류 북마크가 없습니다";
+"analytics.filtered.uncategorized.empty.description" = "모든 북마크가 카테고리에 지정되어 있습니다.";
 
 // MARK: - Developer
 "settings.developer.title" = "개발자 설정";
@@ -987,7 +998,6 @@
 "data_transfer.error.invalid_record" = "백업에 잘못되거나 중복된 레코드가 있습니다.";
 "data_transfer.error.unreadable_file" = "선택한 파일을 읽을 수 없습니다.";
 "reminders.title" = "읽기 알림";
-"reminders.settings_row" = "알림 및 일일 검토";
 "reminders.add" = "나중에 알림";
 "reminders.edit" = "알림 편집";
 "reminders.current" = "현재 알림";
@@ -1002,7 +1012,6 @@
 "reminders.open_settings" = "시스템 설정 열기";
 "reminders.permission_footer" = "알림이 꺼져 있습니다. 시스템 설정에서 켜 주세요.";
 "reminders.active_count" = "활성 북마크 알림";
-"reminders.privacy_footer" = "알림 미리보기에는 제목, 링크 또는 메모가 표시되지 않습니다.";
 "reminders.notification.title" = "저장한 내용을 다시 볼까요?";
 "reminders.notification.body" = "저장된 북마크가 기다리고 있습니다.";
 "reminders.error.permission" = "알림 권한이 필요합니다. 시스템 설정에서 활성화할 수 있습니다.";
@@ -1075,6 +1084,235 @@
 "error.limit.category_reached" = "카테고리 한도에 도달했습니다. Pro로 업그레이드하면 더 만들 수 있습니다.";
 "error.limit.pro_required" = "Pro 기능입니다. 계속하려면 업그레이드하세요.";
 
+/* Podcast audio player & async generation */
+"podcast.preparing" = "준비 중…";
+"podcast.status.queued" = "대기 중";
+"podcast.status.scripting" = "대본 작성 중";
+"podcast.status.voicing" = "음성 생성 중";
+"podcast.status.ready" = "준비 완료";
+"podcast.status.failed" = "실패";
+"podcast.retry" = "다시 시도";
+"podcast.upgrade_pro" = "Pro로 업그레이드";
+"podcast.text_only" = "텍스트 전용";
+"podcast.ready_toast" = "팟캐스트 준비 완료";
+"podcast.ready_toast.hint" = "탭하여 플레이어 열기";
+"podcast.share" = "공유";
+"podcast.player.play" = "재생";
+"podcast.player.pause" = "일시 정지";
+"podcast.player.skip_backward" = "15초 뒤로";
+"podcast.player.skip_forward" = "30초 앞으로";
+"podcast.player.speed" = "재생 속도";
+"podcast.player.progress" = "재생 위치";
+"podcast.player.progress_value %@ %@" = "%@ / %@";
+"podcast.player.elapsed %@" = "경과 시간 %@";
+"podcast.player.remaining %@" = "남은 시간 %@";
+"podcast.player.file_missing" = "이 기기에서 오디오 파일을 찾을 수 없습니다.";
+"podcast.segment.jump_hint" = "탭하여 이 시점으로 이동";
+"podcast.error.not_found" = "팟캐스트 에피소드를 찾을 수 없습니다.";
+"podcast.error.timeout" = "팟캐스트 생성 시간이 초과되었습니다. 다시 시도해 주세요.";
+"podcast.error.audio_download" = "팟캐스트 오디오를 다운로드할 수 없습니다. 다시 시도해 주세요.";
+
+/* Podcast episodes library & home card */
+"podcast.library.title" = "내 팟캐스트";
+"podcast.library.hint" = "팟캐스트 에피소드 목록을 엽니다";
+"podcast.library.empty_subtitle" = "아직 에피소드가 없습니다";
+"podcast.episode_count %lld" = "%lld개 에피소드";
+"podcast.card.preparing %lld" = "%lld개 준비 중…";
+"podcast.card.episodes_with_latest %lld %@" = "%lld개 에피소드 · 최근: %@";
+"podcast.new_episode" = "새 에피소드";
+"podcast.empty.title" = "아직 팟캐스트가 없습니다";
+"podcast.empty.subtitle" = "저장한 항목으로 두 진행자의 대화를 만들어 보세요.";
+"podcast.empty.action" = "팟캐스트 만들기";
+
+/* Podcast mini player, progress, queue, sleep timer & AirPlay */
+"podcast.mini_player.now_playing %@" = "지금 재생 중: %@";
+"podcast.mini_player.open_hint" = "전체 화면 플레이어를 열려면 탭하세요";
+"podcast.mini_player.close" = "플레이어 닫기";
+"podcast.progress.remaining_minutes %lld" = "%lld분 남음";
+"podcast.progress.finished" = "청취 완료 ✓";
+"podcast.sleep.title" = "취침 타이머";
+"podcast.sleep.minutes %lld" = "%lld분";
+"podcast.sleep.end_of_episode" = "에피소드 종료 시";
+"podcast.sleep.off" = "끄기";
+"podcast.sleep.active %@" = "취침 타이머: %@";
+"podcast.player.airplay" = "AirPlay 및 오디오 출력";
+"podcast.player.auto_next" = "다음 에피소드 자동 재생";
+"podcast.player.auto_next.on" = "켜짐";
+"podcast.player.auto_next.off" = "꺼짐";
+"podcast.player.previous_episode" = "이전 에피소드";
+"podcast.player.next_episode" = "다음 에피소드";
+"paywall.signin_prompt" = "Pro로 업그레이드하려면 먼저 계정을 만드세요";
+"paywall.legal.terms" = "이용 약관";
+"paywall.legal.privacy" = "개인정보";
+"settings.privacy_policy" = "개인정보 처리방침";
+
+/* Shared */
+"auth.signin_title" = "계정에 로그인하세요";
+"bookmarkDetail.make_podcast" = "팟캐스트 만들기";
+"bookmarkDetail.make_podcast_hint" = "이 항목이 선택된 상태로 팟캐스트 스튜디오를 엽니다";
+"common.close" = "닫기";
+
+/* Paywall */
+"paywall.action.restore" = "복원";
+"paywall.action.retry" = "다시 시도";
+"paywall.badge.best_value" = "최고의 가치";
+"paywall.badge.save_percent %lld" = "%lld%% 할인";
+"paywall.badge.trial_days %lld" = "%lld일 무료";
+"paywall.benefit.ai_podcast.subtitle" = "저장한 콘텐츠를 두 진행자의 짧은 에피소드로 들어보세요.";
+"paywall.benefit.ai_podcast.title" = "AI 팟캐스트";
+"paywall.benefit.ai_summaries.subtitle" = "글, 동영상, PDF의 핵심을 몇 초 만에 확인하세요.";
+"paywall.benefit.ai_summaries.title" = "AI 요약";
+"paywall.benefit.sync.subtitle" = "모든 기기에서 보관함이 최신 상태로 유지됩니다.";
+"paywall.benefit.sync.title" = "iPhone과 iPad 간 동기화";
+"paywall.benefit.unlimited.subtitle" = "저장, 카테고리, 문서에 제한이 없습니다.";
+"paywall.benefit.unlimited.title" = "무제한 저장 및 카테고리";
+"paywall.billing.auto_renew %@ %@" = "%@/%@, 해지할 때까지 자동으로 갱신됩니다.";
+"paywall.billing.cancel_anytime" = "언제든지 해지할 수 있습니다.";
+"paywall.billing.lifetime %@" = "1회 결제.";
+"paywall.billing.trial_subscription %lld %@ %@" = "%lld일 무료, 이후 %@/%@. 해지할 때까지 자동으로 갱신됩니다.";
+"paywall.cta.buy_lifetime" = "계속";
+"paywall.cta.continue_annual" = "계속";
+"paywall.cta.continue_monthly" = "계속";
+"paywall.cta.continue_pro" = "계속";
+"paywall.cta.start_trial" = "무료 체험 시작";
+"paywall.error.load_failed" = "요금제를 불러올 수 없습니다. 다시 시도해 주세요.";
+"paywall.error.no_plans" = "현재 이용 가능한 구독 요금제가 없습니다.";
+"paywall.error.purchase_failed" = "구매를 완료할 수 없습니다. 다시 시도해 주세요.";
+"paywall.error.restore_failed" = "구매 내역을 복원할 수 없습니다. 다시 시도해 주세요.";
+"paywall.loading_plans" = "요금제 불러오는 중";
+"paywall.period.day_short" = "일";
+"paywall.period.month_short" = "월";
+"paywall.period.week_short" = "주";
+"paywall.period.year_short" = "년";
+"paywall.plan.annual" = "연간";
+"paywall.plan.lifetime" = "평생";
+"paywall.plan.lifetime_subtitle" = "1회 결제";
+"paywall.plan.monthly" = "월간";
+"paywall.plan.monthly_subtitle" = "언제든지 해지 가능";
+"paywall.plan.per_month %@" = "월 %@";
+"paywall.plan.period_label.month" = "매월";
+"paywall.plan.period_label.once" = "1회";
+"paywall.plan.period_label.year" = "매년";
+"paywall.plan.pro" = "Pro";
+"paywall.preview.item_1" = "M5 MacBook 리뷰";
+"paywall.preview.item_2" = "SwiftUI 리스트 팁";
+"paywall.preview.item_3" = "생산성 앱";
+"paywall.preview.podcast_meta" = "출처 5개 · 6분";
+"paywall.preview.podcast_title" = "이번 주 읽을거리";
+"paywall.preview.summary_1" = "핵심 내용을 한 문장으로";
+"paywall.preview.summary_2" = "주요 내용을 항목별로";
+"paywall.preview.summary_3" = "읽을 가치가 있는지 확인";
+"paywall.preview.summary_label" = "AI 요약";
+"paywall.reason.ai_summary.subtitle" = "글, 동영상, PDF의 핵심을 한 화면에서 확인하세요.";
+"paywall.reason.ai_summary.title" = "긴 글을 몇 초 만에 요약";
+"paywall.reason.bookmark_limit.subtitle" = "무료 요금제의 저장 한도에 도달했습니다.";
+"paywall.reason.bookmark_limit.title" = "제한 없이 저장하세요";
+"paywall.reason.category_limit.subtitle" = "무료 요금제의 카테고리 한도에 도달했습니다.";
+"paywall.reason.category_limit.title" = "무제한 카테고리";
+"paywall.reason.document.subtitle" = "PDF와 이미지에서 텍스트를 추출해 검색하고 요약하세요.";
+"paywall.reason.document.title" = "문서도 함께 저장하세요";
+"paywall.reason.general.subtitle" = "저장한 모든 것을 제대로 활용하세요.";
+"paywall.reason.general.title" = "저장하고. 요약하고. 듣고.";
+"paywall.reason.ocr.subtitle" = "PDF와 이미지에서 텍스트를 추출해 검색하고 요약하세요.";
+"paywall.reason.ocr.title" = "모든 이미지에서 텍스트를 추출하세요";
+"paywall.reason.podcast.subtitle" = "선택한 콘텐츠가 두 진행자의 짧은 에피소드로 바뀝니다.";
+"paywall.reason.podcast.title" = "읽기 목록을 팟캐스트로 바꿔보세요";
+"paywall.reason.sync.subtitle" = "iPhone과 iPad를 항상 동기화하세요.";
+"paywall.reason.sync.title" = "모든 기기에서 하나의 보관함";
+"paywall.restore.not_found_message" = "이 Apple ID에서 활성화된 Pro 구독을 찾을 수 없습니다.";
+"paywall.restore.not_found_title" = "활성 구독을 찾을 수 없음";
+"paywall.scroll_hint" = "모든 기능 보기";
+"paywall.success.welcome_title" = "Pro에 오신 것을 환영합니다";
+"paywall.timeline.day_n %lld" = "%lld일 차";
+"paywall.timeline.full_access" = "모든 Pro 기능이 활성화됩니다";
+"paywall.timeline.reminder" = "알림을 보내드립니다";
+"paywall.timeline.title" = "무료 체험 진행 방식";
+"paywall.timeline.today" = "오늘";
+"paywall.timeline.two_days_before" = "종료 2일 전";
+
+/* Onboarding */
+"onboarding.progress %lld %lld" = "%lld/%lld단계";
+"onboarding.v2.podcast.subtitle" = "선택한 콘텐츠가 두 진행자의 짧은 팟캐스트 에피소드로 바뀝니다.";
+"onboarding.v2.podcast.title" = "저장한 콘텐츠를 이동 중에 들어보세요";
+"onboarding.v2.share.saved" = "저장됨";
+"onboarding.v2.share.subtitle" = "Safari, YouTube, X, Instagram에서 공유를 탭하고 Link Bookmark를 선택하세요.";
+"onboarding.v2.share.tip" = "보이지 않나요? 공유 메뉴의 더 보기에서 추가하세요.";
+"onboarding.v2.share.title" = "어떤 앱에서든 한 번의 탭으로 저장";
+"onboarding.v2.summary.subtitle" = "AI 요약으로 읽을 가치가 있는지 바로 알 수 있습니다.";
+"onboarding.v2.summary.title" = "긴 글을 몇 초 만에 요약";
+"onboarding.v2.welcome.subtitle" = "링크, 동영상, 글을 저장하고 멈춘 곳부터 이어서 보세요.";
+"onboarding.v2.welcome.title" = "읽는 모든 것을 한곳에";
+
+/* Podcast studio & hero card */
+"podcast.confirmation.done" = "완료";
+"podcast.confirmation.go_to_episodes" = "내 팟캐스트로 이동";
+"podcast.confirmation.subtitle" = "보통 2~4분 정도 걸립니다. 준비되면 알려드리겠습니다.";
+"podcast.confirmation.title" = "팟캐스트를 준비하고 있습니다";
+"podcast.error.trial_used" = "이번 달 무료 체험을 이미 사용했습니다. 무제한 팟캐스트를 이용하려면 Pro로 업그레이드하세요.";
+"podcast.hero.create" = "팟캐스트 만들기";
+"podcast.hero.create_hint" = "팟캐스트 스튜디오를 엽니다";
+"podcast.hero.free_trial_badge" = "무료 체험 1회";
+"podcast.hero.hide" = "숨기기";
+"podcast.hero.my_podcasts_count %lld" = "내 팟캐스트 · %lld";
+"podcast.hero.my_podcasts_hint" = "팟캐스트 에피소드 목록을 엽니다";
+"podcast.hero.show_featured" = "추천 카드 표시";
+"podcast.hero.stage_preparing %@" = "%@…";
+"podcast.hero.subtitle" = "선택한 콘텐츠를 짧은 팟캐스트로 만들어 보세요.";
+"podcast.hero.title" = "저장한 콘텐츠 듣기";
+"podcast.minutes_short %lld" = "%lld분";
+"podcast.settings.expand_hint" = "에피소드 스타일, 길이, 언어 설정을 펼치거나 접습니다";
+"podcast.sources.already_selected_toast" = "최신 콘텐츠가 이미 선택되어 있습니다";
+"podcast.sources.clear_filter" = "필터 지우기";
+"podcast.sources.context_add_latest_five" = "이 카테고리의 최신 콘텐츠 5개 추가";
+"podcast.sources.empty_hint" = "최대 5개까지 선택하세요";
+"podcast.sources.empty_library_subtitle" = "먼저 북마크를 저장하면 팟캐스트로 만들 수 있습니다.";
+"podcast.sources.empty_library_title" = "아직 저장한 콘텐츠가 없습니다";
+"podcast.sources.empty_results_subtitle" = "다른 검색어를 입력하거나 적용된 필터를 지워보세요.";
+"podcast.sources.empty_results_title" = "일치하는 콘텐츠가 없습니다";
+"podcast.sources.filter.all" = "전체";
+"podcast.sources.limit_partial_added %lld" = "5개 한도 도달 · %lld개 추가됨";
+"podcast.sources.limited_content" = "제한된 콘텐츠";
+"podcast.sources.max_limit_toast" = "최대 5개까지 선택할 수 있습니다";
+"podcast.sources.not_selected_value" = "선택 안 됨";
+"podcast.sources.other_group" = "기타";
+"podcast.sources.remove_format %@" = "%@ 제거";
+"podcast.sources.search_clear" = "검색어 지우기";
+"podcast.sources.search_placeholder" = "제목, 도메인, 메모 검색";
+"podcast.sources.see_all_count %lld" = "전체 보기(%lld)";
+"podcast.sources.select_latest_five" = "최신 5개 선택";
+"podcast.sources.selected_count_a11y %lld %lld" = "%2$lld개 중 %1$lld개 선택됨";
+"podcast.sources.selected_value" = "선택됨";
+"podcast.sources.show_less" = "간략히 보기";
+"podcast.studio.create_with_pro" = "Pro로 만들기";
+"podcast.studio.duration_pro_only" = "10분 길이는 Pro에서 사용할 수 있습니다";
+"podcast.studio.reason.max_five" = "최대 5개까지 선택할 수 있습니다";
+"podcast.studio.reason.min_one" = "하나 이상의 콘텐츠를 선택하세요";
+"podcast.studio.trial_note %lld" = "무료 체험 · 최대 %lld분";
+
+/* Notification primer */
+"primer.notifications.title" = "알림을 받아보시겠어요?";
+"primer.notifications.subtitle" = "정말 도움이 될 때만 알려드려요.";
+"primer.notifications.point_podcast" = "팟캐스트가 준비되면 알림";
+"primer.notifications.point_reminder" = "저장한 콘텐츠 읽기 알림";
+"primer.notifications.point_quiet" = "광고도, 불필요한 알림도 없어요";
+"primer.notifications.allow" = "알림 켜기";
+"primer.notifications.later" = "나중에";
+
+/* Server errors & language names */
+"auth.error.invalid_url" = "서버 주소가 올바르지 않습니다.";
+"auth.error.no_data" = "서버에서 데이터를 받지 못했습니다. 다시 시도해 주세요.";
+"auth.error.decoding" = "서버 응답을 읽을 수 없습니다. 다시 시도해 주세요.";
+"auth.error.unauthorized" = "로그인을 확인할 수 없습니다. 다시 로그인해 주세요.";
+"auth.error.forbidden" = "이 작업을 수행할 권한이 없습니다.";
+"settings.language.german" = "독일어";
+"settings.language.german_desc" = "독일어 인터페이스 사용";
+"settings.language.simplified_chinese" = "중국어(간체)";
+"settings.language.simplified_chinese_desc" = "중국어(간체) 인터페이스 사용";
+"settings.language.traditional_chinese" = "중국어(번체)";
+"settings.language.traditional_chinese_desc" = "중국어(번체) 인터페이스 사용";
+"settings.language.arabic" = "아랍어";
+"settings.language.arabic_desc" = "아랍어 인터페이스 사용";
+
 /* Browser extension QR pairing */
 "browser_pair.title" = "브라우저 연결";
 "browser_pair.scan_hint" = "컴퓨터의 Social Bookmark 확장 프로그램에 표시된 QR 코드를 스캔하세요.";
@@ -1092,21 +1330,168 @@
 "browser_pair.error.mismatch" = "이 코드는 세션과 일치하지 않습니다. 다시 스캔하세요.";
 "browser_pair.error.not_signed_in" = "브라우저를 연결하려면 먼저 앱에 로그인하세요.";
 
-// Podcast audio
-"podcast.audio.title" = "오디오 에피소드";
-"podcast.audio.create" = "오디오 에피소드 만들기";
-"podcast.audio.create_hint" = "대본을 기기에서 두 가지 목소리로 읽어 줍니다. 인터넷이 필요 없습니다.";
-"podcast.audio.rendering" = "오디오 준비 중…";
-"podcast.audio.play" = "재생";
-"podcast.audio.pause" = "일시정지";
-"podcast.audio.share" = "오디오 공유 / 저장";
-"podcast.audio.share_hint" = "메시지로 보내거나 ‘파일에 저장’으로 휴대폰에 보관하세요.";
-"podcast.audio.error.no_voice" = "이 언어의 음성이 설치되어 있지 않습니다. 설정 > 손쉬운 사용 > 음성 콘텐츠에서 다운로드할 수 있습니다.";
-"podcast.audio.error.failed" = "오디오 파일을 만들 수 없습니다. 다시 시도해 주세요.";
-"podcast.share_transcript" = "대본 공유";
+/* Connected browsers */
+"browser_pair.connected.title" = "연결된 브라우저";
+"browser_pair.connected.empty" = "연결된 브라우저가 없습니다.";
+"browser_pair.connected.footer" = "제거한 브라우저는 즉시 로그아웃됩니다. 다시 연결하려면 QR 코드를 다시 스캔하세요.";
+"browser_pair.connected.remove" = "제거";
+"browser_pair.connected.remove_title" = "브라우저 제거";
+"browser_pair.connected.remove_message %@" = "%@에서 로그아웃됩니다.";
+"browser_pair.connected.last_used %@" = "마지막 사용 %@";
+"browser_pair.connected.connected_at %@" = "연결됨 %@";
 
-// Podcast background generation
-"podcast.generating.title" = "팟캐스트를 만드는 중…";
-"podcast.generating.hint" = "앱을 나가도 됩니다. 준비되면 알림을 보내 드릴게요.";
-"podcast.notification.ready.title" = "팟캐스트가 준비되었습니다 🎧";
-"podcast.notification.failed.title" = "팟캐스트를 만들 수 없습니다";
+/* Podcast Player UX-Perf-01 */
+"podcast.player.source_count %lld" = "출처 %lld개";
+"podcast.transcript.jump_to_current" = "현재 위치로 이동";
+
+/* UI-Polish-01 */
+"common.just_now" = "방금";
+"addBookmark.status.post_fetched" = "게시물 콘텐츠를 가져왔습니다";
+"addBookmark.status.article_fetched" = "아티클 콘텐츠를 가져왔습니다";
+"addBookmark.preview.post" = "게시물 미리보기";
+"addBookmark.preview.article" = "아티클 미리보기";
+"addBookmark.preview.read_more" = "더 보기";
+"addBookmark.preview.show_less" = "접기";
+"podcast.confirmation.ready_title" = "팟캐스트가 준비되었습니다";
+"podcast.confirmation.ready_subtitle" = "지금 바로 들을 수 있습니다.";
+"podcast.confirmation.listen" = "듣기";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "읽지 않은 항목이 1개 있습니다.";
+"notifications.daily.body_many" = "읽지 않은 항목이 %lld개 있습니다. 가장 오래된 것부터 시작해 보세요.";
+"notifications.daily.titled_one" = "“%@” 항목이 기다리고 있습니다.";
+"notifications.daily.titled_many" = "“%@” 외 %lld개가 기다리고 있습니다.";
+"notifications.weekly.title" = "이번 주 저장한 링크";
+"notifications.weekly.body" = "이번 주 저장: %lld개. 읽지 않음: %lld개.";
+"notifications.action.snooze_hour" = "1시간 후 알림";
+"notifications.action.snooze_tomorrow" = "내일 알림";
+"notifications.status.off" = "꺼짐";
+"notifications.settings_footer" = "어떤 알림을 언제 받을지 선택하세요.";
+"notifications.section.kinds" = "받을 알림";
+"notifications.kinds_footer" = "읽을 항목이 없으면 읽기 알림이 멈추고, 앱을 열지 않으면 점점 줄어듭니다.";
+"notifications.kind.reminders" = "북마크 알림";
+"notifications.kind.reminders_detail" = "북마크에 직접 설정한 알림";
+"notifications.kind.daily" = "매일 읽기";
+"notifications.kind.daily_detail" = "읽지 않은 항목을 선택한 시간에";
+"notifications.kind.podcast" = "팟캐스트 준비 완료";
+"notifications.kind.podcast_detail" = "만든 에피소드가 완성되면";
+"notifications.kind.weekly" = "주간 요약";
+"notifications.kind.weekly_detail" = "저장한 항목과 읽지 않은 항목, 일요일 저녁";
+"notifications.kind.news" = "제품 소식";
+"notifications.kind.news_footer" = "새로운 기능과 혜택에 관한 소식을 가끔 보냅니다. 직접 켜기 전에는 꺼져 있으며 언제든지 여기에서 끌 수 있습니다.";
+"notifications.quiet.toggle" = "방해 금지 시간";
+"notifications.quiet.start" = "시작";
+"notifications.quiet.end" = "종료";
+"notifications.quiet.footer" = "주간 요약은 방해 금지 시간이 끝난 뒤에 오고, 팟캐스트 알림은 소리 없이 옵니다. 북마크 알림과 매일 읽기는 선택한 시간에 그대로 옵니다.";
+"notifications.limit" = "하루 최대 알림";
+"notifications.limit_footer" = "직접 설정한 알림은 항상 오며 한도에 포함됩니다. 매일 읽기와 주간 요약은 남은 만큼만 사용합니다.";
+"notifications.titles" = "제목 표시";
+"notifications.titles_footer" = "제목이 잠금 화면에 보일 수 있습니다. 꺼져 있으면 알림에 제목, 링크, 메모가 포함되지 않습니다.";
+"notifications.denied.title" = "알림이 꺼져 있습니다";
+"notifications.recovery.podcast" = "알림이 꺼져 있어 이 에피소드가 준비되어도 알려 드릴 수 없습니다.";
+"settings.feedback" = "의견 보내기";
+"settings.feedback.copy" = "주소 복사";
+"settings.feedback.no_mail" = "이 기기에 설정된 메일 앱이 없습니다. %@(으)로 메일을 보내 주세요.";
+
+/* Notification primer */
+"primer.notifications.title" = "알림을 받아보시겠어요?";
+"primer.notifications.subtitle" = "정말 도움이 될 때만 알려드려요.";
+"primer.notifications.point_podcast" = "팟캐스트가 준비되면 알림";
+"primer.notifications.point_reminder" = "저장한 콘텐츠 읽기 알림";
+"primer.notifications.point_quiet" = "광고도, 불필요한 알림도 없어요";
+"primer.notifications.allow" = "알림 켜기";
+"primer.notifications.later" = "나중에";
+
+// Onboarding v3
+"onboarding.v3.progress %lld %lld" = "%2$lld단계 중 %1$lld단계";
+"onboarding.v3.back" = "뒤로";
+"onboarding.v3.welcome.title" = "저장한 것을 다시는 잃어버리지 마세요";
+"onboarding.v3.welcome.subtitle" = "AI, 금융, 자기계발을 위해 저장한 콘텐츠를 꾸준한 습관으로 만들어 봐요. 짧은 질문 세 가지로 시작합니다.";
+"onboarding.v3.welcome.start" = "시작하기";
+"onboarding.v3.welcome.old_1" = "YouTube, 4개월 전";
+"onboarding.v3.welcome.old_2" = "Instagram, 6주 전";
+"onboarding.v3.welcome.today %@" = "오늘 %@에 읽을 준비 완료";
+"onboarding.v3.sources.title" = "주로 어디에서 저장하나요?";
+"onboarding.v3.sources.subtitle" = "여러 개를 선택할 수 있어요.";
+"onboarding.v3.sources.web" = "웹사이트";
+"onboarding.v3.problem.title" = "저장한 뒤에는 어떻게 되나요?";
+"onboarding.v3.problem.subtitle" = "가장 가까운 것을 골라 주세요.";
+"onboarding.v3.problem.forget" = "잊어버려요";
+"onboarding.v3.problem.forget.reply" = "잊지 않게 알려 드릴게요. 이제 끝까지 읽을 차례예요.";
+"onboarding.v3.problem.forget.promise" = "이제 저장한 것을 잊지 않아요.";
+"onboarding.v3.problem.find" = "나중에 찾을 수가 없어요";
+"onboarding.v3.problem.find.reply" = "한 번의 검색으로 모두 찾을 수 있어요. 이제 끝까지 읽을 차례예요.";
+"onboarding.v3.problem.find.promise" = "찾는 모든 것이 한곳에 있어요.";
+"onboarding.v3.problem.time" = "읽을 시간이 없어요";
+"onboarding.v3.problem.time.reply" = "그럼 짧게 줄이거나 들려 드릴게요.";
+"onboarding.v3.problem.time.promise" = "바쁜 날에도 지킬 수 있는 습관이에요.";
+"onboarding.v3.problem.scattered" = "여기저기 흩어져 있어요";
+"onboarding.v3.problem.scattered.reply" = "하나의 목록으로 모아 드릴게요. 이제 끝까지 읽을 차례예요.";
+"onboarding.v3.problem.scattered.promise" = "흩어진 저장 항목을 하나의 목록으로.";
+"onboarding.v3.mode.title" = "어떤 방식이 가장 편한가요?";
+"onboarding.v3.mode.read" = "읽기";
+"onboarding.v3.mode.read.detail" = "방해 없이 하나씩";
+"onboarding.v3.mode.summary" = "요약 보기";
+"onboarding.v3.mode.summary.detail" = "핵심부터, 가치가 있으면 전체를";
+"onboarding.v3.mode.listen" = "듣기";
+"onboarding.v3.mode.listen.detail" = "이동 중에 짧은 팟캐스트로";
+"onboarding.v3.save.title" = "첫 저장을 해 볼까요";
+"onboarding.v3.save.subtitle" = "오늘은 무엇을 읽고 싶나요?";
+"onboarding.v3.save.placeholder" = "또는 내 링크 붙여넣기";
+"onboarding.v3.save.link" = "이 링크 저장";
+"onboarding.v3.save.invalid" = "링크가 아닌 것 같아요. 주소를 확인해 주세요.";
+"onboarding.v3.save.saved" = "저장됨";
+"onboarding.v3.save.link_note" = "라이브러리에서 기다리고 있을게요.";
+"onboarding.v3.starter.ai.topic" = "AI";
+"onboarding.v3.starter.ai.title" = "AI에게 더 좋은 답을 얻는 법";
+"onboarding.v3.starter.ai.point1" = "맥락을 알려 주세요. 누구를 위한 것인지, 왜 필요한지 적어 보세요.";
+"onboarding.v3.starter.ai.point2" = "원하는 형식을 짧은 예시로 보여 주세요.";
+"onboarding.v3.starter.ai.point3" = "중요한 정보는 출처에서 확인하세요. AI도 틀릴 수 있어요.";
+"onboarding.v3.starter.finance.topic" = "금융";
+"onboarding.v3.starter.finance.title" = "복리는 어떻게 작동할까?";
+"onboarding.v3.starter.finance.point1" = "수익이 원금에 더해지고, 다음 수익은 더 커진 금액을 기준으로 계산돼요.";
+"onboarding.v3.starter.finance.point2" = "효과를 키우는 것은 무엇보다 시간이에요.";
+"onboarding.v3.starter.finance.point3" = "빚도 마찬가지예요. 내지 않은 이자에 또 이자가 붙어요.";
+"onboarding.v3.starter.growth.topic" = "자기계발";
+"onboarding.v3.starter.growth.title" = "우리는 왜 미룰까?";
+"onboarding.v3.starter.growth.point1" = "미루기는 게으름이 아니라, 힘든 감정을 피하려는 경우가 많아요.";
+"onboarding.v3.starter.growth.point2" = "큰일은 2분이면 되는 첫 단계로 나눠 보세요.";
+"onboarding.v3.starter.growth.point3" = "자책하기보다 너그럽게 대하면 다시 시작하기 쉬워져요.";
+"onboarding.v3.share.title" = "두 번의 탭으로 저장";
+"onboarding.v3.share.subtitle %@" = "%@에서 공유를 탭한 다음 Link Bookmark를 선택하세요. 여기서 해 볼 수 있어요.";
+"onboarding.v3.share.messages" = "메시지";
+"onboarding.v3.share.mail" = "Mail";
+"onboarding.v3.share.notes" = "메모";
+"onboarding.v3.share.done" = "저장 완료, 이게 전부예요";
+"onboarding.v3.share.tip" = "보이지 않으면 공유 메뉴의 더 보기에서 추가하세요.";
+"onboarding.v3.hour.title" = "하루 중 언제가 나만의 시간인가요?";
+"onboarding.v3.hour.subtitle" = "그 시간에 알림을 한 번 보내요. 읽을 것이 없으면 보내지 않아요.";
+"onboarding.v3.hour.morning" = "아침 커피";
+"onboarding.v3.hour.noon" = "점심시간";
+"onboarding.v3.hour.evening" = "퇴근길";
+"onboarding.v3.hour.night" = "잠들기 전";
+"onboarding.v3.hour.accept %@" = "%@에 알림 받기";
+"onboarding.v3.hour.decline" = "알림 받지 않기";
+"onboarding.v3.plan.title" = "계획이 준비됐어요";
+"onboarding.v3.plan.every_day" = "매일";
+"onboarding.v3.plan.reminder_on" = "매일 이 시간에 알림 한 번";
+"onboarding.v3.plan.reminder_off" = "알림이 꺼져 있어요. 설정에서 켤 수 있어요.";
+"onboarding.v3.plan.sources" = "저장하는 곳";
+"onboarding.v3.plan.mode" = "읽는 방식";
+"onboarding.v3.plan.first_save" = "첫 저장";
+"onboarding.v3.plan.accept" = "좋아요";
+"onboarding.v3.promise.title" = "나와의 약속";
+"onboarding.v3.promise.name" = "이름";
+"onboarding.v3.promise.name_placeholder" = "이름을 입력하세요";
+"onboarding.v3.promise.text" = "저장한 것을 잊히게 두지 않겠습니다. 매일 하나씩 시간을 내겠습니다.";
+"onboarding.v3.promise.text_time %@" = "저장한 것을 잊히게 두지 않겠습니다. 매일 %@에 하나씩 시간을 내겠습니다.";
+"onboarding.v3.promise.draw_here" = "손가락으로 서명하세요";
+"onboarding.v3.promise.clear" = "지우기";
+"onboarding.v3.promise.sign" = "약속합니다";
+"onboarding.v3.promise.hold" = "서명 대신 길게 누르기";
+"onboarding.v3.promise.stamp" = "약속 완료";
+"onboarding.v3.promise.footnote" = "이름과 서명은 저장되거나 전송되지 않습니다. 자신과의 약속일 뿐, 법적 문서가 아닙니다.";
+
+// Podcast sharing
+"podcast.audio.share" = "오디오 공유 / 저장";
+"podcast.share_transcript" = "대본 공유";

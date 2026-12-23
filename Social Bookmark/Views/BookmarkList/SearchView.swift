@@ -12,6 +12,7 @@ struct SearchView: View {
     @Binding var searchText: String
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedScope: SearchScope = .all
     
     // MARK: - Optimized Search State
@@ -218,7 +219,9 @@ struct SearchView: View {
                 // Source shortcuts
                 sourceShortcutsSection
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
+            .containerRelativeFrame(.horizontal)
         }
     }
     
@@ -239,7 +242,7 @@ struct SearchView: View {
                 .foregroundStyle(.blue)
             }
             
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))], spacing: 8) {
+            FlowLayout(spacing: 8) {
                 ForEach(recentSearches, id: \.self) { search in
                     RecentSearchChip(text: search) {
                         searchText = search
@@ -256,7 +259,7 @@ struct SearchView: View {
             Text(LanguageManager.shared.localized("search.popular_tags"))
                 .font(.headline)
             
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 8) {
+            FlowLayout(spacing: 8) {
                 ForEach(cachedPopularTags, id: \.self) { tag in
                     TagChip(tag: tag) {
                         searchText = tag
@@ -274,17 +277,34 @@ struct SearchView: View {
             Text(LanguageManager.shared.localized("search.browse_by_source"))
                 .font(.headline)
             
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(BookmarkSource.allCases) { source in
-                    let count = viewModel.bookmarkSourceCount(for: source )
-                    if count > 0 {
-                        SourceShortcutCard(source: source, count: count) {
-                            searchText = source.displayName
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 12) {
+                    ForEach(BookmarkSource.allCases) { source in
+                        let count = viewModel.bookmarkSourceCount(for: source)
+                        if count > 0 {
+                            SourceShortcutCard(source: source, count: count) {
+                                searchText = source.displayName
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.flexible()), GridItem(.flexible())],
+                    spacing: 12
+                ) {
+                    ForEach(BookmarkSource.allCases) { source in
+                        let count = viewModel.bookmarkSourceCount(for: source)
+                        if count > 0 {
+                            SourceShortcutCard(source: source, count: count) {
+                                searchText = source.displayName
+                            }
                         }
                     }
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     // MARK: - No Results View
@@ -376,6 +396,8 @@ private struct RecentSearchChip: View {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.caption)
                 Text(text)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
@@ -399,6 +421,8 @@ private struct TagChip: View {
                 Image(systemName: "tag.fill")
                     .font(.caption2)
                 Text(tag)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
@@ -418,29 +442,37 @@ struct SourceShortcutCard: View {
     let count: Int
     let action: () -> Void
     
+    @ScaledMetric(relativeTo: .body) private var rawIconBoxSize: CGFloat = 34
+    
+    private var iconBoxSize: CGFloat {
+        min(rawIconBoxSize, 48)
+    }
+    
     var body: some View {
         Button(action: action) {
-            HStack {
-                Text(source.emoji)
-                    .font(.title2)
+            HStack(spacing: 12) {
+                SourceIconView(source: source, size: iconBoxSize)
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(source.displayName)
                         .font(.subheadline)
                         .fontWeight(.medium)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     
                     Text("\(count)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
-            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
             .background(Color(.secondarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -459,8 +491,7 @@ struct SearchResultRow: View {
         VStack(alignment: .leading, spacing: 8) {
             // Title row
             HStack(spacing: 8) {
-                Text(bookmark.source.emoji)
-                    .font(.caption)
+                SourceIconView(source: bookmark.source, size: 16)
                 
                 Text(bookmark.title)
                     .font(.subheadline)
@@ -531,8 +562,13 @@ struct SearchResultRow: View {
     private var metaInfoView: some View {
         HStack(spacing: 6) {
             Text(bookmark.source.displayName)
+                .lineLimit(1)
             Text("•")
+                .lineLimit(1)
+                .fixedSize()
             Text(bookmark.relativeDate)
+                .lineLimit(1)
+                .fixedSize()
         }
         .font(.caption2)
         .foregroundStyle(.tertiary)

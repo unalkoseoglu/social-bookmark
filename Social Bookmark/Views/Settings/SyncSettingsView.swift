@@ -43,7 +43,7 @@ struct SyncSettingsView: View {
             calculateCacheSize()
         }
         .sheet(isPresented: $showingPaywall) {
-            PaywallView()
+            PaywallView(reason: .sync)
         }
     }
     

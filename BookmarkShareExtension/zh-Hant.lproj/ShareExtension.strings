@@ -78,3 +78,7 @@
 
 "extension.error.save_title" = "儲存失敗";
 "extension.error.save_failed" = "無法儲存書籤。您現有的資料未被變更，請再試一次。";
+"extension.error.limit_title" = "已達到儲存上限";
+"extension.error.bookmark_limit" = "免費方案最多支援 50 個書籤。請升級至 Pro 或在 App 中刪除舊書籤。";
+"extension.limit.open_app_pro" = "在 App 中升級至 Pro";
+"extension.limit.queued_feedback" = "你的書籤已暫存，升級至 Pro 後將自動加入。";

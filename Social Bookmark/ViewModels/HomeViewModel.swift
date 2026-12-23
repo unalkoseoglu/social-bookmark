@@ -25,6 +25,11 @@ final class HomeViewModel {
     private(set) var categories: [Category] = []
     private(set) var isLoading = false
     var errorMessage: String?
+    var isSessionExpiredError = false
+    var offlineNoticeMessage: String?
+    @ObservationIgnored private var offlineNoticeTask: Task<Void, Never>?
+    
+    static let recentDisplayLimit = 6
     
     let bookmarkRepository: BookmarkRepositoryProtocol
     let categoryRepository: CategoryRepositoryProtocol
@@ -148,9 +153,27 @@ final class HomeViewModel {
             }
     }
     
-    /// Rastgele 3 kayıt (keşif için, Safe for Display)
+    /// Son Eklenenler bölümünde gösterilen kayıt ID'leri (en fazla 6)
+    var recentDisplayedBookmarkIDs: Set<UUID> {
+        Set(
+            recentBookmarks
+                .filter { $0.modelContext != nil }
+                .prefix(Self.recentDisplayLimit)
+                .map(\.id)
+        )
+    }
+
+    /// Rastgele keşif için aday kayıtlar (Son Eklenenler'de görünenler hariç)
+    private var randomDiscoveryPool: [Bookmark] {
+        let recentIDs = recentDisplayedBookmarkIDs
+        return bookmarks.filter { $0.modelContext != nil && !recentIDs.contains($0.id) }
+    }
+
+    /// Rastgele 3 kayıt (keşif için, Safe for Display — Son Eklenenler'i tekrar etmez)
     var randomDisplayBookmarks: [BookmarkDisplayModel] {
-        randomBookmarkIDs
+        let recentIDs = recentDisplayedBookmarkIDs
+        return randomBookmarkIDs
+            .filter { !recentIDs.contains($0) }
             .compactMap { id in bookmarks.first { $0.id == id } }
             .filter { $0.modelContext != nil }
             .map { bookmark in
@@ -158,9 +181,9 @@ final class HomeViewModel {
             }
     }
 
-    /// Rastgele 3 kaydı yeniden seç
+    /// Rastgele 3 kaydı yeniden seç (Son Eklenenler'de görünenleri hariç tutar)
     func shuffleRandomBookmarks() {
-        randomBookmarkIDs = bookmarks.shuffled().prefix(3).map { $0.id }
+        randomBookmarkIDs = randomDiscoveryPool.shuffled().prefix(3).map(\.id)
     }
 
     /// Son eklenen bookmarklar
@@ -202,6 +225,8 @@ final class HomeViewModel {
             queue: .main
         ) { [weak self] _ in
             Logger.app.logDebug("🔄 [HomeViewModel] Sync completed, refreshing data...")
+            self?.offlineNoticeTask?.cancel()
+            self?.offlineNoticeMessage = nil
             self?.loadData()
         }
         
@@ -260,9 +285,14 @@ final class HomeViewModel {
             Logger.app.logWarning("⚠️ [HomeViewModel] Sync failed notification received")
             // The server refuses saves past the free plan's limits; say so instead of a generic failure.
             if let limitError = notification.object as? UsageLimitError {
+                self?.isSessionExpiredError = false
                 self?.errorMessage = limitError.localizedDescription
+            } else if Self.isOfflineOrNetworkError(notification.object) {
+                Logger.app.logDebug("📡 [HomeViewModel] Sync deferred due to offline/network error")
+                self?.showOfflineSyncNotice()
             } else {
-                self?.errorMessage = String(localized: "error.sync_failed")
+                self?.isSessionExpiredError = false
+                self?.errorMessage = LanguageManager.shared.localized("error.sync_failed")
             }
         }
 
@@ -271,7 +301,8 @@ final class HomeViewModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.errorMessage = String(localized: "sync.error.session_expired")
+            self?.isSessionExpiredError = true
+            self?.errorMessage = LanguageManager.shared.localized("auth.error.session_expired")
         }
         
         NotificationCenter.default.addObserver(
@@ -345,6 +376,7 @@ final class HomeViewModel {
             loadCategories()
         } catch {
             Logger.app.error("❌ [HomeViewModel] Add category failed: \(error.localizedDescription)")
+            isSessionExpiredError = false
             errorMessage = error.localizedDescription
         }
     }
@@ -427,6 +459,13 @@ final class HomeViewModel {
         loadBookmarks()
     }
 
+    /// Bildirimdeki "Okundu" düğmesi: uygulama yalnız bunun için arka planda açılmış olabilir.
+    func markRead(id: UUID) {
+        loadBookmarks()
+        guard let bookmark = bookmark(with: id), !bookmark.isRead else { return }
+        toggleRead(bookmark)
+    }
+
     func assignBookmark(_ bookmark: Bookmark, to categoryID: UUID?) {
         bookmark.categoryId = categoryID
         bookmarkRepository.update(bookmark)
@@ -469,9 +508,15 @@ final class HomeViewModel {
         }
 
         ReminderService.shared.pruneReminders(validBookmarkIDs: Set(bookmarks.map(\.id)))
+        ReminderService.shared.updateContent(bookmarks.map {
+            .init(id: $0.id, title: $0.title, createdAt: $0.createdAt, isRead: $0.isRead)
+        })
         
-        // Rastgele keşif: ilk yüklemede veya mevcut seçim geçersiz kaldıysa yeniden seç
-        if randomBookmarkIDs.isEmpty || !randomBookmarkIDs.contains(where: { id in bookmarks.contains { $0.id == id } }) {
+        // Rastgele keşif: ilk yüklemede veya mevcut seçim geçersiz/eksik kaldıysa yeniden seç
+        let poolIDs = Set(randomDiscoveryPool.map(\.id))
+        let targetCount = min(3, poolIDs.count)
+        let validCurrent = randomBookmarkIDs.filter { poolIDs.contains($0) }
+        if validCurrent.count < targetCount || validCurrent.count != randomBookmarkIDs.count {
             shuffleRandomBookmarks()
         }
 
@@ -542,7 +587,45 @@ final class HomeViewModel {
         }
     }
     
+    static func isOfflineOrNetworkError(_ error: Any?) -> Bool {
+        let urlError: URLError?
+        if let direct = error as? URLError {
+            urlError = direct
+        } else if let nsError = error as? NSError, nsError.domain == NSURLErrorDomain {
+            urlError = URLError(URLError.Code(rawValue: nsError.code))
+        } else {
+            urlError = nil
+        }
+
+        guard let code = urlError?.code else { return false }
+        switch code {
+        case .notConnectedToInternet,
+             .timedOut,
+             .cannotFindHost,
+             .cannotConnectToHost,
+             .networkConnectionLost,
+             .dnsLookupFailed,
+             .dataNotAllowed,
+             .internationalRoamingOff,
+             .callIsActive:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func showOfflineSyncNotice() {
+        offlineNoticeTask?.cancel()
+        offlineNoticeMessage = LanguageManager.shared.localized("sync.notice.offline_queued")
+        offlineNoticeTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.offlineNoticeMessage = nil
+        }
+    }
+
     deinit {
+        offlineNoticeTask?.cancel()
         NotificationCenter.default.removeObserver(self)
     }
 }

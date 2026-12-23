@@ -27,13 +27,30 @@ enum APIConstants {
         /// AI özet (bulut) — uzun içerik için Claude backend'i.
         /// Backend sözleşmesi: POST body { text, url?, language? } → { summary, key_points[], tags[] }
         static let aiSummarize = "/ai/summarize"
-        /// Kaynaklara bağlı, iki sunuculu podcast senaryosu üretimi.
+        /// Kaynaklara bağlı, iki sunuculu podcast senaryosu üretimi (geriye dönük uyumluluk).
         static let aiPodcastScript = "/ai/podcast/script"
+        /// Asenkron sesli podcast oluşturma / durum / silme ucu.
+        static let aiPodcast = "/ai/podcast"
+        static let aiPodcastEntitlement = "/ai/podcast/entitlement"
+        static func aiPodcast(id: UUID) -> String {
+            "\(aiPodcast)/\(id.uuidString.lowercased())"
+        }
     }
     
     enum Keys {
         static let token = "api_auth_token"
         static let lastSync = "api_last_sync_timestamp"
+        static let sessionLastUserId = "session_last_user_id"
+        static let sessionIsAnonymous = "session_is_anonymous"
+        static let sessionDisplayName = "session_display_name"
+        static let sessionAdoptLocalData = "session_adopt_local_data"
+        static let pendingFullReupload = "sync_pending_full_reupload"
+    }
+
+    enum Legal {
+        /// Single source of truth for legal URLs (shared across Paywall, SignIn, and Settings).
+        static let termsOfUseURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+        static let privacyPolicyURL = URL(string: "https://linkbookmark.tarikmaden.com/privacy")!
     }
 }
 

@@ -381,9 +381,11 @@ class ActionViewController: UIViewController {
         state.categoryRepository = SyncableCategoryRepository(baseRepository: categoryRepository)
         state.isReady = true
         
-        let swiftUIView = ShareExtensionView(
+        let rootView = ShareExtensionRootView.makeRootView(
             url: url,
             extensionState: state,
+            sessionStore: SessionStore.shared,
+            modelContainer: container,
             onSave: { [weak self] in
                 Logger.share.logDebug("💾 Bookmark saved from Action Extension")
                 self?.close()
@@ -393,9 +395,8 @@ class ActionViewController: UIViewController {
                 self?.close()
             }
         )
-        .modelContainer(container)
         
-        let hosting = UIHostingController(rootView: swiftUIView)
+        let hosting = UIHostingController(rootView: rootView)
         self.hostingController = hosting
         
         addChild(hosting)
