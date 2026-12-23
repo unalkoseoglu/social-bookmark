@@ -1489,3 +1489,7 @@
 "onboarding.v3.promise.hold" = "Stattdessen gedrückt halten";
 "onboarding.v3.promise.stamp" = "Versprochen";
 "onboarding.v3.promise.footnote" = "Name und Unterschrift werden weder gespeichert noch gesendet. Das ist ein Versprechen an dich selbst, kein rechtliches Dokument.";
+
+// Podcast sharing
+"podcast.audio.share" = "Audio teilen / sichern";
+"podcast.share_transcript" = "Transkript teilen";

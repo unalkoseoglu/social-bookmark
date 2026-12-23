@@ -1491,3 +1491,7 @@
 "onboarding.v3.promise.hold" = "서명 대신 길게 누르기";
 "onboarding.v3.promise.stamp" = "약속 완료";
 "onboarding.v3.promise.footnote" = "이름과 서명은 저장되거나 전송되지 않습니다. 자신과의 약속일 뿐, 법적 문서가 아닙니다.";
+
+// Podcast sharing
+"podcast.audio.share" = "오디오 공유 / 저장";
+"podcast.share_transcript" = "대본 공유";

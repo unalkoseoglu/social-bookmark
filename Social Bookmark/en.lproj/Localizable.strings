@@ -1486,3 +1486,7 @@
 "onboarding.v3.promise.hold" = "Press and hold instead";
 "onboarding.v3.promise.stamp" = "Promised";
 "onboarding.v3.promise.footnote" = "Your name and signature aren't stored or sent anywhere. This is a promise to yourself, not a legal document.";
+
+// Podcast sharing
+"podcast.audio.share" = "Share / save audio";
+"podcast.share_transcript" = "Share transcript";

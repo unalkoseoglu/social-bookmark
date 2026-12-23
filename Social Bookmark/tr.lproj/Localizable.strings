@@ -1442,3 +1442,7 @@
 "onboarding.v3.promise.hold" = "Çizmek yerine basılı tut";
 "onboarding.v3.promise.stamp" = "Söz verildi";
 "onboarding.v3.promise.footnote" = "Adın ve imzan kaydedilmez, hiçbir yere gönderilmez. Bu, kendine verdiğin bir söz; hukuki bir belge değil.";
+
+// Podcast sharing
+"podcast.audio.share" = "Sesi paylaş / kaydet";
+"podcast.share_transcript" = "Metni paylaş";

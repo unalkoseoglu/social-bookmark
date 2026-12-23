@@ -1491,3 +1491,7 @@
 "onboarding.v3.promise.hold" = "改為長按";
 "onboarding.v3.promise.stamp" = "已承諾";
 "onboarding.v3.promise.footnote" = "你的名字和簽名不會被儲存或傳送。這是給自己的承諾，不是法律文件。";
+
+// Podcast sharing
+"podcast.audio.share" = "分享 / 儲存音訊";
+"podcast.share_transcript" = "分享逐字稿";

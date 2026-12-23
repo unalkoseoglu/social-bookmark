@@ -1489,3 +1489,7 @@
 "onboarding.v3.promise.hold" = "اضغط مطولًا بدلًا من التوقيع";
 "onboarding.v3.promise.stamp" = "تم الوعد";
 "onboarding.v3.promise.footnote" = "لا يُحفظ اسمك وتوقيعك ولا يُرسلان إلى أي مكان. هذا وعد لنفسك وليس مستندًا قانونيًا.";
+
+// Podcast sharing
+"podcast.audio.share" = "مشاركة / حفظ الصوت";
+"podcast.share_transcript" = "مشاركة النص";

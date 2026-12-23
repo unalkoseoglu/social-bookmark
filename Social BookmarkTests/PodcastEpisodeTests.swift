@@ -9,6 +9,20 @@ final class PodcastEpisodeTests: XCTestCase {
 
     // MARK: - Model & Legacy Compatibility
 
+    func testSharedAudioIsNamedAfterTheEpisode() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let source = folder.appendingPathComponent("a1b2.mp3")
+        try Data([1, 2, 3]).write(to: source)
+
+        let copy = try PodcastAudioFile(url: source, title: "AI/Finans: Hafta").makeNamedCopy(in: folder)
+
+        XCTAssertEqual(copy.lastPathComponent, "AI Finans  Hafta.mp3")
+        XCTAssertEqual(try Data(contentsOf: copy), Data([1, 2, 3]))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
+
     func testSegmentNormalizesUnknownSpeakerToFirstHost() {
         XCTAssertEqual(PodcastSegment(speaker: 2, text: "İkinci").speaker, 2)
         XCTAssertEqual(PodcastSegment(speaker: 9, text: "Geçersiz").speaker, 1)

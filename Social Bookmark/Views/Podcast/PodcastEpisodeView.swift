@@ -1,5 +1,7 @@
+import CoreTransferable
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Full-screen podcast player sheet with large artwork, interactive scrubber,
 /// centered large transport controls, bottom utility bar (speed, sleep timer, transcript sheet,
@@ -73,8 +75,16 @@ struct PodcastEpisodeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        if let localAudioURL {
+                            ShareLink(
+                                item: PodcastAudioFile(url: localAudioURL, title: displayedEpisode.title),
+                                preview: SharePreview(displayedEpisode.title)
+                            ) {
+                                Label(languageManager.localized("podcast.audio.share"), systemImage: "waveform")
+                            }
+                        }
                         ShareLink(item: shareText) {
-                            Label(languageManager.localized("podcast.share"), systemImage: "square.and.arrow.up")
+                            Label(languageManager.localized("podcast.share_transcript"), systemImage: "doc.text")
                         }
 
                         if displayedEpisode.hasAudio {
@@ -1072,5 +1082,33 @@ struct PodcastPlayerControlsRow: View {
             let remaining = sleepTimerRemainingSeconds ?? 0
             return PodcastPlayer.formatAccessibleDuration(remaining)
         }
+    }
+}
+
+/// The downloaded audio of an episode, shared under the episode's title
+/// instead of its internal file name.
+struct PodcastAudioFile: Transferable {
+    let url: URL
+    let title: String
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .audio) { file in
+            SentTransferredFile(try file.makeNamedCopy())
+        }
+    }
+
+    func makeNamedCopy(in directory: URL = FileManager.default.temporaryDirectory) throws -> URL {
+        let invalid = CharacterSet(charactersIn: "/\\?%*|\"<>:").union(.newlines)
+        let cleaned = title
+            .components(separatedBy: invalid)
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
+        let name = cleaned.isEmpty ? "Podcast" : String(cleaned.prefix(60))
+        let folder = directory.appendingPathComponent("PodcastShare", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let destination = folder.appendingPathComponent(name).appendingPathExtension(url.pathExtension)
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.copyItem(at: url, to: destination)
+        return destination
     }
 }
