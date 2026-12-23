@@ -434,6 +434,119 @@ final class PodcastEpisodeTests: XCTestCase {
         ])
     }
 
+    // MARK: - Restore from server
+
+    private func makeTempDirectory() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    private func readyResponse(id: UUID, title: String, createdAt: String, sourceIDs: [UUID] = []) -> PodcastStatusResponse {
+        PodcastStatusResponse(
+            id: id,
+            status: .ready,
+            title: title,
+            summary: "Özet",
+            segments: [.init(speaker: 1, text: "Merhaba", sourceIDs: sourceIDs, startSeconds: 0)],
+            durationSeconds: 300,
+            audioURLString: "https://example.com/\(id).m4a",
+            createdAtRaw: createdAt
+        )
+    }
+
+    private var audioResult: Result<PodcastDownloadedAudio, Error> {
+        .success(PodcastDownloadedAudio(data: Data("audio".utf8), contentType: "audio/mp4"))
+    }
+
+    func testRestoreBringsBackMissingEpisodesWithAudioAndSources() async throws {
+        let directory = makeTempDirectory()
+        let bookmark = Bookmark(title: "Kaynak", url: "https://example.com/a")
+        let newer = readyResponse(id: UUID(), title: "Yeni", createdAt: "2026-12-20T10:00:00+00:00", sourceIDs: [bookmark.id, bookmark.id, UUID()])
+        let older = readyResponse(id: UUID(), title: "Eski", createdAt: "2026-12-19T10:00:00+00:00")
+        let client = FakePodcastAPIClient(
+            statusResponses: [newer, older],
+            downloadResults: [audioResult, audioResult],
+            listResult: .success([newer, older])
+        )
+        let store = PodcastEpisodeStore(directoryURL: directory, client: client)
+
+        await store.restoreFromServer(bookmarks: [bookmark])
+
+        XCTAssertEqual(store.episodes.map(\.title), ["Yeni", "Eski"])
+        let first = try XCTUnwrap(store.episodes.first)
+        XCTAssertEqual(first.remoteID, newer.id)
+        XCTAssertEqual(first.sources, [PodcastSource(id: bookmark.id, title: "Kaynak", url: "https://example.com/a")])
+        XCTAssertEqual(first.segments.map(\.text), ["Merhaba"])
+        XCTAssertNotNil(store.audioFileURL(for: first))
+        XCTAssertNil(store.readyBannerEpisode)
+        XCTAssertFalse(store.isRestoring)
+
+        // Survives a relaunch, and a second restore adds nothing.
+        let relaunched = PodcastEpisodeStore(directoryURL: directory, client: client)
+        await relaunched.restoreFromServer(bookmarks: [])
+        XCTAssertEqual(relaunched.episodes.count, 2)
+        XCTAssertEqual(client.downloadURLs.count, 2)
+    }
+
+    func testRestoreSkipsFailedDownloadsAndRetriesNextTime() async {
+        let broken = readyResponse(id: UUID(), title: "Bozuk", createdAt: "2026-12-20T10:00:00+00:00")
+        let good = readyResponse(id: UUID(), title: "Sağlam", createdAt: "2026-12-19T10:00:00+00:00")
+        let failure: Result<PodcastDownloadedAudio, Error> = .failure(PodcastGenerationError.audioDownloadFailed)
+        let client = FakePodcastAPIClient(
+            statusResponses: [broken, broken, good, broken],
+            downloadResults: [failure, failure, audioResult, audioResult],
+            listResult: .success([broken, good])
+        )
+        let store = PodcastEpisodeStore(directoryURL: makeTempDirectory(), client: client)
+
+        await store.restoreFromServer(bookmarks: [])
+        XCTAssertEqual(store.episodes.map(\.title), ["Sağlam"])
+
+        await store.restoreFromServer(bookmarks: [])
+        XCTAssertEqual(store.episodes.map(\.title), ["Bozuk", "Sağlam"])
+    }
+
+    func testDeletedEpisodeIsNotRestoredWhenServerDeleteFailed() async throws {
+        let directory = makeTempDirectory()
+        let remote = readyResponse(id: UUID(), title: "Silinen", createdAt: "2026-12-20T10:00:00+00:00")
+        let client = FakePodcastAPIClient(
+            statusResponses: [remote],
+            repeatLastResponse: true,
+            downloadResults: [audioResult, audioResult],
+            deleteError: PodcastGenerationError.unavailable,
+            listResult: .success([remote])
+        )
+        let store = PodcastEpisodeStore(directoryURL: directory, client: client)
+        await store.restoreFromServer(bookmarks: [])
+        store.delete(try XCTUnwrap(store.episodes.first))
+
+        let relaunched = PodcastEpisodeStore(directoryURL: directory, client: client)
+        await relaunched.restoreFromServer(bookmarks: [])
+        XCTAssertTrue(relaunched.episodes.isEmpty)
+    }
+
+    func testRestoreKeepsLocalEpisodesWhenListingFails() async {
+        let client = FakePodcastAPIClient(listResult: .failure(PodcastGenerationError.notFound))
+        let store = PodcastEpisodeStore(directoryURL: makeTempDirectory(), client: client)
+        store.save(PodcastEpisode(
+            id: UUID(), title: "Yerel", summary: "", language: "tr", style: .brief,
+            targetDurationMinutes: 3, sources: [], segments: [], createdAt: Date()
+        ))
+
+        await store.restoreFromServer(bookmarks: [])
+
+        XCTAssertEqual(store.episodes.map(\.title), ["Yerel"])
+        XCTAssertFalse(store.isRestoring)
+    }
+
+    func testListResponseDecodesServerPayload() throws {
+        let json = #"{"data":[{"id":"a1b2c3d4-e5f6-7890-abcd-ef1234567890","status":"ready","is_trial":false,"title":"Hafta","summary":null,"duration_seconds":300,"created_at":"2026-12-20T10:00:00+00:00","updated_at":null}]}"#
+        let response = try JSONDecoder().decode(PodcastListResponse.self, from: Data(json.utf8))
+        XCTAssertEqual(response.data.first?.title, "Hafta")
+        XCTAssertNotNil(response.data.first?.createdAt)
+    }
+
     func testDeleteRemovesLocalAudioEvenWhenRemoteDeleteFails() async throws {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
@@ -1546,6 +1659,7 @@ private final class FakePodcastAPIClient: PodcastAPIClient, @unchecked Sendable 
     private let deleteError: Error?
     private let entitlementResult: Result<PodcastEntitlement, Error>
     private let createError: Error?
+    private let listResult: Result<[PodcastStatusResponse], Error>
     private(set) var downloadURLs: [URL] = []
     private(set) var deletedIDs: [UUID] = []
 
@@ -1557,8 +1671,10 @@ private final class FakePodcastAPIClient: PodcastAPIClient, @unchecked Sendable 
         downloadResults: [Result<PodcastDownloadedAudio, Error>] = [],
         deleteError: Error? = nil,
         entitlementResult: Result<PodcastEntitlement, Error> = .success(.fallback(isPro: true)),
-        createError: Error? = nil
+        createError: Error? = nil,
+        listResult: Result<[PodcastStatusResponse], Error> = .success([])
     ) {
+        self.listResult = listResult
         self.statusResponses = statusResponses
         self.repeatLastResponse = repeatLastResponse
         self.downloadResults = downloadResults
@@ -1588,6 +1704,10 @@ private final class FakePodcastAPIClient: PodcastAPIClient, @unchecked Sendable 
             return statusResponses[0]
         }
         return statusResponses.removeFirst()
+    }
+
+    func list() async throws -> [PodcastStatusResponse] {
+        try listResult.get()
     }
 
     func delete(id: UUID) async throws {

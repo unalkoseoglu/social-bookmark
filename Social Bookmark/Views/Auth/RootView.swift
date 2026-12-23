@@ -283,6 +283,8 @@ struct RootView: View {
             
             // Bildirim izni açılışta istenmez: kayıttan sonra veya arka plandan dönüşte (NotificationPrimer).
             PodcastEpisodeStore.shared.resumePendingEpisodes()
+            // Ses indirmeleri splash ekranını bekletmesin.
+            Task { await PodcastEpisodeStore.shared.restoreFromServer(bookmarks: homeViewModel.bookmarks) }
         } else {
             Logger.sync.warning("⚠️ [RootView] User not authenticated - skipping sync")
         }

@@ -8,6 +8,7 @@ private struct StubPodcastAPIClient: PodcastAPIClient {
     func entitlement() async throws -> PodcastEntitlement { throw URLError(.cannotConnectToHost) }
     func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse { throw URLError(.cannotConnectToHost) }
     func status(id: UUID) async throws -> PodcastStatusResponse { throw URLError(.cannotConnectToHost) }
+    func list() async throws -> [PodcastStatusResponse] { throw URLError(.cannotConnectToHost) }
     func delete(id: UUID) async throws {}
     func downloadAudio(from url: URL) async throws -> PodcastDownloadedAudio { throw URLError(.cannotConnectToHost) }
 }

@@ -302,7 +302,11 @@ struct PodcastEpisodesListView: View {
 
     var body: some View {
         Group {
-            if store.episodes.isEmpty {
+            if store.episodes.isEmpty && store.isRestoring {
+                ProgressView(languageManager.localized("common.loading"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(.systemGroupedBackground))
+            } else if store.episodes.isEmpty {
                 emptyState
             } else {
                 List {
@@ -381,6 +385,8 @@ struct PodcastEpisodesListView: View {
                 store.isEpisodesSheetPresented = true
             }
             store.resumePendingEpisodes()
+            // Not tied to the view: leaving the list must not stop the downloads.
+            Task { await store.restoreFromServer(bookmarks: bookmarks) }
         }
         .onDisappear {
             if isPresentedInSheet {

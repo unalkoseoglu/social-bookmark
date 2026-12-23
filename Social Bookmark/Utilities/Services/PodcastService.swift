@@ -212,6 +212,10 @@ struct PodcastStatusResponse: Decodable, Equatable, Sendable {
     }
 }
 
+struct PodcastListResponse: Decodable, Sendable {
+    let data: [PodcastStatusResponse]
+}
+
 struct PodcastDownloadedAudio: Equatable, Sendable {
     let data: Data
     let contentType: String?
@@ -224,6 +228,8 @@ protocol PodcastAPIClient: Sendable {
     func entitlement() async throws -> PodcastEntitlement
     func create(_ request: PodcastCreateRequest) async throws -> PodcastCreateResponse
     func status(id: UUID) async throws -> PodcastStatusResponse
+    /// The account's episodes, newest first, without script and audio.
+    func list() async throws -> [PodcastStatusResponse]
     func delete(id: UUID) async throws
     func downloadAudio(from url: URL) async throws -> PodcastDownloadedAudio
 }
@@ -282,6 +288,20 @@ struct CloudPodcastService: PodcastAPIClient {
                 endpoint: APIConstants.Endpoints.aiPodcast(id: id),
                 method: "GET"
             )
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
+    func list() async throws -> [PodcastStatusResponse] {
+        guard isAvailable else { throw PodcastGenerationError.unavailable }
+
+        do {
+            let response: PodcastListResponse = try await NetworkManager.shared.request(
+                endpoint: APIConstants.Endpoints.aiPodcast,
+                method: "GET"
+            )
+            return response.data
         } catch {
             throw Self.mapError(error)
         }
@@ -509,6 +529,8 @@ final class PodcastEpisodeStore: ObservableObject {
     @Published private(set) var episodes: [PodcastEpisode] = []
     @Published private(set) var entitlement: PodcastEntitlement = .fallback(isPro: false)
     @Published var readyBannerEpisode: PodcastEpisode?
+    /// True while episodes missing on this device are being fetched from the account.
+    @Published private(set) var isRestoring = false
     @Published var isStudioPresented: Bool = false
     @Published var isEpisodesSheetPresented: Bool = false
 
@@ -518,6 +540,9 @@ final class PodcastEpisodeStore: ObservableObject {
 
     private let directoryURL: URL
     private let fileURL: URL
+    private let deletedRemoteIDsURL: URL
+    /// Deleted here; kept so a failed server delete cannot bring an episode back.
+    private var deletedRemoteIDs: Set<UUID> = []
     private let fileManager: FileManager
     private let client: any PodcastAPIClient
     private let poller: PodcastPoller
@@ -545,6 +570,7 @@ final class PodcastEpisodeStore: ObservableObject {
         }
         try? fileManager.createDirectory(at: self.directoryURL, withIntermediateDirectories: true)
         self.fileURL = self.directoryURL.appendingPathComponent("episodes.json")
+        self.deletedRemoteIDsURL = self.directoryURL.appendingPathComponent("deleted.json")
         load()
     }
 
@@ -630,6 +656,8 @@ final class PodcastEpisodeStore: ObservableObject {
         )
 
         if let remoteID = episode.remoteID {
+            deletedRemoteIDs.insert(remoteID)
+            persistDeletedRemoteIDs()
             let apiClient = client
             Task {
                 do {
@@ -761,6 +789,87 @@ final class PodcastEpisodeStore: ObservableObject {
             guard activePollTasks[episode.id] == nil else { continue }
             startPolling(localID: episode.id, remoteID: remoteID)
         }
+    }
+
+    /// Brings back episodes that exist in the account but not on this device, e.g. after reinstalling.
+    /// Each one appears once its audio is stored; a failed one is tried again next time.
+    func restoreFromServer(bookmarks: [Bookmark]) async {
+        guard client.isAvailable, !isRestoring, !hasUnsubmittedEpisode else { return }
+        isRestoring = true
+        defer { isRestoring = false }
+
+        let remoteEpisodes: [PodcastStatusResponse]
+        do {
+            remoteEpisodes = try await client.list()
+        } catch {
+            Logger.network.logWarning("Podcast restore: listing failed: \(error.localizedDescription)")
+            return
+        }
+        // An episode being submitted has no remote id yet and would be added twice.
+        guard !hasUnsubmittedEpisode else { return }
+
+        let bookmarksByID = Dictionary(bookmarks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for remote in remoteEpisodes where canRestore(remote.id) {
+            guard !Task.isCancelled else { return }
+            if remote.status.isPending {
+                save(restoredEpisode(from: remote, bookmarksByID: bookmarksByID))
+                startPolling(localID: remote.id, remoteID: remote.id)
+                continue
+            }
+            guard remote.status == .ready else { continue }
+            do {
+                let details = try await client.status(id: remote.id)
+                guard details.status == .ready else { continue }
+                let (fileName, latest) = try await downloadAndStoreAudio(
+                    episodeID: remote.id,
+                    remoteID: remote.id,
+                    initialResponse: details
+                )
+                guard canRestore(remote.id) else { continue }
+                var episode = restoredEpisode(from: latest, bookmarksByID: bookmarksByID)
+                episode.localAudioFileName = fileName
+                save(episode)
+            } catch {
+                Logger.network.logWarning("Podcast restore: \(remote.id) failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private var hasUnsubmittedEpisode: Bool {
+        episodes.contains { $0.status.isPending && $0.remoteID == nil }
+    }
+
+    private func canRestore(_ remoteID: UUID) -> Bool {
+        !deletedRemoteIDs.contains(remoteID) && !episodes.contains { $0.remoteID == remoteID }
+    }
+
+    /// The server keeps no style, language or source titles; sources are matched to saved bookmarks.
+    private func restoredEpisode(
+        from response: PodcastStatusResponse,
+        bookmarksByID: [UUID: Bookmark]
+    ) -> PodcastEpisode {
+        let segments = response.toSegments()
+        var seen = Set<UUID>()
+        let sources = segments.flatMap(\.sourceIDs)
+            .filter { seen.insert($0).inserted }
+            .compactMap { bookmarksByID[$0] }
+            .map { PodcastSource(id: $0.id, title: $0.title, url: $0.url) }
+        let title = response.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let minutes = Int(((response.durationSeconds ?? 0) / 60).rounded())
+        return PodcastEpisode(
+            id: response.id,
+            remoteID: response.id,
+            status: response.status,
+            title: title.isEmpty ? LanguageManager.shared.localized("podcast.preparing") : title,
+            summary: response.summary ?? "",
+            language: LanguageManager.shared.currentLanguage.rawValue == "tr" ? "tr" : "en",
+            style: .deepDive,
+            targetDurationMinutes: minutes > 0 ? minutes : PodcastDuration.medium.rawValue,
+            sources: sources,
+            segments: segments,
+            durationSeconds: response.durationSeconds,
+            createdAt: response.createdAt ?? Date()
+        )
     }
 
     /// Keeps checking for the short time iOS allows after leaving the app, so an
@@ -1086,7 +1195,16 @@ final class PodcastEpisodeStore: ObservableObject {
         }
     }
 
+    private func persistDeletedRemoteIDs() {
+        guard let data = try? JSONEncoder().encode(deletedRemoteIDs) else { return }
+        try? data.write(to: deletedRemoteIDsURL, options: .atomic)
+    }
+
     private func load() {
+        if let data = try? Data(contentsOf: deletedRemoteIDsURL),
+           let stored = try? JSONDecoder().decode(Set<UUID>.self, from: data) {
+            deletedRemoteIDs = stored
+        }
         guard let data = try? Data(contentsOf: fileURL),
               let stored = try? JSONDecoder().decode([PodcastEpisode].self, from: data) else { return }
         episodes = stored.sorted { $0.createdAt > $1.createdAt }
