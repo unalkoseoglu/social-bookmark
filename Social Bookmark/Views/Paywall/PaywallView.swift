@@ -328,7 +328,7 @@ struct PaywallSummaryPreview: View {
                         .frame(width: 30, height: 30)
                         .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(languageManager.localized("paywall.preview.item_2"))
+                        Text(languageManager.localized("onboarding.v3.starter.growth.title"))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -367,9 +367,9 @@ struct PaywallStackPreview: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     private let items: [(icon: String, titleKey: String, domain: String)] = [
-        ("play.rectangle.fill", "paywall.preview.item_1", "youtube.com"),
-        ("doc.text.fill", "paywall.preview.item_2", "medium.com"),
-        ("bubble.left.and.bubble.right.fill", "paywall.preview.item_3", "reddit.com")
+        ("play.rectangle.fill", "onboarding.v3.starter.ai.title", "youtube.com"),
+        ("doc.text.fill", "onboarding.v3.starter.growth.title", "medium.com"),
+        ("bubble.left.and.bubble.right.fill", "onboarding.v3.starter.finance.title", "reddit.com")
     ]
 
     var body: some View {
@@ -386,6 +386,7 @@ struct PaywallStackPreview: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Text(item.domain)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(PaywallPalette.tertiaryText)

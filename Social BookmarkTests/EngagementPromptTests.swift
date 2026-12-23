@@ -162,17 +162,15 @@ final class EngagementPromptTests: XCTestCase {
         XCTAssertFalse(NotificationPrimer.shouldShow(alreadyShown: false, saveCount: 5, status: .authorized))
     }
 
-    func testOnboardingHasFourPagesWithLocalizedCopy() {
-        XCTAssertEqual(OnboardingPage.allCases.count, 4)
+    func testPrimerHasLocalizedCopy() {
         let appBundle = Bundle(for: SubscriptionManager.self)
         for lang in ["tr", "en"] {
             guard let path = appBundle.path(forResource: lang, ofType: "lproj"), let bundle = Bundle(path: path) else {
                 XCTFail("Missing \(lang).lproj")
                 continue
             }
-            var keys = OnboardingPage.allCases.flatMap { [$0.titleKey, $0.subtitleKey] }
-            keys += [
-                "onboarding.v2.share.tip", "onboarding.v2.share.saved", "onboarding.action.login",
+            let keys = [
+                "onboarding.action.login",
                 "primer.notifications.title", "primer.notifications.subtitle", "primer.notifications.allow",
                 "primer.notifications.later", "paywall.scroll_hint"
             ]

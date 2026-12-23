@@ -4,7 +4,7 @@ import RevenueCat
 
 // MARK: - Paywall Reason
 
-enum PaywallReason: String, Equatable, Hashable, CaseIterable, Sendable {
+enum PaywallReason: String, Equatable, Hashable, CaseIterable, Identifiable, Sendable {
     case podcast
     case aiSummary
     case bookmarkLimit
@@ -13,6 +13,8 @@ enum PaywallReason: String, Equatable, Hashable, CaseIterable, Sendable {
     case document
     case ocr
     case general
+
+    var id: Self { self }
 
     nonisolated var headlineKey: String {
         switch self {

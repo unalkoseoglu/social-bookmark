@@ -39,8 +39,11 @@ struct RootView: View {
     // Onboarding
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
     @State private var showOnboarding = false
-    @State private var showPaywall = false
-    @State private var justFinishedOnboarding = false
+    /// Lives here so answers survive the loading screen shown during sign-in.
+    @State private var onboardingFlow: OnboardingFlow?
+    /// Set when onboarding is finished; the paywall opens with it once onboarding is off screen.
+    @State private var paywallReasonAfterOnboarding: PaywallReason?
+    @State private var paywallReason: PaywallReason?
     @State private var notificationBookmark: Bookmark?
     @State private var showingNotificationReview = false
     @State private var notificationPodcast: PodcastEpisode?
@@ -65,22 +68,19 @@ struct RootView: View {
                     .environmentObject(sessionStore)
                     .environmentObject(podcastPlayer)
                     // .offlineBanner() // TODO: Re-enable when NetworkMonitor is implemented
-                    .fullScreenCover(isPresented: $showOnboarding) {
-                        OnboardingView(isPresented: $showOnboarding)
-                            .environmentObject(sessionStore)
-                            .onDisappear {
-                                // Onboarding kapandığında eğer yeni tamamlandıysa ve PRO değilse paywall göster
-                                if justFinishedOnboarding && !subscriptionManager.isPro {
-                                    showPaywall = true
-                                    justFinishedOnboarding = false
-                                } else if justFinishedOnboarding {
-                                    // Pro ise sadece flag'i sıfırla, paywall gösterme
-                                    justFinishedOnboarding = false
-                                }
-                            }
+                    .fullScreenCover(isPresented: $showOnboarding, onDismiss: {
+                        // Also runs when the loading screen replaces this view: only a finished onboarding counts.
+                        guard let reason = paywallReasonAfterOnboarding else { return }
+                        paywallReasonAfterOnboarding = nil
+                        if !subscriptionManager.isPro { paywallReason = reason }
+                    }) {
+                        if let onboardingFlow {
+                            OnboardingView(flow: onboardingFlow, onFinish: finishOnboarding)
+                                .environmentObject(sessionStore)
+                        }
                     }
-                    .sheet(isPresented: $showPaywall) {
-                        PaywallView(reason: .general)
+                    .sheet(item: $paywallReason) { reason in
+                        PaywallView(reason: reason)
                             .environmentObject(sessionStore)
                     }
                     .sheet(item: $notificationBookmark) { bookmark in
@@ -115,10 +115,12 @@ struct RootView: View {
         }
         .task {
             // Onboarding kontrolü
-            if !hasCompletedOnboarding {
+            if !hasCompletedOnboarding && onboardingFlow == nil {
+                onboardingFlow = OnboardingFlow(
+                    bookmarkRepository: homeViewModel.bookmarkRepository,
+                    categoryRepository: homeViewModel.categoryRepository
+                )
                 showOnboarding = true
-                hasCompletedOnboarding = true
-                justFinishedOnboarding = true
             }
             
             showSplash = true
@@ -162,11 +164,38 @@ struct RootView: View {
             }
             notificationManager.consumePendingRoute()
         }
+        .onChange(of: isSignedIn) { _, isSignedIn in
+            guard isSignedIn, showOnboarding, onboardingFlow?.isSigningIn == true else { return }
+            closeOnboarding()
+        }
         .onChange(of: scenePhase) { oldPhase, newPhase in
             handleScenePhaseChange(from: oldPhase, to: newPhase)
         }
         .environment(\.locale, languageManager.currentLanguage.locale)
         .environmentObject(podcastPlayer)
+    }
+
+    // MARK: - Onboarding
+
+    private var isSignedIn: Bool { sessionStore.isAuthenticated && !sessionStore.isAnonymous }
+
+    /// Finished or skipped: keeps the first save, then the paywall follows.
+    private func finishOnboarding() {
+        guard let flow = onboardingFlow, showOnboarding else { return }
+        paywallReasonAfterOnboarding = flow.draft.mode?.paywallReason ?? .general
+        closeOnboarding()
+        Task {
+            if await flow.saveFirstItem(localized: { languageManager.localized($0) }) {
+                homeViewModel.loadData()
+            }
+        }
+    }
+
+    /// Marked as done only now, so closing the app halfway brings onboarding back where it was.
+    private func closeOnboarding() {
+        hasCompletedOnboarding = true
+        onboardingFlow?.clearDraft()
+        showOnboarding = false
     }
 
     // MARK: - Loading View
@@ -281,7 +310,7 @@ struct RootView: View {
                 PodcastEpisodeStore.shared.resumePendingEpisodes()
             }
             // Bildirim iznini ilk açılışta değil, kullanıcı birkaç içerik kaydettikten sonra iste.
-            if oldPhase == .background && !showOnboarding && !showPaywall && !justFinishedOnboarding {
+            if oldPhase == .background && !showOnboarding && paywallReason == nil && paywallReasonAfterOnboarding == nil {
                 NotificationPrimer.shared.considerOnForeground(bookmarkCount: homeViewModel.bookmarks.count)
             }
             
