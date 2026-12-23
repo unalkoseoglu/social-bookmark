@@ -260,4 +260,94 @@ final class SubscriptionManagerTests: XCTestCase {
         XCTAssertFalse(manager.isPro)
         XCTAssertFalse(defaults.bool(forKey: SubscriptionManager.appGroupProKey))
     }
+
+    // MARK: - RevenueCat identity
+
+    func testColdLaunchNilUserDoesNotLogOutSubscriber() async {
+        defaults.set(true, forKey: SubscriptionManager.appGroupProKey)
+        let identity = FakeRevenueCatIdentity(appUserID: "user-a")
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser(nil)
+        manager.identifyRevenueCatUser("USER-A")
+        await drainMainActor()
+
+        XCTAssertEqual(identity.logOutCompletions.count, 0)
+        XCTAssertEqual(identity.logInCalls.count, 0)
+        XCTAssertEqual(identity.appUserID, "user-a")
+        XCTAssertTrue(manager.isPro)
+    }
+
+    func testRealSignOutLogsOutAndDropsPro() async {
+        defaults.set(true, forKey: SubscriptionManager.appGroupProKey)
+        let identity = FakeRevenueCatIdentity(appUserID: "user-a")
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser("USER-A")
+        manager.identifyRevenueCatUser(nil)
+        XCTAssertEqual(identity.logOutCompletions.count, 1)
+        identity.logOutCompletions[0](.success(ProEntitlementSnapshot(isPro: false)))
+        await drainMainActor()
+
+        XCTAssertFalse(manager.isPro)
+        XCTAssertFalse(defaults.bool(forKey: SubscriptionManager.appGroupProKey))
+    }
+
+    func testLateLogOutResponseDoesNotOverwriteNewLogin() async {
+        let identity = FakeRevenueCatIdentity(appUserID: "user-a")
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser("user-a")
+        manager.identifyRevenueCatUser(nil)
+        manager.identifyRevenueCatUser("user-b")
+        XCTAssertEqual(identity.logInCalls.map(\.id), ["user-b"])
+
+        identity.logInCalls[0].completion(.success(ProEntitlementSnapshot(isPro: true)))
+        await drainMainActor()
+        identity.logOutCompletions[0](.success(ProEntitlementSnapshot(isPro: false)))
+        await drainMainActor()
+
+        XCTAssertTrue(manager.isPro)
+    }
+
+    func testFailedLoginKeepsLastKnownProStatus() async {
+        defaults.set(true, forKey: SubscriptionManager.appGroupProKey)
+        let identity = FakeRevenueCatIdentity(appUserID: "$RCAnonymousID:1")
+        let manager = SubscriptionManager(defaults: defaults, identityClient: identity.client)
+
+        manager.identifyRevenueCatUser("user-a")
+        identity.logInCalls[0].completion(.failure(NSError(domain: "Offline", code: -1009)))
+        await drainMainActor()
+
+        XCTAssertTrue(manager.isPro)
+    }
+
+    private func drainMainActor() async {
+        for _ in 0..<5 { await Task.yield() }
+    }
+}
+
+@MainActor
+private final class FakeRevenueCatIdentity {
+    var appUserID: String
+    var logInCalls: [(id: String, completion: RevenueCatIdentityClient.Completion)] = []
+    var logOutCompletions: [RevenueCatIdentityClient.Completion] = []
+
+    init(appUserID: String) {
+        self.appUserID = appUserID
+    }
+
+    var client: RevenueCatIdentityClient {
+        RevenueCatIdentityClient(
+            appUserID: { self.appUserID },
+            isAnonymous: { self.appUserID.hasPrefix("$RCAnonymousID:") },
+            logIn: { id, completion in
+                self.logInCalls.append((id, completion))
+            },
+            logOut: { completion in
+                self.appUserID = "$RCAnonymousID:test"
+                self.logOutCompletions.append(completion)
+            }
+        )
+    }
 }

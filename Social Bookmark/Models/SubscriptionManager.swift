@@ -25,6 +25,39 @@ struct ProEntitlementSnapshot: Equatable, Sendable {
     }
 }
 
+/// RevenueCat kimlik işlemleri. Testlerde SDK olmadan taklit edilebilsin diye ayrıldı.
+struct RevenueCatIdentityClient {
+    typealias Completion = (Result<ProEntitlementSnapshot, Error>) -> Void
+
+    let appUserID: () -> String
+    let isAnonymous: () -> Bool
+    let logIn: (String, @escaping Completion) -> Void
+    let logOut: (@escaping Completion) -> Void
+
+    static let live = RevenueCatIdentityClient(
+        appUserID: { Purchases.shared.appUserID },
+        isAnonymous: { Purchases.shared.isAnonymous },
+        logIn: { appUserID, completion in
+            Purchases.shared.logIn(appUserID) { customerInfo, _, error in
+                if let customerInfo {
+                    completion(.success(ProEntitlementSnapshot(customerInfo: customerInfo)))
+                } else if let error {
+                    completion(.failure(error))
+                }
+            }
+        },
+        logOut: { completion in
+            Purchases.shared.logOut { customerInfo, error in
+                if let customerInfo {
+                    completion(.success(ProEntitlementSnapshot(customerInfo: customerInfo)))
+                } else if let error {
+                    completion(.failure(error))
+                }
+            }
+        }
+    )
+}
+
 /// IAP ve Abonelik durumunu yöneten Singleton
 @MainActor
 final class SubscriptionManager: NSObject, ObservableObject {
@@ -56,7 +89,12 @@ final class SubscriptionManager: NSObject, ObservableObject {
     private var apiKey: String {
         Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String ?? ""
     }
-    private var cancellables = Set<AnyCancellable>()
+    private var userIdObserver: AnyCancellable?
+    /// Bu çalışmada oturumu açık bir kullanıcı görüldü mü? (açılıştaki `nil` ile gerçek çıkışı ayırır)
+    private var hasSeenSignedInUser = false
+    /// Her kimlik değişiminde artar; eski logIn/logOut yanıtları bununla elenir.
+    private var identityGeneration = 0
+    private let identityClient: RevenueCatIdentityClient
     private let defaults: UserDefaults
     private let isExtensionProvider: () -> Bool
     private let fetchEntitlement: () async throws -> ProEntitlementSnapshot
@@ -81,8 +119,10 @@ final class SubscriptionManager: NSObject, ObservableObject {
         fetchEntitlement: @escaping () async throws -> ProEntitlementSnapshot = {
             let info = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
             return ProEntitlementSnapshot(customerInfo: info)
-        }
+        },
+        identityClient: RevenueCatIdentityClient = .live
     ) {
+        self.identityClient = identityClient
         self.defaults = defaults
         self.isExtensionProvider = isExtension
         self.fetchEntitlement = fetchEntitlement
@@ -94,44 +134,47 @@ final class SubscriptionManager: NSObject, ObservableObject {
     func setupObservers(sessionStore: SessionStore) {
         // Identify the RevenueCat customer with the backend user id, so the server can
         // verify a subscription (RevenueCat webhook / REST) instead of trusting the app.
-        sessionStore.$userId
+        userIdObserver = sessionStore.$userId
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] userId in
-                self?.identifyRevenueCatUser(userId)
+                guard let self, self.isConfigured else { return }
+                self.identifyRevenueCatUser(userId)
             }
-            .store(in: &cancellables)
     }
 
-    private func identifyRevenueCatUser(_ userId: String?) {
-        guard isConfigured, !isExtensionProvider() else { return }
+    func identifyRevenueCatUser(_ userId: String?) {
+        guard !isExtensionProvider() else { return }
 
         guard let userId, !userId.isEmpty else {
-            guard !Purchases.shared.isAnonymous else { return }
-            Purchases.shared.logOut { [weak self] customerInfo, error in
-                if let error {
-                    Logger.app.logError("❌ [IAP] RevenueCat logOut failed: \(error.localizedDescription)")
-                    return
-                }
-                if let customerInfo {
-                    Task { @MainActor [weak self] in
-                        self?.updateProStatus(from: customerInfo)
-                    }
-                }
-            }
+            // Soğuk açılışta oturum yüklenene kadar userId nil'dir. Bu bir çıkış değildir;
+            // logOut çağırmak aboneyi anonim (FREE) kullanıcıya düşürür.
+            guard hasSeenSignedInUser else { return }
+            hasSeenSignedInUser = false
+            identityGeneration += 1
+            guard !identityClient.isAnonymous() else { return }
+            identityClient.logOut(identityCompletion(operation: "logOut"))
             return
         }
 
+        hasSeenSignedInUser = true
+        identityGeneration += 1
         let appUserID = userId.lowercased()
-        guard Purchases.shared.appUserID != appUserID else { return }
-        Purchases.shared.logIn(appUserID) { [weak self] customerInfo, _, error in
-            if let error {
-                Logger.app.logError("❌ [IAP] RevenueCat logIn failed: \(error.localizedDescription)")
-                return
-            }
-            if let customerInfo {
-                Task { @MainActor [weak self] in
-                    self?.updateProStatus(from: customerInfo)
+        guard identityClient.appUserID() != appUserID else { return }
+        identityClient.logIn(appUserID, identityCompletion(operation: "logIn"))
+    }
+
+    /// Yanıt gelene kadar kullanıcı değiştiyse sonucu yok sayar.
+    private func identityCompletion(operation: String) -> RevenueCatIdentityClient.Completion {
+        let generation = identityGeneration
+        return { [weak self] result in
+            Task { @MainActor [weak self] in
+                guard let self, self.identityGeneration == generation else { return }
+                switch result {
+                case .success(let snapshot):
+                    self.applyEntitlement(snapshot)
+                case .failure(let error):
+                    Logger.app.logError("❌ [IAP] RevenueCat \(operation) failed: \(error.localizedDescription)")
                 }
             }
         }
