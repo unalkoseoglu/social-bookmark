@@ -36,6 +36,10 @@ final class SessionStore: ObservableObject {
     private var defaults: UserDefaults {
         defaultsStorage ?? UserDefaults(suiteName: APIConstants.appGroupId) ?? .standard
     }
+    /// Set by the main app: the signed-in user's id, or nil after a real sign-out.
+    /// Extensions leave it empty, so push code stays out of them.
+    static var onIdentityChange: ((String?) -> Void)?
+
     // MARK: - Dependencies
     
     private let authService: AuthService
@@ -497,6 +501,7 @@ final class SessionStore: ObservableObject {
         defaults.set(user.id.uuidString, forKey: lastUserIdKey)
         defaults.set(user.isAnonymous, forKey: isAnonymousKey)
         defaults.set(displayName, forKey: displayNameKey)
+        Self.onIdentityChange?(user.id.uuidString)
     }
     
     private func resetInMemoryUserState() {
@@ -515,7 +520,7 @@ final class SessionStore: ObservableObject {
         defaults.removeObject(forKey: isAnonymousKey)
         defaults.removeObject(forKey: displayNameKey)
         defaults.removeObject(forKey: APIConstants.Keys.sessionAdoptLocalData)
-        // NotificationManager.shared.logout() // TODO: Re-enable when NotificationManager is available
+        Self.onIdentityChange?(nil)
     }
     
     private func startListeningToAuthChanges() {

@@ -1026,6 +1026,7 @@ struct BookmarkDetailView: View {
                 }
             } catch {
                 await MainActor.run {
+                    ReviewManager.shared.recordFriction(.error)
                     withAnimation {
                         isSummarizing = false
                         summaryError = (error as? AISummaryError)?.errorDescription ?? error.localizedDescription

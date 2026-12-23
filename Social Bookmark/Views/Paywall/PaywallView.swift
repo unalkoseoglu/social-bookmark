@@ -9,21 +9,27 @@ struct PaywallView: View {
     var reason: PaywallReason = .general
     var customSubtitle: String? = nil
 
+    /// Set by the main app to know a paywall was shown (review requests pause after it).
+    static var onAppearHandler: (() -> Void)?
+
     var body: some View {
-        if sessionStore.isAuthenticated && !sessionStore.isAnonymous {
-            PaywallContentView(
-                reason: reason,
-                customSubtitle: customSubtitle,
-                onDismiss: { dismiss() }
-            )
-        } else {
-            SignInView(
-                isPresented: true,
-                isFromPaywall: true,
-                paywallReason: reason,
-                customSubtitle: customSubtitle
-            )
+        Group {
+            if sessionStore.isAuthenticated && !sessionStore.isAnonymous {
+                PaywallContentView(
+                    reason: reason,
+                    customSubtitle: customSubtitle,
+                    onDismiss: { dismiss() }
+                )
+            } else {
+                SignInView(
+                    isPresented: true,
+                    isFromPaywall: true,
+                    paywallReason: reason,
+                    customSubtitle: customSubtitle
+                )
+            }
         }
+        .onAppear { Self.onAppearHandler?() }
     }
 }
 

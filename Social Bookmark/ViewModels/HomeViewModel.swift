@@ -459,6 +459,13 @@ final class HomeViewModel {
         loadBookmarks()
     }
 
+    /// Bildirimdeki "Okundu" düğmesi: uygulama yalnız bunun için arka planda açılmış olabilir.
+    func markRead(id: UUID) {
+        loadBookmarks()
+        guard let bookmark = bookmark(with: id), !bookmark.isRead else { return }
+        toggleRead(bookmark)
+    }
+
     func assignBookmark(_ bookmark: Bookmark, to categoryID: UUID?) {
         bookmark.categoryId = categoryID
         bookmarkRepository.update(bookmark)
@@ -501,6 +508,9 @@ final class HomeViewModel {
         }
 
         ReminderService.shared.pruneReminders(validBookmarkIDs: Set(bookmarks.map(\.id)))
+        ReminderService.shared.updateContent(bookmarks.map {
+            .init(id: $0.id, title: $0.title, createdAt: $0.createdAt, isRead: $0.isRead)
+        })
         
         // Rastgele keşif: ilk yüklemede veya mevcut seçim geçersiz/eksik kaldıysa yeniden seç
         let poolIDs = Set(randomDiscoveryPool.map(\.id))

@@ -411,7 +411,6 @@
 "settings.pro_banner_subtitle" = "解鎖所有限制，隨時隨地存取。";
 "settings.notifications" = "通知";
 "settings.notifications_header" = "通知設定";
-"settings.notifications_footer" = "獲取新功能、提示與重要更新的通知。";
 
 "appearance.font.system" = "系統字體";
 "appearance.font.serif" = "襯線體";
@@ -520,9 +519,7 @@
 "settings.version" = "版本";
 "settings.build" = "編譯版本";
 "settings.source_code" = "原始碼";
-"settings.contact" = "聯絡我們";
 "settings.github" = "GitHub";
-"settings.feedback" = "意見回饋";
 "settings.about" = "關於";
 "settings.rate_app" = "評價應用程式";
 "settings.rate_app_desc" = "如果您喜歡 Link Bookmark，請給我們好評！";
@@ -1000,7 +997,6 @@
 "data_transfer.error.invalid_record" = "備份包含無效或重複記錄。";
 "data_transfer.error.unreadable_file" = "無法讀取所選檔案。";
 "reminders.title" = "閱讀提醒";
-"reminders.settings_row" = "提醒與每日回顧";
 "reminders.add" = "提醒我";
 "reminders.edit" = "編輯提醒";
 "reminders.current" = "目前提醒";
@@ -1015,7 +1011,6 @@
 "reminders.open_settings" = "開啟系統設定";
 "reminders.permission_footer" = "通知已關閉。請在系統設定中啟用以接收提醒。";
 "reminders.active_count" = "有效的書籤提醒";
-"reminders.privacy_footer" = "通知預覽不會顯示書籤標題、連結或筆記。";
 "reminders.notification.title" = "要重溫已儲存的內容嗎？";
 "reminders.notification.body" = "有一則已儲存的書籤正在等你。";
 "reminders.error.permission" = "需要通知權限。你可以在系統設定中啟用。";
@@ -1193,3 +1188,49 @@
 "podcast.confirmation.ready_title" = "你的 Podcast 已準備好";
 "podcast.confirmation.ready_subtitle" = "現在就可以收聽。";
 "podcast.confirmation.listen" = "收聽";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "你有 1 則未讀內容。";
+"notifications.daily.body_many" = "你有 %lld 則未讀內容，可以從最早的開始。";
+"notifications.daily.titled_one" = "「%@」還在等你。";
+"notifications.daily.titled_many" = "「%@」和另外 %lld 則內容在等你。";
+"notifications.weekly.title" = "本週收藏";
+"notifications.weekly.body" = "本週儲存：%lld。未讀：%lld。";
+"notifications.action.snooze_hour" = "1 小時後提醒";
+"notifications.action.snooze_tomorrow" = "明天提醒";
+"notifications.status.off" = "已關閉";
+"notifications.settings_footer" = "選擇要接收哪些通知以及何時接收。";
+"notifications.section.kinds" = "通知內容";
+"notifications.kinds_footer" = "沒有未讀內容時，閱讀通知會停止；如果你不開啟 App，通知會逐漸減少。";
+"notifications.kind.reminders" = "書籤提醒";
+"notifications.kind.reminders_detail" = "你為書籤設定的提醒";
+"notifications.kind.daily" = "每日閱讀";
+"notifications.kind.daily_detail" = "在你選擇的時間提醒未讀內容";
+"notifications.kind.podcast" = "Podcast 已就緒";
+"notifications.kind.podcast_detail" = "你製作的單集完成時";
+"notifications.kind.weekly" = "每週摘要";
+"notifications.kind.weekly_detail" = "週日晚上彙整已儲存和未讀內容";
+"notifications.kind.news" = "產品消息";
+"notifications.kind.news_footer" = "偶爾傳送新功能和優惠消息。除非你主動開啟，否則保持關閉，你可以隨時在此關閉。";
+"notifications.quiet.toggle" = "安靜時段";
+"notifications.quiet.start" = "開始";
+"notifications.quiet.end" = "結束";
+"notifications.quiet.footer" = "每週摘要會等到安靜時段結束，Podcast 通知會靜音送達。書籤提醒和每日閱讀仍會在你選擇的時間送達。";
+"notifications.limit" = "每日上限";
+"notifications.limit_footer" = "你設定的提醒一定會送達，並計入上限。每日閱讀和每週摘要只使用剩餘次數。";
+"notifications.titles" = "顯示標題";
+"notifications.titles_footer" = "標題可能會顯示在鎖定畫面上。關閉後，通知不會包含標題、連結或備註。";
+"notifications.denied.title" = "通知已關閉";
+"notifications.recovery.podcast" = "通知已關閉，因此這一集準備好時我們無法通知你。";
+"settings.feedback" = "傳送意見回饋";
+"settings.feedback.copy" = "拷貝地址";
+"settings.feedback.no_mail" = "此裝置未設定郵件 App。你可以寫信至 %@。";
+
+/* Notification primer */
+"primer.notifications.title" = "需要提醒你嗎？";
+"primer.notifications.subtitle" = "只在真正有用時才通知你。";
+"primer.notifications.point_podcast" = "Podcast 準備好時通知你";
+"primer.notifications.point_reminder" = "提醒你閱讀已儲存的內容";
+"primer.notifications.point_quiet" = "沒有廣告，沒有打擾";
+"primer.notifications.allow" = "開啟通知";
+"primer.notifications.later" = "稍後再說";

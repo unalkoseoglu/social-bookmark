@@ -411,7 +411,6 @@
 "settings.pro_banner_subtitle" = "Schalte alle Limits frei und synchronisiere überall.";
 "settings.notifications" = "Mitteilungen";
 "settings.notifications_header" = "Benachrichtigungs-Einstellungen";
-"settings.notifications_footer" = "Erhalte Infos über neue Features und wichtige Updates.";
 
 "appearance.font.system" = "System";
 "appearance.font.serif" = "Serif";
@@ -519,9 +518,7 @@
 "settings.version" = "Version";
 "settings.build" = "Build";
 "settings.source_code" = "Quellcode";
-"settings.contact" = "Kontakt";
 "settings.github" = "GitHub";
-"settings.feedback" = "Feedback";
 "settings.about" = "Über";
 "settings.rate_app" = "App bewerten";
 "settings.rate_app_desc" = "Wenn dir die App gefällt, freuen wir uns über eine Bewertung!";
@@ -989,7 +986,6 @@
 "data_transfer.error.invalid_record" = "Die Sicherung enthält ungültige oder doppelte Datensätze.";
 "data_transfer.error.unreadable_file" = "Die ausgewählte Datei konnte nicht gelesen werden.";
 "reminders.title" = "Leseerinnerungen";
-"reminders.settings_row" = "Erinnerungen & tägliche Übersicht";
 "reminders.add" = "Erinnern";
 "reminders.edit" = "Erinnerung bearbeiten";
 "reminders.current" = "Aktuelle Erinnerung";
@@ -1004,7 +1000,6 @@
 "reminders.open_settings" = "Systemeinstellungen öffnen";
 "reminders.permission_footer" = "Mitteilungen sind deaktiviert. Aktiviere sie in den Systemeinstellungen.";
 "reminders.active_count" = "Aktive Lesezeichen-Erinnerungen";
-"reminders.privacy_footer" = "Vorschauen enthalten keine Titel, Links oder Notizen.";
 "reminders.notification.title" = "Zeit für ein gespeichertes Thema?";
 "reminders.notification.body" = "Ein gespeichertes Lesezeichen wartet auf dich.";
 "reminders.error.permission" = "Mitteilungen müssen in den Systemeinstellungen erlaubt werden.";
@@ -1191,3 +1186,49 @@
 "podcast.confirmation.ready_title" = "Dein Podcast ist fertig";
 "podcast.confirmation.ready_subtitle" = "Du kannst ihn sofort anhören.";
 "podcast.confirmation.listen" = "Anhören";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "Du hast 1 ungelesenen Eintrag.";
+"notifications.daily.body_many" = "Du hast %lld ungelesene Einträge. Beginne mit dem ältesten.";
+"notifications.daily.titled_one" = "„%@“ wartet noch auf dich.";
+"notifications.daily.titled_many" = "„%@“ und %lld weitere warten auf dich.";
+"notifications.weekly.title" = "Deine Woche in Links";
+"notifications.weekly.body" = "Diese Woche gespeichert: %lld. Noch ungelesen: %lld.";
+"notifications.action.snooze_hour" = "In 1 Stunde erinnern";
+"notifications.action.snooze_tomorrow" = "Morgen erinnern";
+"notifications.status.off" = "Aus";
+"notifications.settings_footer" = "Wähle, worüber und wann du informiert wirst.";
+"notifications.section.kinds" = "Worüber wir dich informieren";
+"notifications.kinds_footer" = "Lesemitteilungen enden, wenn nichts mehr zu lesen ist, und werden seltener, wenn du die App nicht öffnest.";
+"notifications.kind.reminders" = "Lesezeichen-Erinnerungen";
+"notifications.kind.reminders_detail" = "Die du für ein Lesezeichen eingestellt hast";
+"notifications.kind.daily" = "Tägliches Lesen";
+"notifications.kind.daily_detail" = "Deine ungelesenen Einträge, zur gewählten Zeit";
+"notifications.kind.podcast" = "Podcast bereit";
+"notifications.kind.podcast_detail" = "Wenn eine von dir erstellte Folge fertig ist";
+"notifications.kind.weekly" = "Wochenübersicht";
+"notifications.kind.weekly_detail" = "Gespeichertes und Ungelesenes, am Sonntagabend";
+"notifications.kind.news" = "Produktneuigkeiten";
+"notifications.kind.news_footer" = "Gelegentliche Neuigkeiten zu Funktionen und Angeboten. Nur aktiv, wenn du sie einschaltest. Du kannst sie hier jederzeit ausschalten.";
+"notifications.quiet.toggle" = "Ruhezeiten";
+"notifications.quiet.start" = "Von";
+"notifications.quiet.end" = "Bis";
+"notifications.quiet.footer" = "Die Wochenübersicht wartet bis zum Ende der Ruhezeiten, Podcast-Mitteilungen kommen ohne Ton. Erinnerungen und tägliches Lesen kommen weiterhin zur gewählten Zeit.";
+"notifications.limit" = "Tageslimit";
+"notifications.limit_footer" = "Von dir eingestellte Erinnerungen kommen immer und zählen zum Limit. Tägliches Lesen und die Wochenübersicht nutzen nur den Rest.";
+"notifications.titles" = "Titel anzeigen";
+"notifications.titles_footer" = "Titel können auf dem Sperrbildschirm sichtbar sein. Ist dies aus, enthalten Mitteilungen nie Titel, Links oder Notizen.";
+"notifications.denied.title" = "Mitteilungen sind aus";
+"notifications.recovery.podcast" = "Mitteilungen sind aus, daher können wir dir nicht sagen, wann diese Folge fertig ist.";
+"settings.feedback" = "Feedback senden";
+"settings.feedback.copy" = "Adresse kopieren";
+"settings.feedback.no_mail" = "Auf diesem Gerät ist keine Mail-App eingerichtet. Du kannst uns an %@ schreiben.";
+
+/* Notification primer */
+"primer.notifications.title" = "Sollen wir dir Bescheid geben?";
+"primer.notifications.subtitle" = "Wir melden uns nur, wenn es dir wirklich nützt.";
+"primer.notifications.point_podcast" = "Wenn dein Podcast fertig ist";
+"primer.notifications.point_reminder" = "Erinnerungen an gespeicherte Inhalte";
+"primer.notifications.point_quiet" = "Keine Werbung, keine Störung";
+"primer.notifications.allow" = "Mitteilungen aktivieren";
+"primer.notifications.later" = "Nicht jetzt";

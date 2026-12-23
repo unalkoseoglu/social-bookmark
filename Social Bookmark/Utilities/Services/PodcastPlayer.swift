@@ -657,6 +657,8 @@ final class PodcastPlayer: ObservableObject {
         }
 
         updateNowPlayingInfo()
+        // Listened to the end with nothing queued: the podcast did its job.
+        ReviewManager.shared.record(.podcastFinished)
     }
 
     private func handleInterruption(typeValue: UInt?, optionsValue: UInt?) {

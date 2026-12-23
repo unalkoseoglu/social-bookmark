@@ -410,7 +410,6 @@
 "settings.pro_banner_subtitle" = "解锁无限限制，随时随地访问。";
 "settings.notifications" = "通知";
 "settings.notifications_header" = "通知设置";
-"settings.notifications_footer" = "获取有关新功能、提醒和重要更新的通知。";
 
 "appearance.font.system" = "系统";
 "appearance.font.serif" = "衬线体";
@@ -517,9 +516,7 @@
 "settings.version" = "版本";
 "settings.build" = "构建版本";
 "settings.source_code" = "源代码";
-"settings.contact" = "联系我们";
 "settings.github" = "GitHub";
-"settings.feedback" = "反馈";
 "settings.about" = "关于";
 "settings.rate_app" = "评价应用";
 "settings.rate_app_desc" = "如果您喜欢 Link Bookmark，请给我们好评！";
@@ -1001,7 +998,6 @@
 "data_transfer.error.invalid_record" = "备份包含无效或重复记录。";
 "data_transfer.error.unreadable_file" = "无法读取所选文件。";
 "reminders.title" = "阅读提醒";
-"reminders.settings_row" = "提醒与每日回顾";
 "reminders.add" = "提醒我";
 "reminders.edit" = "编辑提醒";
 "reminders.current" = "当前提醒";
@@ -1016,7 +1012,6 @@
 "reminders.open_settings" = "打开系统设置";
 "reminders.permission_footer" = "通知已关闭。请在系统设置中启用以接收提醒。";
 "reminders.active_count" = "有效的书签提醒";
-"reminders.privacy_footer" = "通知预览不会显示书签标题、链接或笔记。";
 "reminders.notification.title" = "要重温保存的内容吗？";
 "reminders.notification.body" = "有一条保存的书签正在等你。";
 "reminders.error.permission" = "需要通知权限。你可以在系统设置中启用。";
@@ -1193,3 +1188,49 @@
 "podcast.confirmation.ready_title" = "你的播客已准备好";
 "podcast.confirmation.ready_subtitle" = "现在就可以收听。";
 "podcast.confirmation.listen" = "收听";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "你有 1 条未读内容。";
+"notifications.daily.body_many" = "你有 %lld 条未读内容，可以从最早的开始。";
+"notifications.daily.titled_one" = "“%@”还在等你。";
+"notifications.daily.titled_many" = "“%@”和另外 %lld 条内容在等你。";
+"notifications.weekly.title" = "本周收藏";
+"notifications.weekly.body" = "本周保存：%lld。未读：%lld。";
+"notifications.action.snooze_hour" = "1 小时后提醒";
+"notifications.action.snooze_tomorrow" = "明天提醒";
+"notifications.status.off" = "已关闭";
+"notifications.settings_footer" = "选择接收哪些通知以及何时接收。";
+"notifications.section.kinds" = "通知内容";
+"notifications.kinds_footer" = "没有未读内容时，阅读通知会停止；如果你不打开应用，通知会逐渐减少。";
+"notifications.kind.reminders" = "书签提醒";
+"notifications.kind.reminders_detail" = "你为书签设置的提醒";
+"notifications.kind.daily" = "每日阅读";
+"notifications.kind.daily_detail" = "在你选择的时间提醒未读内容";
+"notifications.kind.podcast" = "播客已就绪";
+"notifications.kind.podcast_detail" = "你制作的节目完成时";
+"notifications.kind.weekly" = "每周摘要";
+"notifications.kind.weekly_detail" = "周日晚上汇总已保存和未读内容";
+"notifications.kind.news" = "产品资讯";
+"notifications.kind.news_footer" = "偶尔发送新功能和优惠资讯。除非你主动开启，否则保持关闭，你可以随时在此关闭。";
+"notifications.quiet.toggle" = "安静时段";
+"notifications.quiet.start" = "开始";
+"notifications.quiet.end" = "结束";
+"notifications.quiet.footer" = "每周摘要会等到安静时段结束，播客通知会静音送达。书签提醒和每日阅读仍会在你选择的时间送达。";
+"notifications.limit" = "每日上限";
+"notifications.limit_footer" = "你设置的提醒始终会送达，并计入上限。每日阅读和每周摘要只使用剩余次数。";
+"notifications.titles" = "显示标题";
+"notifications.titles_footer" = "标题可能会显示在锁定屏幕上。关闭后，通知不会包含标题、链接或笔记。";
+"notifications.denied.title" = "通知已关闭";
+"notifications.recovery.podcast" = "通知已关闭，因此这期节目准备好时我们无法通知你。";
+"settings.feedback" = "发送反馈";
+"settings.feedback.copy" = "拷贝地址";
+"settings.feedback.no_mail" = "此设备未设置邮件应用。你可以写信至 %@。";
+
+/* Notification primer */
+"primer.notifications.title" = "需要提醒你吗？";
+"primer.notifications.subtitle" = "只在真正有用时才通知你。";
+"primer.notifications.point_podcast" = "播客准备好时通知你";
+"primer.notifications.point_reminder" = "提醒你阅读已保存的内容";
+"primer.notifications.point_quiet" = "没有广告，没有打扰";
+"primer.notifications.allow" = "开启通知";
+"primer.notifications.later" = "以后再说";

@@ -43,6 +43,8 @@ struct RootView: View {
     @State private var justFinishedOnboarding = false
     @State private var notificationBookmark: Bookmark?
     @State private var showingNotificationReview = false
+    @State private var notificationPodcast: PodcastEpisode?
+    @State private var showingNotificationPodcasts = false
 
     // MARK: - Body
     
@@ -89,6 +91,22 @@ struct RootView: View {
                     .sheet(isPresented: $showingNotificationReview) {
                         DailyReviewView(viewModel: homeViewModel)
                     }
+                    .sheet(item: $notificationPodcast) { episode in
+                        PodcastEpisodeView(episode: episode)
+                            .environmentObject(podcastPlayer)
+                            .presentationDragIndicator(.visible)
+                    }
+                    .sheet(isPresented: $showingNotificationPodcasts) {
+                        NavigationStack {
+                            PodcastEpisodesListView(
+                                bookmarks: homeViewModel.bookmarks,
+                                categories: homeViewModel.categories,
+                                isPresentedInSheet: true
+                            )
+                        }
+                        .environmentObject(sessionStore)
+                        .environmentObject(podcastPlayer)
+                    }
                     .sheet(isPresented: $notificationPrimer.isPresented) {
                         NotificationPrimerSheet(primer: notificationPrimer)
                     }
@@ -126,15 +144,21 @@ struct RootView: View {
             showSplash = true
             hasPerformedInitialSync = false
         }
-        .onReceive(notificationManager.$pendingRoute.compactMap { $0 }) { route in
+        // Next run loop turn: @Published sends before it stores, so consuming the route here would be undone.
+        .onReceive(notificationManager.$pendingRoute.compactMap { $0 }.receive(on: DispatchQueue.main)) { route in
             homeViewModel.loadData()
             switch route {
             case .bookmark(let id):
                 notificationBookmark = homeViewModel.bookmark(with: id)
             case .dailyReview:
                 showingNotificationReview = true
-            case .podcast:
-                break
+            case .podcast(let id):
+                if let episode = PodcastEpisodeStore.shared.episode(matching: id), episode.status == .ready {
+                    notificationPodcast = episode
+                } else {
+                    // Not downloaded here yet: the list shows its progress and fetches it.
+                    showingNotificationPodcasts = true
+                }
             }
             notificationManager.consumePendingRoute()
         }

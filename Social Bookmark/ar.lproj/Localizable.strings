@@ -411,7 +411,6 @@
 "settings.pro_banner_subtitle" = "افتح كافة القيود وقم بالوصول من أي مكان.";
 "settings.notifications" = "التنبيهات";
 "settings.notifications_header" = "إعدادات التنبيهات";
-"settings.notifications_footer" = "احصل على تنبيهات حول المميزات الجديدة والتحديثات الهامة.";
 
 "appearance.font.system" = "النظام";
 "appearance.font.serif" = "Serif";
@@ -518,9 +517,7 @@
 "settings.version" = "الإصدار";
 "settings.build" = "رقم البناء";
 "settings.source_code" = "كود المصدر";
-"settings.contact" = "اتصل بنا";
 "settings.github" = "GitHub";
-"settings.feedback" = "ملاحظات";
 "settings.about" = "حول";
 "settings.rate_app" = "تقييم التطبيق";
 "settings.rate_app_desc" = "إذا أعجبك التطبيق، يرجى تقييمنا!";
@@ -998,7 +995,6 @@
 "data_transfer.error.invalid_record" = "تحتوي النسخة على سجلات غير صالحة أو مكررة.";
 "data_transfer.error.unreadable_file" = "تعذرت قراءة الملف المحدد.";
 "reminders.title" = "تذكيرات القراءة";
-"reminders.settings_row" = "التذكيرات والمراجعة اليومية";
 "reminders.add" = "ذكّرني";
 "reminders.edit" = "تعديل التذكير";
 "reminders.current" = "التذكير الحالي";
@@ -1013,7 +1009,6 @@
 "reminders.open_settings" = "فتح إعدادات النظام";
 "reminders.permission_footer" = "الإشعارات معطلة. فعّلها من إعدادات النظام لتلقي التذكيرات.";
 "reminders.active_count" = "تذكيرات الإشارات النشطة";
-"reminders.privacy_footer" = "لا تعرض معاينات الإشعارات العناوين أو الروابط أو الملاحظات.";
 "reminders.notification.title" = "هل حان وقت العودة إلى شيء محفوظ؟";
 "reminders.notification.body" = "هناك إشارة مرجعية محفوظة بانتظارك.";
 "reminders.error.permission" = "يلزم إذن الإشعارات. يمكنك تفعيله من إعدادات النظام.";
@@ -1191,3 +1186,49 @@
 "podcast.confirmation.ready_title" = "البودكاست الخاص بك جاهز";
 "podcast.confirmation.ready_subtitle" = "يمكنك الاستماع إليه الآن.";
 "podcast.confirmation.listen" = "استمع";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "لديك عنصر واحد غير مقروء.";
+"notifications.daily.body_many" = "العناصر غير المقروءة: %lld. ابدأ بالأقدم.";
+"notifications.daily.titled_one" = "لا يزال «%@» بانتظارك.";
+"notifications.daily.titled_many" = "«%@» وعناصر أخرى بانتظارك (%lld).";
+"notifications.weekly.title" = "أسبوعك في روابط";
+"notifications.weekly.body" = "المحفوظ هذا الأسبوع: %lld. غير المقروء: %lld.";
+"notifications.action.snooze_hour" = "ذكّرني بعد ساعة";
+"notifications.action.snooze_tomorrow" = "ذكّرني غدًا";
+"notifications.status.off" = "متوقفة";
+"notifications.settings_footer" = "اختر ما تريد أن نُعلمك به ومتى.";
+"notifications.section.kinds" = "ما الذي نُعلمك به";
+"notifications.kinds_footer" = "تتوقف إشعارات القراءة عندما لا يتبقى ما تقرؤه، وتقلّ إذا لم تفتح التطبيق.";
+"notifications.kind.reminders" = "تذكيرات الإشارات المرجعية";
+"notifications.kind.reminders_detail" = "التي ضبطتها على إشارة مرجعية";
+"notifications.kind.daily" = "القراءة اليومية";
+"notifications.kind.daily_detail" = "عناصرك غير المقروءة في الوقت الذي تختاره";
+"notifications.kind.podcast" = "البودكاست جاهز";
+"notifications.kind.podcast_detail" = "عند اكتمال حلقة أنشأتها";
+"notifications.kind.weekly" = "الملخص الأسبوعي";
+"notifications.kind.weekly_detail" = "ما حفظته وما لم تقرأه، مساء الأحد";
+"notifications.kind.news" = "أخبار المنتج";
+"notifications.kind.news_footer" = "أخبار من حين لآخر عن الميزات الجديدة والعروض. تبقى متوقفة ما لم تفعّلها، ويمكنك إيقافها من هنا في أي وقت.";
+"notifications.quiet.toggle" = "ساعات الهدوء";
+"notifications.quiet.start" = "من";
+"notifications.quiet.end" = "إلى";
+"notifications.quiet.footer" = "ينتظر الملخص الأسبوعي حتى تنتهي ساعات الهدوء، وتصل إشعارات البودكاست دون صوت. أما التذكيرات والقراءة اليومية فتصل في الوقت الذي اخترته.";
+"notifications.limit" = "الحد اليومي";
+"notifications.limit_footer" = "تصل التذكيرات التي ضبطتها دائمًا وتُحتسب ضمن الحد. ولا تستخدم القراءة اليومية والملخص الأسبوعي إلا ما تبقى.";
+"notifications.titles" = "إظهار العناوين";
+"notifications.titles_footer" = "قد تظهر العناوين على شاشة القفل. عند إيقاف هذا الخيار، لا تتضمن الإشعارات أي عناوين أو روابط أو ملاحظات.";
+"notifications.denied.title" = "الإشعارات متوقفة";
+"notifications.recovery.podcast" = "الإشعارات متوقفة، لذا لا يمكننا إعلامك عندما تصبح هذه الحلقة جاهزة.";
+"settings.feedback" = "إرسال ملاحظات";
+"settings.feedback.copy" = "نسخ العنوان";
+"settings.feedback.no_mail" = "لا يوجد تطبيق بريد معدّ على هذا الجهاز. يمكنك مراسلتنا على %@.";
+
+/* Notification primer */
+"primer.notifications.title" = "هل تريد أن نُعلمك؟";
+"primer.notifications.subtitle" = "نرسل الإشعارات فقط عندما تفيدك فعلاً.";
+"primer.notifications.point_podcast" = "عندما يصبح البودكاست جاهزاً";
+"primer.notifications.point_reminder" = "تذكيرات لقراءة ما حفظته";
+"primer.notifications.point_quiet" = "بلا إعلانات ولا إزعاج";
+"primer.notifications.allow" = "تفعيل الإشعارات";
+"primer.notifications.later" = "ليس الآن";

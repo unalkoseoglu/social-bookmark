@@ -23,6 +23,7 @@ struct SettingsView: View {
     @StateObject private var notificationManager = NotificationManager.shared
     @State private var showingPaywall = false
     @State private var showingAnalytics = false
+    @State private var showingFeedbackAddress = false
     @Bindable var homeViewModel: HomeViewModel
     
     var body: some View {
@@ -60,7 +61,17 @@ struct SettingsView: View {
         .sheet(isPresented: $showingAnalytics) {
             AnalyticsView(modelContext: modelContext, homeViewModel: homeViewModel)
         }
+        // No mail app on this device: give the address instead of doing nothing.
+        .alert(languageManager.localized("settings.feedback"), isPresented: $showingFeedbackAddress) {
+            Button(languageManager.localized("settings.feedback.copy")) {
+                UIPasteboard.general.string = FeedbackMail.address
+            }
+            Button(languageManager.localized("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(languageManager.localized("settings.feedback.no_mail", FeedbackMail.address))
+        }
         .onAppear {
+            notificationManager.checkAuthorizationStatus()
             syncService.configure(modelContext: modelContext)
         }
     }
@@ -352,28 +363,20 @@ struct SettingsView: View {
     private var notificationSection: some View {
         Section {
             NavigationLink {
-                ReminderSettingsView()
+                NotificationSettingsView()
             } label: {
-                Label(languageManager.localized("reminders.settings_row"), systemImage: "bell.badge")
-            }
-
-            Toggle(languageManager.localized("settings.notifications"), isOn: Binding(
-                get: { notificationManager.isAuthorized },
-                set: { newValue in
-                    if newValue {
-                        notificationManager.requestAuthorization()
-                    } else {
-                        // Kullanıcıyı sistem ayarlarına yönlendir
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
+                LabeledContent {
+                    if notificationManager.authorizationStatus == .denied {
+                        Text(languageManager.localized("notifications.status.off"))
                     }
+                } label: {
+                    Label(languageManager.localized("settings.notifications"), systemImage: "bell.badge")
                 }
-            ))
+            }
         } header: {
             Text(languageManager.localized("settings.notifications_header"))
         } footer: {
-            Text(languageManager.localized("settings.notifications_footer"))
+            Text(languageManager.localized("notifications.settings_footer"))
         }
     }
     
@@ -382,7 +385,7 @@ struct SettingsView: View {
     private var aboutSection: some View {
         Section {
             Button {
-                ReviewManager.shared.requestReviewManually()
+                ReviewManager.shared.openWriteReviewPage()
             } label: {
                 Label {
                     Text(languageManager.localized("settings.rate_app"))
@@ -392,14 +395,11 @@ struct SettingsView: View {
                 }
             }
             Button {
-                guard let url = URL(string: "mailto:softaideveloper@gmail.com") else { return }
-                if UIApplication.shared.canOpenURL(url) {
-                    UIApplication.shared.open(url)
-                } else {
-                    Logger.app.logError("❌ Error: Mail app not available (common in simulator)")
+                UIApplication.shared.open(FeedbackMail.url()) { opened in
+                    if !opened { showingFeedbackAddress = true }
                 }
             } label: {
-                Label(languageManager.localized("settings.contact"), systemImage: "envelope")
+                Label(languageManager.localized("settings.feedback"), systemImage: "envelope")
             }
 
             Link(destination: APIConstants.Legal.privacyPolicyURL) {
@@ -441,6 +441,26 @@ struct SettingsView: View {
     
     private var buildNumber: String {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    }
+}
+
+/// A direct line to the developer, open to everyone and separate from rating the app.
+nonisolated enum FeedbackMail {
+    static let address = "softaideveloper@gmail.com"
+
+    static func url(
+        version: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+        build: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "",
+        system: String = ProcessInfo.processInfo.operatingSystemVersionString
+    ) -> URL {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = address
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "Link Bookmark \(version)"),
+            URLQueryItem(name: "body", value: "\n\n\nLink Bookmark \(version) (\(build)), iOS \(system)")
+        ]
+        return components.url!
     }
 }
 

@@ -414,7 +414,6 @@
 "settings.pro_banner_subtitle" = "Tüm sınırları kaldırın ve her yerden erişin.";
 "settings.notifications" = "Bildirimler";
 "settings.notifications_header" = "Bildirim Ayarları";
-"settings.notifications_footer" = "Yeni özellikler, hatırlatıcılar ve önemli güncellemelerden haberdar olun.";
 
 "appearance.font.system" = "Sistem";
 "appearance.font.serif" = "Serif";
@@ -519,9 +518,7 @@
 "settings.version" = "Versiyon";
 "settings.build" = "Yapı";
 "settings.source_code" = "Kaynak Kodu";
-"settings.contact" = "Bize Ulaşın";
 "settings.github" = "GitHub";
-"settings.feedback" = "Geri Bildirim";
 "settings.about" = "Hakkında";
 "settings.rate_app" = "Uygulamayı Puanla";
 "settings.rate_app_desc" = "Link Bookmark'ı sevdiyseniz, lütfen bize puan verin!";
@@ -991,7 +988,6 @@
 "data_transfer.error.invalid_record" = "Yedek geçersiz veya yinelenen kayıtlar içeriyor.";
 "data_transfer.error.unreadable_file" = "Seçilen dosya okunamadı.";
 "reminders.title" = "Okuma Hatırlatıcıları";
-"reminders.settings_row" = "Hatırlatıcılar ve Günlük İnceleme";
 "reminders.add" = "Bana Hatırlat";
 "reminders.edit" = "Hatırlatıcıyı Düzenle";
 "reminders.current" = "Mevcut hatırlatıcı";
@@ -1006,7 +1002,6 @@
 "reminders.open_settings" = "Sistem Ayarlarını Aç";
 "reminders.permission_footer" = "Bildirimler kapalı. Hatırlatıcı almak için Sistem Ayarları'ndan etkinleştirin.";
 "reminders.active_count" = "Etkin yer imi hatırlatıcıları";
-"reminders.privacy_footer" = "Bildirim önizlemelerinde yer imi başlıkları, bağlantılar veya notlar gösterilmez.";
 "reminders.notification.title" = "Bir kayda yeniden bakmaya ne dersin?";
 "reminders.notification.body" = "Kaydettiğin bir yer imi seni bekliyor.";
 "reminders.error.permission" = "Bildirim izni gerekli. Sistem Ayarları'ndan etkinleştirebilirsiniz.";
@@ -1317,3 +1312,40 @@
 "podcast.confirmation.ready_title" = "Podcast'in hazır";
 "podcast.confirmation.ready_subtitle" = "Hemen dinleyebilirsin.";
 "podcast.confirmation.listen" = "Dinle";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "1 okunmamış kaydın var.";
+"notifications.daily.body_many" = "%lld okunmamış kaydın var. En eskisinden başlayabilirsin.";
+"notifications.daily.titled_one" = "“%@” seni bekliyor.";
+"notifications.daily.titled_many" = "“%@” ve %lld kayıt daha seni bekliyor.";
+"notifications.weekly.title" = "Kayıtlarınla geçen hafta";
+"notifications.weekly.body" = "Bu hafta kaydedilen: %lld. Okunmamış: %lld.";
+"notifications.action.snooze_hour" = "1 saat sonra hatırlat";
+"notifications.action.snooze_tomorrow" = "Yarın hatırlat";
+"notifications.status.off" = "Kapalı";
+"notifications.settings_footer" = "Hangi bildirimleri ne zaman alacağını seç.";
+"notifications.section.kinds" = "Hangi konularda bildirim gelsin";
+"notifications.kinds_footer" = "Okunacak bir şey kalmadığında okuma bildirimleri durur, uygulamayı açmadığında seyrekleşir.";
+"notifications.kind.reminders" = "Yer imi hatırlatıcıları";
+"notifications.kind.reminders_detail" = "Bir yer imi için kendi kurdukların";
+"notifications.kind.daily" = "Günlük okuma";
+"notifications.kind.daily_detail" = "Okunmamış kayıtların, seçtiğin saatte";
+"notifications.kind.podcast" = "Podcast hazır";
+"notifications.kind.podcast_detail" = "Oluşturduğun bölüm tamamlandığında";
+"notifications.kind.weekly" = "Haftalık özet";
+"notifications.kind.weekly_detail" = "Kaydettiklerin ve okunmamışlar, pazar akşamı";
+"notifications.kind.news" = "Ürün haberleri";
+"notifications.kind.news_footer" = "Yeni özellikler ve teklifler hakkında ara sıra haber. Sen açmadıkça kapalıdır, istediğin zaman buradan kapatabilirsin.";
+"notifications.quiet.toggle" = "Sessiz saatler";
+"notifications.quiet.start" = "Başlangıç";
+"notifications.quiet.end" = "Bitiş";
+"notifications.quiet.footer" = "Haftalık özet sessiz saatlerin bitmesini bekler, podcast bildirimleri sessiz gelir. Hatırlatıcılar ve günlük okuma yine seçtiğin saatte gelir.";
+"notifications.limit" = "Günlük sınır";
+"notifications.limit_footer" = "Kurduğun hatırlatıcılar her zaman gelir ve sınıra dahildir. Günlük okuma ve haftalık özet yalnızca kalan yeri kullanır.";
+"notifications.titles" = "Başlıkları göster";
+"notifications.titles_footer" = "Başlıklar kilit ekranında görünebilir. Bu kapalıyken bildirimlerde başlık, bağlantı veya not yer almaz.";
+"notifications.denied.title" = "Bildirimler kapalı";
+"notifications.recovery.podcast" = "Bildirimler kapalı olduğu için bu bölüm hazır olduğunda haber veremiyoruz.";
+"settings.feedback" = "Geri Bildirim Gönder";
+"settings.feedback.copy" = "Adresi Kopyala";
+"settings.feedback.no_mail" = "Bu cihazda ayarlanmış bir e-posta uygulaması yok. Bize %@ adresinden yazabilirsin.";

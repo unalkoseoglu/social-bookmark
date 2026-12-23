@@ -424,7 +424,6 @@
 "settings.pro_banner_subtitle" = "Remove all limits and access from anywhere.";
 "settings.notifications" = "Notifications";
 "settings.notifications_header" = "Notification Settings";
-"settings.notifications_footer" = "Stay informed about new features, reminders, and important updates.";
 
 "appearance.font.system" = "System";
 "appearance.font.serif" = "Serif";
@@ -530,9 +529,7 @@
 "settings.version" = "Version";
 "settings.build" = "Build";
 "settings.source_code" = "Source Code";
-"settings.contact" = "Contact Us";
 "settings.github" = "GitHub";
-"settings.feedback" = "Feedback";
 "settings.about" = "About";
 "settings.rate_app" = "Rate App";
 "settings.rate_app_desc" = "If you like Social Bookmark, please give us a rating!";
@@ -1035,7 +1032,6 @@
 "data_transfer.error.invalid_record" = "The backup contains invalid or duplicate records.";
 "data_transfer.error.unreadable_file" = "The selected file could not be read.";
 "reminders.title" = "Reading Reminders";
-"reminders.settings_row" = "Reminders & Daily Review";
 "reminders.add" = "Remind Me";
 "reminders.edit" = "Edit Reminder";
 "reminders.current" = "Current reminder";
@@ -1050,7 +1046,6 @@
 "reminders.open_settings" = "Open System Settings";
 "reminders.permission_footer" = "Notifications are disabled. Enable them in Settings to receive reminders.";
 "reminders.active_count" = "Active bookmark reminders";
-"reminders.privacy_footer" = "Notification previews never include bookmark titles, links, or notes.";
 "reminders.notification.title" = "Ready to revisit something?";
 "reminders.notification.body" = "A saved bookmark is waiting for you.";
 "reminders.error.permission" = "Notification permission is required. You can enable it in System Settings.";
@@ -1361,3 +1356,40 @@
 "podcast.confirmation.ready_title" = "Your podcast is ready";
 "podcast.confirmation.ready_subtitle" = "You can listen to it right away.";
 "podcast.confirmation.listen" = "Listen";
+
+// Notifications and feedback
+"notifications.daily.body_one" = "You have 1 unread save.";
+"notifications.daily.body_many" = "You have %lld unread saves. Start with the oldest.";
+"notifications.daily.titled_one" = "“%@” is still waiting for you.";
+"notifications.daily.titled_many" = "“%@” and %lld more are waiting for you.";
+"notifications.weekly.title" = "Your week in links";
+"notifications.weekly.body" = "Saved this week: %lld. Still unread: %lld.";
+"notifications.action.snooze_hour" = "Remind me in 1 hour";
+"notifications.action.snooze_tomorrow" = "Remind me tomorrow";
+"notifications.status.off" = "Off";
+"notifications.settings_footer" = "Choose what you hear about, and when.";
+"notifications.section.kinds" = "What to notify you about";
+"notifications.kinds_footer" = "Reading notifications stop when you have nothing left to read, and become rarer if you don't open the app.";
+"notifications.kind.reminders" = "Bookmark reminders";
+"notifications.kind.reminders_detail" = "The ones you set on a bookmark";
+"notifications.kind.daily" = "Daily reading";
+"notifications.kind.daily_detail" = "Your unread saves, at a time you pick";
+"notifications.kind.podcast" = "Podcast ready";
+"notifications.kind.podcast_detail" = "When an episode you made is finished";
+"notifications.kind.weekly" = "Weekly summary";
+"notifications.kind.weekly_detail" = "What you saved and what's unread, on Sunday evening";
+"notifications.kind.news" = "Product news";
+"notifications.kind.news_footer" = "Occasional news about new features and offers. Off unless you turn it on, and you can turn it off here at any time.";
+"notifications.quiet.toggle" = "Quiet hours";
+"notifications.quiet.start" = "From";
+"notifications.quiet.end" = "Until";
+"notifications.quiet.footer" = "The weekly summary waits until quiet hours end, and podcast notifications arrive without sound. Reminders and daily reading still arrive at the time you picked.";
+"notifications.limit" = "Daily limit";
+"notifications.limit_footer" = "Reminders you set always arrive and count toward the limit. Daily reading and the weekly summary only use what is left.";
+"notifications.titles" = "Show titles";
+"notifications.titles_footer" = "Titles can be visible on the lock screen. When this is off, notifications never include titles, links or notes.";
+"notifications.denied.title" = "Notifications are off";
+"notifications.recovery.podcast" = "Notifications are off, so we can't tell you when this episode is ready.";
+"settings.feedback" = "Send Feedback";
+"settings.feedback.copy" = "Copy Address";
+"settings.feedback.no_mail" = "No mail app is set up on this device. You can write to us at %@.";
