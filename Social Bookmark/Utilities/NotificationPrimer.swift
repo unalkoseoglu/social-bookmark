@@ -71,6 +71,82 @@ final class NotificationPrimer: ObservableObject {
     }
 }
 
+/// A quiet way back for people who refused notifications: offered next to
+/// something they are waiting for, at most twice and a month apart.
+@MainActor
+final class NotificationRecovery {
+    static let shared = NotificationRecovery()
+
+    nonisolated static let maxOffers = 2
+    nonisolated static let daysBetweenOffers = 30
+    private static let offersKey = "notification_recovery_offers"
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    nonisolated static func shouldOffer(status: UNAuthorizationStatus, offers: [Date], now: Date) -> Bool {
+        guard status == .denied, offers.count < maxOffers else { return false }
+        guard let last = offers.max() else { return true }
+        return now.timeIntervalSince(last) >= Double(daysBetweenOffers) * 86_400
+    }
+
+    /// True when the offer may be shown now; counts it as shown.
+    func claimOffer(status: UNAuthorizationStatus, now: Date = Date()) -> Bool {
+        let offers = defaults.array(forKey: Self.offersKey) as? [Date] ?? []
+        guard Self.shouldOffer(status: status, offers: offers, now: now) else { return false }
+        defaults.set(offers + [now], forKey: Self.offersKey)
+        return true
+    }
+}
+
+/// Shows the way back inline, never as a sheet or an alert.
+struct NotificationRecoveryCard: View {
+    @ObservedObject private var notificationManager = NotificationManager.shared
+    @ObservedObject private var languageManager = LanguageManager.shared
+    @State private var isVisible = false
+
+    var body: some View {
+        Group {
+            if isVisible, notificationManager.authorizationStatus == .denied {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "bell.slash")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(languageManager.localized("notifications.recovery.podcast"))
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(languageManager.localized("reminders.open_settings")) {
+                            NotificationManager.openSystemSettings()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        isVisible = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 32, minHeight: 32)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(languageManager.localized("common.dismiss"))
+                }
+                .padding(14)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            }
+        }
+        .task {
+            let status = await notificationManager.refreshAuthorizationStatus()
+            isVisible = NotificationRecovery.shared.claimOffer(status: status)
+        }
+    }
+}
+
 struct NotificationPrimerSheet: View {
     @ObservedObject var primer: NotificationPrimer
     @ObservedObject private var languageManager = LanguageManager.shared

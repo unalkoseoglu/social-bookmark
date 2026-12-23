@@ -745,6 +745,10 @@ struct PodcastStudioView: View {
                 }
                 .padding(.top, 8)
 
+                if !isReady {
+                    NotificationRecoveryCard()
+                }
+
                 Spacer(minLength: 16)
             }
             .padding(24)

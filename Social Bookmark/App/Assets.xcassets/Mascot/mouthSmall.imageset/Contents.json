@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "mouthSmall.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

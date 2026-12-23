@@ -119,6 +119,12 @@ struct Social_BookmarkApp: App {
             ReviewManager.shared.record(.bookmarkSaved)
             NotificationPrimer.shared.considerAfterSave()
         }
+        AddBookmarkViewModel.onSaveFailed = { ReviewManager.shared.recordFriction(.error) }
+        PaywallView.onAppearHandler = { ReviewManager.shared.recordFriction(.paywall) }
+        configureNotifications(homeViewModel: {
+            if case .ready(_, let viewModel) = initialState { return viewModel }
+            return nil
+        }())
     }
     
     var body: some Scene {
@@ -249,6 +255,9 @@ struct LanguageWrapperView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     processInbox()
+                    ReviewManager.shared.logLaunch()
+                    ReminderService.shared.noteAppOpened()
+                    NotificationManager.shared.checkAuthorizationStatus()
                 }
             }
             .onChange(of: subscriptionManager.isPro) { _, isPro in

@@ -524,6 +524,8 @@ final class PodcastEpisodeStore: ObservableObject {
 
     private var activePollTasks: [UUID: Task<Void, Never>] = [:]
     private var bannerDismissTask: Task<Void, Never>?
+    private var backgroundPollTask: Task<Void, Never>?
+    private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
 
     init(
         directoryURL: URL? = nil,
@@ -555,6 +557,11 @@ final class PodcastEpisodeStore: ObservableObject {
     }
 
     // MARK: - CRUD
+
+    /// Finds an episode by its local id or by the server's id (used by pushes).
+    func episode(matching id: UUID) -> PodcastEpisode? {
+        episode(withID: id) ?? episodes.first { $0.remoteID == id }
+    }
 
     func episode(withID id: UUID) -> PodcastEpisode? {
         episodes.first { $0.id == id }
@@ -747,6 +754,7 @@ final class PodcastEpisodeStore: ObservableObject {
     }
 
     func resumePendingEpisodes() {
+        endBackgroundPolling()
         guard client.isAvailable else { return }
         for episode in episodes where episode.status.isPending {
             guard let remoteID = episode.remoteID else { continue }
@@ -755,7 +763,47 @@ final class PodcastEpisodeStore: ObservableObject {
         }
     }
 
+    /// Keeps checking for the short time iOS allows after leaving the app, so an
+    /// episode that is almost done can still be announced. Then stops as before.
     func pausePollingForBackground() {
+        guard !activePollTasks.isEmpty, backgroundTaskID == .invalid else { return }
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "podcast-poll") { [weak self] in
+            self?.stopBackgroundPolling()
+        }
+        guard backgroundTaskID != .invalid else {
+            cancelPolling()
+            return
+        }
+        backgroundPollTask = Task { [weak self] in
+            for _ in 0..<25 {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                if self?.activePollTasks.isEmpty != false {
+                    // Leave a moment for the "ready" notification to be handed over.
+                    try? await Task.sleep(for: .seconds(1))
+                    break
+                }
+            }
+            self?.stopBackgroundPolling()
+        }
+    }
+
+    private func stopBackgroundPolling() {
+        guard backgroundTaskID != .invalid else { return }
+        // Back in the app already: the normal polling goes on.
+        if UIApplication.shared.applicationState == .background { cancelPolling() }
+        endBackgroundPolling()
+    }
+
+    private func endBackgroundPolling() {
+        backgroundPollTask?.cancel()
+        backgroundPollTask = nil
+        guard backgroundTaskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTaskID)
+        backgroundTaskID = .invalid
+    }
+
+    private func cancelPolling() {
         for task in activePollTasks.values {
             task.cancel()
         }
@@ -1015,10 +1063,12 @@ final class PodcastEpisodeStore: ObservableObject {
     }
 
     private func presentReadyBannerIfForeground(for episode: PodcastEpisode) {
-        guard UIApplication.shared.applicationState == .active else { return }
+        guard UIApplication.shared.applicationState != .background else {
+            Task { await NotificationManager.shared.notifyPodcastReady(episodeID: episode.id, title: episode.title) }
+            return
+        }
         bannerDismissTask?.cancel()
         readyBannerEpisode = episode
-        ReviewManager.shared.record(.podcastReady)
         bannerDismissTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 6_000_000_000)
             guard !Task.isCancelled else { return }
@@ -1028,8 +1078,12 @@ final class PodcastEpisodeStore: ObservableObject {
 
     private func updateEpisode(id: UUID, mutate: (inout PodcastEpisode) -> Void) {
         guard let index = episodes.firstIndex(where: { $0.id == id }) else { return }
+        let previousStatus = episodes[index].status
         mutate(&episodes[index])
         persist()
+        if episodes[index].status == .failed, previousStatus != .failed {
+            ReviewManager.shared.recordFriction(.error)
+        }
     }
 
     private func load() {

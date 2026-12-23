@@ -1,92 +1,219 @@
 import SwiftUI
 import UIKit
 
-struct ReminderSettingsView: View {
+/// All notification choices in one place: what to receive, when, and what the lock screen shows.
+struct NotificationSettingsView: View {
     @ObservedObject private var languageManager = LanguageManager.shared
-    @StateObject private var reminderService = ReminderService.shared
-    @StateObject private var notificationManager = NotificationManager.shared
-    @State private var selectedTime = Date()
-    @State private var isSaving = false
-    @State private var errorMessage: String?
+    @ObservedObject private var reminderService = ReminderService.shared
+    @ObservedObject private var notificationManager = NotificationManager.shared
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var saveTask: Task<Void, Never>?
+    @State private var error: Error?
+
+    private var preferences: NotificationPreferences { reminderService.preferences }
 
     var body: some View {
         Form {
-            Section {
-                Toggle(
-                    languageManager.localized("review.daily.toggle"),
-                    isOn: Binding(
-                        get: { reminderService.dailyReviewPreference.isEnabled },
-                        set: { newValue in save(isEnabled: newValue, time: selectedTime) }
-                    )
-                )
-                .disabled(isSaving)
+            permissionSection
 
-                DatePicker(
-                    languageManager.localized("review.daily.time"),
-                    selection: $selectedTime,
-                    displayedComponents: .hourAndMinute
-                )
-                .disabled(!reminderService.dailyReviewPreference.isEnabled || isSaving)
-                .onChange(of: selectedTime) { _, newValue in
-                    guard reminderService.dailyReviewPreference.isEnabled else { return }
-                    save(isEnabled: true, time: newValue)
-                }
+            Section {
+                toggle("notifications.kind.reminders", detail: "notifications.kind.reminders_detail", \.remindersEnabled)
+                dailyReviewRows
+                toggle("notifications.kind.podcast", detail: "notifications.kind.podcast_detail", \.podcastReadyEnabled)
+                toggle("notifications.kind.weekly", detail: "notifications.kind.weekly_detail", \.weeklyDigestEnabled)
+            } header: {
+                Text(languageManager.localized("notifications.section.kinds"))
             } footer: {
-                Text(languageManager.localized("review.daily.footer"))
+                Text(languageManager.localized("notifications.kinds_footer"))
             }
 
-            if !notificationManager.isAuthorized {
-                Section {
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
-                        Label(languageManager.localized("reminders.open_settings"), systemImage: "gear")
-                    }
-                } footer: {
-                    Text(languageManager.localized("reminders.permission_footer"))
+            Section {
+                toggle("notifications.kind.news", \.productNewsEnabled)
+            } footer: {
+                Text(languageManager.localized("notifications.kind.news_footer"))
+            }
+
+            Section {
+                toggle("notifications.quiet.toggle", \.quietHours.isEnabled)
+                if preferences.quietHours.isEnabled {
+                    timePicker("notifications.quiet.start", \.quietHours.startMinute)
+                    timePicker("notifications.quiet.end", \.quietHours.endMinute)
                 }
+            } footer: {
+                Text(languageManager.localized("notifications.quiet.footer"))
+            }
+
+            Section {
+                Picker(languageManager.localized("notifications.limit"), selection: binding(\.maxPerDay)) {
+                    ForEach(NotificationPreferences.maxPerDayRange, id: \.self) { Text($0, format: .number).tag($0) }
+                }
+            } footer: {
+                Text(languageManager.localized("notifications.limit_footer"))
+            }
+
+            Section {
+                toggle("notifications.titles", \.showsTitles)
+            } footer: {
+                Text(languageManager.localized("notifications.titles_footer"))
             }
 
             Section {
                 LabeledContent(
                     languageManager.localized("reminders.active_count"),
-                    value: "\(reminderService.reminders.count)"
+                    value: reminderService.reminders.count.formatted()
                 )
-            } footer: {
-                Text(languageManager.localized("reminders.privacy_footer"))
             }
         }
-        .navigationTitle(languageManager.localized("reminders.title"))
+        .navigationTitle(languageManager.localized("settings.notifications"))
         .navigationBarTitleDisplayMode(.inline)
-        .overlay {
-            if isSaving { ProgressView() }
+        .onAppear { notificationManager.checkAuthorizationStatus() }
+        .onChange(of: scenePhase) { _, phase in
+            // Back from the Settings app: the permission may have changed.
+            if phase == .active { notificationManager.checkAuthorizationStatus() }
         }
-        .onAppear {
-            selectedTime = reminderService.dailyReviewTime()
-            notificationManager.checkAuthorizationStatus()
-        }
-        .alert(languageManager.localized("common.error"), isPresented: Binding(
-            get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
-        )) {
-            Button(languageManager.localized("common.ok"), role: .cancel) {}
-        } message: {
-            Text(errorMessage ?? "")
+        .notificationErrorAlert($error)
+    }
+
+    @ViewBuilder
+    private var permissionSection: some View {
+        switch notificationManager.authorizationStatus {
+        case .denied:
+            Section {
+                Button {
+                    NotificationManager.openSystemSettings()
+                } label: {
+                    Label(languageManager.localized("reminders.open_settings"), systemImage: "gear")
+                }
+            } footer: {
+                Text(languageManager.localized("reminders.permission_footer"))
+            }
+        case .notDetermined:
+            Section {
+                Button {
+                    notificationManager.requestAuthorization()
+                } label: {
+                    Label(languageManager.localized("primer.notifications.allow"), systemImage: "bell.badge")
+                }
+            } footer: {
+                Text(languageManager.localized("primer.notifications.subtitle"))
+            }
+        default:
+            EmptyView()
         }
     }
 
-    private func save(isEnabled: Bool, time: Date) {
-        guard !isSaving else { return }
-        isSaving = true
-        Task {
-            do {
-                try await reminderService.updateDailyReview(isEnabled: isEnabled, time: time)
-            } catch {
-                errorMessage = error.localizedDescription
+    @ViewBuilder
+    private var dailyReviewRows: some View {
+        Toggle(isOn: Binding(
+            get: { reminderService.dailyReviewPreference.isEnabled },
+            set: { saveDailyReview(isEnabled: $0, time: reminderService.dailyReviewTime()) }
+        )) {
+            rowLabel("notifications.kind.daily", detail: "notifications.kind.daily_detail")
+        }
+        if reminderService.dailyReviewPreference.isEnabled {
+            DatePicker(
+                languageManager.localized("review.daily.time"),
+                selection: Binding(
+                    get: { reminderService.dailyReviewTime() },
+                    set: { saveDailyReview(isEnabled: true, time: $0) }
+                ),
+                displayedComponents: .hourAndMinute
+            )
+        }
+    }
+
+    // MARK: - Rows
+
+    private func rowLabel(_ key: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(languageManager.localized(key))
+            if let detail {
+                Text(languageManager.localized(detail))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            isSaving = false
+        }
+    }
+
+    private func toggle(
+        _ key: String,
+        detail: String? = nil,
+        _ field: WritableKeyPath<NotificationPreferences, Bool>
+    ) -> some View {
+        Toggle(isOn: binding(field)) { rowLabel(key, detail: detail) }
+            .accessibilityIdentifier(key)
+    }
+
+    private func timePicker(_ key: String, _ field: WritableKeyPath<NotificationPreferences, Int>) -> some View {
+        let minute = binding(field)
+        return DatePicker(
+            languageManager.localized(key),
+            selection: Binding(
+                get: {
+                    Calendar.current.date(
+                        bySettingHour: minute.wrappedValue / 60,
+                        minute: minute.wrappedValue % 60,
+                        second: 0,
+                        of: Date()
+                    ) ?? Date()
+                },
+                set: { minute.wrappedValue = QuietHours.minuteOfDay($0) }
+            ),
+            displayedComponents: .hourAndMinute
+        )
+    }
+
+    // MARK: - Saving
+
+    private func binding<Value>(_ field: WritableKeyPath<NotificationPreferences, Value>) -> Binding<Value> {
+        Binding(
+            get: { reminderService.preferences[keyPath: field] },
+            set: { newValue in
+                save {
+                    var updated = reminderService.preferences
+                    updated[keyPath: field] = newValue
+                    try await reminderService.updatePreferences(updated)
+                }
+            }
+        )
+    }
+
+    private func saveDailyReview(isEnabled: Bool, time: Date) {
+        save { try await reminderService.updateDailyReview(isEnabled: isEnabled, time: time) }
+    }
+
+    private func save(_ operation: @escaping () async throws -> Void) {
+        // One after another, so quick changes in a row are all kept.
+        let previous = saveTask
+        saveTask = Task {
+            await previous?.value
+            do {
+                try await operation()
+            } catch {
+                self.error = error
+            }
+        }
+    }
+}
+
+private extension View {
+    /// Shows a notification error; when permission is missing, offers the way to turn it on.
+    func notificationErrorAlert(_ error: Binding<Error?>) -> some View {
+        let language = LanguageManager.shared
+        var needsPermission = false
+        if case .notificationsDenied? = error.wrappedValue as? ReminderServiceError { needsPermission = true }
+        return alert(
+            language.localized(needsPermission ? "notifications.denied.title" : "common.error"),
+            isPresented: Binding(get: { error.wrappedValue != nil }, set: { if !$0 { error.wrappedValue = nil } })
+        ) {
+            if needsPermission {
+                Button(language.localized("reminders.open_settings")) { NotificationManager.openSystemSettings() }
+                Button(language.localized("primer.notifications.later"), role: .cancel) {}
+            } else {
+                Button(language.localized("common.ok"), role: .cancel) {}
+            }
+        } message: {
+            Text(error.wrappedValue?.localizedDescription ?? "")
         }
     }
 }
@@ -99,7 +226,7 @@ struct BookmarkReminderSheet: View {
     @StateObject private var reminderService = ReminderService.shared
     @State private var customDate = Date().addingTimeInterval(3_600)
     @State private var isSaving = false
-    @State private var errorMessage: String?
+    @State private var error: Error?
 
     var body: some View {
         NavigationStack {
@@ -152,14 +279,7 @@ struct BookmarkReminderSheet: View {
             .overlay {
                 if isSaving { ProgressView() }
             }
-            .alert(languageManager.localized("common.error"), isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )) {
-                Button(languageManager.localized("common.ok"), role: .cancel) {}
-            } message: {
-                Text(errorMessage ?? "")
-            }
+            .notificationErrorAlert($error)
         }
     }
 
@@ -187,7 +307,7 @@ struct BookmarkReminderSheet: View {
                 try await reminderService.scheduleBookmarkReminder(bookmarkID: bookmarkID, at: date)
                 dismiss()
             } catch {
-                errorMessage = error.localizedDescription
+                self.error = error
                 isSaving = false
             }
         }
@@ -264,6 +384,10 @@ struct DailyReviewView: View {
                         }
                     }
                 }
+            }
+            .onChange(of: reviewBookmarks.isEmpty) { _, isEmpty in
+                // Everything read: a natural finish. The request waits until this sheet is closed.
+                if isEmpty { ReviewManager.shared.record(.readingListCleared) }
             }
             .navigationTitle(languageManager.localized("review.title"))
             .navigationBarTitleDisplayMode(.inline)

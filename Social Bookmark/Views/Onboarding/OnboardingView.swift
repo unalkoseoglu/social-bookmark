@@ -1,342 +1,281 @@
 import SwiftUI
 
-/// First-run walkthrough: four short pages in the same black style as the paywall.
-/// Notification permission is not asked here (see NotificationPrimer).
+/// First run: nine short steps that end with a first save, a reading time and a promise.
 struct OnboardingView: View {
-    @Binding var isPresented: Bool
+    @Bindable var flow: OnboardingFlow
+    /// Called once, when the person finishes or skips.
+    let onFinish: () -> Void
 
     @EnvironmentObject private var sessionStore: SessionStore
     @ObservedObject private var languageManager = LanguageManager.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var currentPage = 0
     @State private var showingSignIn = false
-
-    private let pages = OnboardingPage.allCases
-
-    private var isLastPage: Bool { currentPage == pages.count - 1 }
+    @State private var stage = AyracStage()
 
     var body: some View {
         VStack(spacing: 0) {
             topBar
-
-            TabView(selection: $currentPage) {
-                ForEach(Array(pages.enumerated()), id: \.element) { index, page in
-                    OnboardingPageView(page: page, isActive: currentPage == index)
-                        .tag(index)
+            ZStack {
+                GeometryReader { viewport in
+                    ScrollView {
+                        stepContent
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 16)
+                            .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: contentAlignment)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollDismissesKeyboard(.interactively)
                 }
+                .id(flow.step)
+                // The old screen melts away first, the new one settles in under the travelling mascot.
+                .transition(.melt(rise: reduceMotion ? 0 : 10))
+                AyracStageView(stage: stage, cue: mascotCue)
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-
+            .coordinateSpace(.named(AyracStageView.space))
+            .environment(stage)
             bottomBar
         }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
         .background(PaywallPalette.background.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
-        .sensoryFeedback(.selection, trigger: currentPage)
+        .animation(.smooth(duration: 0.5), value: flow.step)
+        .sensoryFeedback(.selection, trigger: flow.step)
+        .sensoryFeedback(.success, trigger: flow.isSigned) { _, isSigned in isSigned }
         .sheet(isPresented: $showingSignIn) {
             SignInView(isPresented: true)
                 .environmentObject(sessionStore)
         }
-        .onChange(of: sessionStore.isAnonymous) { _, isAnonymous in
-            guard !isAnonymous, sessionStore.isAuthenticated else { return }
-            showingSignIn = false
-            isPresented = false
+    }
+
+    private var mascotCue: AyracCue {
+        switch flow.step {
+        case .welcome:
+            return AyracCue(slot: .welcome, mood: .wave)
+        case .sources, .problem, .mode:
+            return AyracCue(slot: .header(flow.step))
+        case .firstSave:
+            guard flow.hasFirstSave else { return AyracCue(slot: .header(.firstSave)) }
+            return AyracCue(slot: .saved, mood: .saved, replay: flow.draft.starter?.rawValue ?? flow.draft.link ?? "")
+        case .share:
+            return AyracCue(slot: .header(.share), mood: flow.hasTriedSharing ? .cheer : .idle)
+        case .hour:
+            return AyracCue(slot: .header(.hour), mood: flow.draft.hour == .night ? .sleep : .wave, replay: "\(flow.draft.hour)")
+        case .plan:
+            return AyracCue(slot: .header(.plan), mood: .cheer)
+        case .promise:
+            return AyracCue(slot: .promise, mood: flow.isSigned ? .cheer : .sign)
+        }
+    }
+
+    private var contentAlignment: Alignment {
+        flow.step == .welcome ? .bottomLeading : .topLeading
+    }
+
+    @ViewBuilder
+    private var stepContent: some View {
+        switch flow.step {
+        case .welcome: OnboardingWelcomeStep()
+        case .sources: OnboardingSourcesStep(flow: flow)
+        case .problem: OnboardingProblemStep(flow: flow)
+        case .mode: OnboardingModeStep(flow: flow)
+        case .firstSave: OnboardingFirstSaveStep(flow: flow)
+        case .share: OnboardingShareStep(flow: flow)
+        case .hour: OnboardingHourStep(flow: flow)
+        case .plan: OnboardingPlanStep(flow: flow)
+        case .promise: OnboardingPromiseStep(flow: flow)
         }
     }
 
     // MARK: - Top bar
 
     private var topBar: some View {
-        HStack(spacing: 16) {
-            HStack(spacing: 6) {
-                ForEach(pages.indices, id: \.self) { index in
+        HStack(spacing: 8) {
+            Button {
+                flow.goBack()
+            } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .opacity(flow.step == .welcome ? 0 : 1)
+            .disabled(flow.step == .welcome)
+            .accessibilityHidden(flow.step == .welcome)
+            .accessibilityLabel(languageManager.localized("onboarding.v3.back"))
+            .accessibilityIdentifier("onboarding.back")
+
+            HStack(spacing: 5) {
+                ForEach(OnboardingStep.allCases, id: \.self) { step in
                     Capsule()
-                        .fill(Color.white.opacity(index <= currentPage ? 0.95 : 0.2))
+                        .fill(Color.white.opacity(step.rawValue <= flow.step.rawValue ? 0.95 : 0.22))
                         .frame(height: 4)
                 }
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: currentPage)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(languageManager.localized("onboarding.progress %lld %lld", currentPage + 1, pages.count))
+            .accessibilityLabel(languageManager.localized(
+                "onboarding.v3.progress %lld %lld", flow.step.rawValue + 1, OnboardingStep.allCases.count
+            ))
 
-            Button(languageManager.localized("common.skip")) {
-                isPresented = false
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(PaywallPalette.secondaryText)
-            .opacity(isLastPage ? 0 : 1)
-            .disabled(isLastPage)
-            .accessibilityIdentifier("onboarding.skip")
+            Button(languageManager.localized("common.skip"), action: onFinish)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PaywallPalette.secondaryText)
+                .frame(minWidth: 44, minHeight: 44)
+                .disabled(flow.isAskingPermission)
+                .accessibilityIdentifier("onboarding.skip")
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 12)
-        .frame(minHeight: 44)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.leading, 12)
+        .padding(.trailing, 20)
+        .padding(.top, 4)
     }
 
     // MARK: - Bottom bar
 
     private var bottomBar: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Button {
-                if isLastPage {
-                    isPresented = false
-                } else {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
-                        currentPage += 1
-                    }
+                Task {
+                    if await flow.goForward() { onFinish() }
                 }
             } label: {
-                Text(languageManager.localized(isLastPage ? "common.getStarted" : "common.continue"))
+                // The stack keeps the fade on the words: the button itself stays lit.
+                ZStack {
+                    Text(primaryTitle)
+                        .id(primaryTitle)
+                        .transition(.melt())
+                }
                     .font(.headline)
-                    .foregroundStyle(.black)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(flow.canContinue ? .black : Color.white.opacity(0.62))
+                    .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(
+                        flow.canContinue ? Color.white : Color(white: 0.17),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    )
             }
+            .buttonStyle(OnboardingPrimaryButtonStyle())
+            .disabled(!flow.canContinue)
             .accessibilityIdentifier("onboarding.next")
 
-            Button {
-                showingSignIn = true
-            } label: {
-                Text(languageManager.localized("onboarding.action.login"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PaywallPalette.secondaryText)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            switch flow.step {
+            case .welcome:
+                secondaryButton("onboarding.action.login", id: "onboarding.login") {
+                    flow.isSigningIn = true
+                    showingSignIn = true
+                }
+            case .hour:
+                secondaryButton("onboarding.v3.hour.decline", id: "onboarding.no_reminder") {
+                    Task { await flow.declineReminder() }
+                }
+                .disabled(flow.isAskingPermission)
+            case .promise where !flow.isSigned:
+                OnboardingHoldButton(title: languageManager.localized("onboarding.v3.promise.hold")) {
+                    flow.signByHolding()
+                }
+            default:
+                // Keeps the main button in the same place on every step.
+                Color.clear.frame(height: 44).accessibilityHidden(true)
             }
-            .opacity(isLastPage ? 1 : 0)
-            .disabled(!isLastPage)
-            .accessibilityHidden(!isLastPage)
-            .accessibilityIdentifier("onboarding.login")
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
     }
-}
 
-// MARK: - Pages
-
-enum OnboardingPage: CaseIterable, Hashable {
-    case welcome, share, summary, podcast
-
-    var titleKey: String {
-        switch self {
-        case .welcome: return "onboarding.v2.welcome.title"
-        case .share: return "onboarding.v2.share.title"
-        case .summary: return "onboarding.v2.summary.title"
-        case .podcast: return "onboarding.v2.podcast.title"
+    private var primaryTitle: String {
+        switch flow.step {
+        case .welcome:
+            return languageManager.localized("onboarding.v3.welcome.start")
+        case .firstSave where flow.hasUnsavedLink:
+            return languageManager.localized("onboarding.v3.save.link")
+        case .hour:
+            return languageManager.localized(
+                "onboarding.v3.hour.accept %@",
+                flow.draft.hour.formatted(locale: languageManager.currentLanguage.locale)
+            )
+        case .plan:
+            return languageManager.localized("onboarding.v3.plan.accept")
+        case .promise where !flow.isSigned:
+            return languageManager.localized("onboarding.v3.promise.sign")
+        default:
+            return languageManager.localized("common.continue")
         }
     }
 
-    var subtitleKey: String {
-        switch self {
-        case .welcome: return "onboarding.v2.welcome.subtitle"
-        case .share: return "onboarding.v2.share.subtitle"
-        case .summary: return "onboarding.v2.summary.subtitle"
-        case .podcast: return "onboarding.v2.podcast.subtitle"
+    private func secondaryButton(_ key: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(languageManager.localized(key))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(PaywallPalette.secondaryText)
+                .frame(maxWidth: .infinity, minHeight: 44)
         }
+        .accessibilityIdentifier(id)
     }
 }
 
-private struct OnboardingPageView: View {
-    let page: OnboardingPage
-    let isActive: Bool
+private extension AnyTransition {
+    /// The old content leaves quickly while the new one is still held back by its curve,
+    /// so two texts hardly overlap. A delayed animation flickers here; the curve does not.
+    static func melt(rise: Double = 0) -> AnyTransition {
+        .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: rise)).animation(.timingCurve(0.85, 0, 0.35, 1, duration: 0.65)),
+            removal: .opacity.animation(.timingCurve(0.2, 0.7, 0.4, 1, duration: 0.26))
+        )
+    }
+}
 
-    @ObservedObject private var languageManager = LanguageManager.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
+/// Sinks a little instead of dimming, so the button does not flash between steps.
+private struct OnboardingPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.smooth(duration: 0.25), value: configuration.isPressed)
+    }
+}
+
+/// Signs after a one second press. VoiceOver and Switch Control sign with a normal tap.
+private struct OnboardingHoldButton: View {
+    let title: String
+    let action: () -> Void
+
+    @State private var isPressing = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-
-            ZStack {
-                RadialGradient(
-                    colors: [Color.white.opacity(0.13), Color.white.opacity(0)],
-                    center: .center,
-                    startRadius: 0,
-                    endRadius: 170
-                )
-                .frame(width: 380, height: 380)
-                .allowsHitTesting(false)
-
-                visual
-                    .frame(maxWidth: 320)
-                    .padding(.horizontal, 28)
-                    .scaleEffect(appeared ? 1 : 0.94)
-                    .opacity(appeared ? 1 : 0)
-            }
-            .frame(height: 300)
-            .accessibilityHidden(true)
-
-            Spacer(minLength: 20)
-
-            VStack(spacing: 12) {
-                Text(languageManager.localized(page.titleKey))
-                    .font(.system(.title, design: .default).weight(.bold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(languageManager.localized(page.subtitleKey))
-                    .font(.body)
-                    .foregroundStyle(PaywallPalette.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if page == .share {
-                    Label(languageManager.localized("onboarding.v2.share.tip"), systemImage: "info.circle")
-                        .font(.footnote)
-                        .foregroundStyle(PaywallPalette.tertiaryText)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 4)
-                }
-            }
-            .padding(.horizontal, 32)
-            .offset(y: appeared ? 0 : 12)
-            .opacity(appeared ? 1 : 0)
-            .frame(minHeight: 170, alignment: .top)
-
-            Spacer(minLength: 8)
-        }
-        .onAppear { animateIn(isActive) }
-        .onChange(of: isActive) { _, active in animateIn(active) }
-    }
-
-    @ViewBuilder
-    private var visual: some View {
-        switch page {
-        case .welcome: PaywallStackPreview()
-        case .share: OnboardingShareSheetPreview(isActive: isActive)
-        case .summary: PaywallSummaryPreview()
-        case .podcast: PaywallPodcastPreview()
-        }
-    }
-
-    private func animateIn(_ active: Bool) {
-        guard active else { return }
-        if reduceMotion {
-            appeared = true
-            return
-        }
-        appeared = false
-        withAnimation(.spring(response: 0.55, dampingFraction: 0.85).delay(0.05)) {
-            appeared = true
-        }
-    }
-}
-
-/// A simplified share sheet: the link being shared, a row of share targets
-/// with Link Bookmark highlighted, then a "Saved" confirmation.
-private struct OnboardingShareSheetPreview: View {
-    let isActive: Bool
-
-    @ObservedObject private var languageManager = LanguageManager.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var saved = false
-
-    private let otherTargets = ["message.fill", "envelope.fill", "note.text"]
-
-    var body: some View {
-        VStack(spacing: 14) {
-            PaywallPreviewCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "play.rectangle.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 40, height: 40)
-                            .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(languageManager.localized("paywall.preview.item_1"))
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                            Text("youtube.com")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(PaywallPalette.tertiaryText)
-                        }
-                    }
-
-                    Rectangle().fill(PaywallPalette.stroke).frame(height: 0.5)
-
-                    HStack(alignment: .top, spacing: 0) {
-                        target(
-                            icon: AnyView(
-                                Image("logo_light_app_icon")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .padding(11)
-                            ),
-                            label: "Link Bookmark",
-                            highlighted: true
-                        )
-                        ForEach(otherTargets, id: \.self) { symbol in
-                            target(
-                                icon: AnyView(
-                                    Image(systemName: symbol)
-                                        .font(.system(size: 18, weight: .semibold))
-                                        .foregroundStyle(PaywallPalette.secondaryText)
-                                ),
-                                label: nil,
-                                highlighted: false
-                            )
-                        }
-                    }
-                }
-            }
-
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
-                Text(languageManager.localized("onboarding.v2.share.saved"))
-            }
+        Text(title)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.black)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(Color.white, in: Capsule())
-            .scaleEffect(saved ? 1 : 0.8)
-            .opacity(saved ? 1 : 0)
-        }
-        .onAppear { play(isActive) }
-        .onChange(of: isActive) { _, active in play(active) }
-    }
-
-    private func target(icon: AnyView, label: String?, highlighted: Bool) -> some View {
-        VStack(spacing: 6) {
-            icon
-                .frame(width: 52, height: 52)
-                .background(
-                    highlighted ? Color.black : Color.white.opacity(0.08),
-                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .stroke(highlighted ? Color.white : Color.clear, lineWidth: 2)
-                )
-            Text(label ?? " ")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func play(_ active: Bool) {
-        guard active else {
-            saved = false
-            return
-        }
-        if reduceMotion {
-            saved = true
-            return
-        }
-        saved = false
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.7).delay(0.9)) {
-            saved = true
-        }
+            .foregroundStyle(PaywallPalette.secondaryText)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(alignment: .leading) {
+                GeometryReader { proxy in
+                    Color.white.opacity(0.16)
+                        .frame(width: isPressing ? proxy.size.width : 0)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .contentShape(Rectangle())
+            .onLongPressGesture(minimumDuration: 1, maximumDistance: 40, perform: action) { pressing in
+                withAnimation(pressing ? .linear(duration: 1) : .easeOut(duration: 0.15)) { isPressing = pressing }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+            .accessibilityIdentifier("onboarding.hold")
     }
 }
 
+#if DEBUG
 #Preview {
-    OnboardingView(isPresented: .constant(true))
-        .environmentObject(SessionStore.shared)
+    OnboardingView(
+        flow: OnboardingFlow(
+            bookmarkRepository: PreviewMockRepository.shared,
+            categoryRepository: PreviewMockCategoryRepository.shared
+        ),
+        onFinish: {}
+    )
+    .environmentObject(SessionStore.shared)
 }
+#endif
