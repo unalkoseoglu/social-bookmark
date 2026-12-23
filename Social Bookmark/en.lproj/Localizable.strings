@@ -1319,6 +1319,23 @@
 "onboarding.v2.podcast.subtitle" = "Your picks become a short two-host podcast episode.";
 "onboarding.progress %lld %lld" = "Step %lld of %lld";
 
+/* Server errors & language names */
+"auth.error.invalid_url" = "The server address is invalid.";
+"auth.error.no_data" = "The server did not respond with any data. Please try again.";
+"auth.error.decoding" = "The server response could not be read. Please try again.";
+"auth.error.unauthorized" = "Sign-in could not be verified. Please sign in again.";
+"auth.error.forbidden" = "You don't have permission to do this.";
+"settings.language.german" = "German";
+"settings.language.german_desc" = "Use German interface";
+"settings.language.korean" = "Korean";
+"settings.language.korean_desc" = "Use Korean interface";
+"settings.language.simplified_chinese" = "Simplified Chinese";
+"settings.language.simplified_chinese_desc" = "Use Simplified Chinese interface";
+"settings.language.traditional_chinese" = "Traditional Chinese";
+"settings.language.traditional_chinese_desc" = "Use Traditional Chinese interface";
+"settings.language.arabic" = "Arabic";
+"settings.language.arabic_desc" = "Use Arabic interface";
+
 /* Browser extension QR pairing */
 "browser_pair.title" = "Connect Browser";
 "browser_pair.scan_hint" = "Scan the QR code shown in the Social Bookmark extension on your computer.";

@@ -1275,6 +1275,23 @@
 "onboarding.v2.podcast.subtitle" = "Seçtiğin içerikler iki sunuculu kısa bir podcast bölümüne dönüşür.";
 "onboarding.progress %lld %lld" = "Adım %lld / %lld";
 
+/* Server errors & language names */
+"auth.error.invalid_url" = "Sunucu adresi geçersiz.";
+"auth.error.no_data" = "Sunucudan veri gelmedi. Lütfen tekrar dene.";
+"auth.error.decoding" = "Sunucu yanıtı okunamadı. Lütfen tekrar dene.";
+"auth.error.unauthorized" = "Giriş doğrulanamadı. Lütfen tekrar giriş yap.";
+"auth.error.forbidden" = "Bu işlem için iznin yok.";
+"settings.language.german" = "Almanca";
+"settings.language.german_desc" = "Almanca arayüzü kullan";
+"settings.language.korean" = "Korece";
+"settings.language.korean_desc" = "Korece arayüzü kullan";
+"settings.language.simplified_chinese" = "Basitleştirilmiş Çince";
+"settings.language.simplified_chinese_desc" = "Basitleştirilmiş Çince arayüzü kullan";
+"settings.language.traditional_chinese" = "Geleneksel Çince";
+"settings.language.traditional_chinese_desc" = "Geleneksel Çince arayüzü kullan";
+"settings.language.arabic" = "Arapça";
+"settings.language.arabic_desc" = "Arapça arayüzü kullan";
+
 /* Browser extension QR pairing */
 "browser_pair.title" = "Tarayıcıya Bağlan";
 "browser_pair.scan_hint" = "Bilgisayarındaki Social Bookmark eklentisinde görünen QR kodu tara.";

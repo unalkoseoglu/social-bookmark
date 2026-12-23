@@ -170,7 +170,7 @@ final class AddBookmarkViewModel {
                 case .networkError:
                     return String(localized: "error.network")
                 case .parseError:
-                    return String(localized: "error.twitter.parse_error")
+                    return String(localized: "error.twitter.parse")
                 default:
                     return String(localized: "error.twitter.generic")
                 }
